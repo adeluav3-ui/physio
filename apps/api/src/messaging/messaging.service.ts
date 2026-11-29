@@ -22,6 +22,18 @@ export class MessagingService {
         return thread;
     }
 
+    async getThread(user: SessionUser, threadId: string) {
+        await this.assertThreadAccess(user, threadId);
+        return this.prisma.client.thread.findUnique({
+            where: { id: threadId },
+            select: {
+                id: true,
+                patient: { select: { id: true, name: true } },
+                physio: { select: { id: true, name: true } },
+            },
+        });
+    }
+
     async getOrCreateThread(user: SessionUser, otherUserId: string) {
         const patientId = user.role === "PATIENT" ? user.id : otherUserId;
         const physioId = user.role === "PHYSIO" ? user.id : otherUserId;

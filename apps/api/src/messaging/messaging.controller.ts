@@ -25,6 +25,11 @@ export class MessagingController {
         return this.messaging.listThreads(user);
     }
 
+    @Get(":id")
+    async getThread(@CurrentUser() user: SessionUser, @Param("id") threadId: string) {
+        return this.messaging.getThread(user, threadId);
+    }
+
     @Get(":id/messages")
     async listMessages(@CurrentUser() user: SessionUser, @Param("id") threadId: string) {
         return this.messaging.listMessages(user, threadId);

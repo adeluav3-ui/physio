@@ -13,7 +13,22 @@ type Thread = {
 const NAV = "#022449";
 const MUTED = "#4f6478";
 const BORDER = "#d9e3ec";
-const GROUND = "#f4f8fb";
+
+function initials(name: string) {
+    return name.split(" ").map((p) => p[0]).join("").toUpperCase().slice(0, 2);
+}
+
+function fmtRelTime(iso: string) {
+    const diff = Date.now() - new Date(iso).getTime();
+    const m = Math.floor(diff / 60_000);
+    if (m < 1) return "just now";
+    if (m < 60) return `${m}m ago`;
+    const h = Math.floor(m / 60);
+    if (h < 24) return `${h}h ago`;
+    const d = Math.floor(h / 24);
+    if (d < 7) return d === 1 ? "yesterday" : `${d}d ago`;
+    return new Date(iso).toLocaleDateString("en-NG", { day: "numeric", month: "short" });
+}
 
 export default function PatientMessagesPage() {
     const [threads, setThreads] = useState<Thread[]>([]);
@@ -29,47 +44,61 @@ export default function PatientMessagesPage() {
     }, []);
 
     return (
-        <div style={{ maxWidth: 640, margin: "0 auto", padding: "24px 16px" }}>
-            <h1 style={{ color: NAV, fontSize: 20, fontWeight: 700, marginBottom: 20 }}>Messages</h1>
+        <div style={{ maxWidth: 600, margin: "0 auto", padding: "0 0 32px", fontFamily: "'Figtree',system-ui,sans-serif", color: NAV }}>
+            <div style={{ padding: "24px 20px 16px", borderBottom: `1px solid ${BORDER}` }}>
+                <h1 style={{ font: "700 22px 'Figtree',sans-serif", margin: 0 }}>Messages</h1>
+            </div>
 
-            {loading && <p style={{ color: MUTED }}>Loading…</p>}
-            {error && <p style={{ color: "#b91c1c" }}>{error}</p>}
-
-            {!loading && !error && threads.length === 0 && (
-                <p style={{ color: MUTED }}>No message threads yet. Start a conversation from your appointment page.</p>
+            {loading && (
+                <div style={{ padding: "48px 20px", textAlign: "center" }}>
+                    <span style={{ font: "400 14px 'Figtree',sans-serif", color: MUTED }}>Loading…</span>
+                </div>
             )}
 
-            <ul style={{ listStyle: "none", padding: 0, margin: 0, display: "flex", flexDirection: "column", gap: 12 }}>
+            {error && (
+                <div style={{ margin: "16px 20px", padding: "10px 14px", background: "#fef2f2", borderRadius: 8, font: "400 14px 'Figtree',sans-serif", color: "#b91c1c" }}>
+                    {error}
+                </div>
+            )}
+
+            {!loading && !error && threads.length === 0 && (
+                <div style={{ padding: "60px 20px", textAlign: "center" }}>
+                    <div style={{ font: "400 15px 'Figtree',sans-serif", color: MUTED }}>
+                        No conversations yet.
+                    </div>
+                    <div style={{ font: "400 13px 'Figtree',sans-serif", color: MUTED, marginTop: 4 }}>
+                        Your physiotherapist can start a thread from your appointment.
+                    </div>
+                </div>
+            )}
+
+            <ul style={{ listStyle: "none", padding: 0, margin: 0 }}>
                 {threads.map((t) => {
                     const last = t.messages[0];
                     return (
-                        <li key={t.id}>
+                        <li key={t.id} style={{ borderBottom: `1px solid ${BORDER}` }}>
                             <Link
                                 href={`/app/messages/${t.id}`}
-                                style={{
-                                    display: "block",
-                                    padding: "14px 16px",
-                                    border: `1px solid ${BORDER}`,
-                                    borderRadius: 8,
-                                    background: "#fff",
-                                    textDecoration: "none",
-                                    color: "inherit",
-                                }}
+                                style={{ display: "flex", alignItems: "center", gap: 14, padding: "14px 20px", textDecoration: "none", color: "inherit", background: "#fff" }}
                             >
-                                <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 4 }}>
-                                    <span style={{ fontWeight: 600, color: NAV }}>{t.physio.name}</span>
-                                    <span style={{ fontSize: 12, color: MUTED }}>
-                                        {last ? new Date(last.sentAt).toLocaleDateString() : ""}
-                                    </span>
+                                <div style={{ width: 44, height: 44, borderRadius: "50%", background: "#cfe3ee", flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", font: "700 15px 'Figtree',sans-serif", color: NAV }}>
+                                    {initials(t.physio.name)}
                                 </div>
-                                {last && (
-                                    <p style={{ margin: 0, fontSize: 14, color: MUTED, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                                        {last.body}
-                                    </p>
-                                )}
-                                {!last && (
-                                    <p style={{ margin: 0, fontSize: 14, color: MUTED, fontStyle: "italic" }}>No messages yet</p>
-                                )}
+                                <div style={{ flex: 1, minWidth: 0 }}>
+                                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 8 }}>
+                                        <span style={{ font: "600 15px 'Figtree',sans-serif", color: NAV, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                                            {t.physio.name}
+                                        </span>
+                                        {last && (
+                                            <span style={{ font: "400 11px 'Figtree',sans-serif", color: MUTED, flexShrink: 0 }}>
+                                                {fmtRelTime(last.sentAt)}
+                                            </span>
+                                        )}
+                                    </div>
+                                    <div style={{ font: "400 13px 'Figtree',sans-serif", color: MUTED, marginTop: 2, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                                        {last ? last.body : <em>No messages yet</em>}
+                                    </div>
+                                </div>
                             </Link>
                         </li>
                     );
