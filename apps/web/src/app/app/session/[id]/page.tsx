@@ -1,5 +1,6 @@
 "use client";
 
+import { upload } from "@vercel/blob/client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import dynamic from "next/dynamic";
@@ -222,17 +223,14 @@ function ChatSession({
         setUploading(true);
         setSendError(null);
         try {
-            const fd = new FormData();
-            fd.append("file", file);
-            const res = await fetch("/api/upload", { method: "POST", credentials: "include", body: fd });
-            if (!res.ok) {
-                const b = await res.json().catch(() => ({}));
-                throw new Error((b as { message?: string }).message ?? `Upload failed (${res.status})`);
-            }
-            const { url } = (await res.json()) as { url: string };
+            const blob = await upload(file.name, file, {
+                access: "public",
+                handleUploadUrl: "/api/upload",
+                multipart: true,
+            });
             const isVideo = file.type.startsWith("video/");
             const localUrl = URL.createObjectURL(file);
-            setPendingAtts((prev) => [...prev, { url, type: isVideo ? "video" : "image", name: file.name, localUrl }]);
+            setPendingAtts((prev) => [...prev, { url: blob.url, type: isVideo ? "video" : "image", name: file.name, localUrl }]);
         } catch (err) {
             setSendError((err as Error).message);
         } finally {
