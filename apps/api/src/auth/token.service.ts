@@ -20,8 +20,8 @@ export class TokenService {
     }
 
     async consume(token: string, purpose: Purpose) {
-        const record = await this.prisma.client.emailToken.findUnique({ where: { token } });
-        if (!record || record.purpose !== purpose) {
+        const record = await this.prisma.client.emailToken.findFirst({ where: { token, purpose } });
+        if (!record) {
             throw new BadRequestException({ code: "INVALID_TOKEN", message: "Invalid or expired link" });
         }
         if (record.usedAt) {
