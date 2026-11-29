@@ -18,7 +18,10 @@ export const loginSchema = z.object({
 });
 export type LoginInput = z.infer<typeof loginSchema>;
 
-export const verifyEmailSchema = z.object({ token: z.string().min(16) });
+export const verifyEmailSchema = z.object({
+    email: z.string().email(),
+    otp: z.string().length(6).regex(/^\d{6}$/),
+});
 
 export const requestPasswordResetSchema = z.object({ email: emailSchema });
 export const resetPasswordSchema = z.object({

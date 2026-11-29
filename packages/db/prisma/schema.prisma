@@ -183,7 +183,7 @@ model User {
 model EmailToken {
   id        String   @id @default(uuid())
   userId    String
-  token     String   @unique
+  token     String
   purpose   String   // "verify_email" | "reset_password"
   expiresAt DateTime
   usedAt    DateTime?

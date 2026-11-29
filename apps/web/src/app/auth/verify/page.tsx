@@ -1,59 +1,104 @@
 "use client";
 
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useRef, useState } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import Link from "next/link";
+
+const IS_DEV = process.env.NODE_ENV !== "production";
 
 function VerifyContent() {
     const router = useRouter();
     const params = useSearchParams();
-    const token = params.get("token");
-    const email = params.get("email");
-    const dev = params.get("dev") === "1";
+    const email = params.get("email") ?? "";
     const next = params.get("next") ?? "/app";
 
-    const [status, setStatus] = useState<"working" | "success" | "error">("working");
+    const [digits, setDigits] = useState(["", "", "", "", "", ""]);
+    const [status, setStatus] = useState<"idle" | "working" | "success" | "error">("idle");
     const [error, setError] = useState<string | null>(null);
+    const [resendState, setResendState] = useState<"idle" | "sending" | "sent">("idle");
+    const inputs = useRef<(HTMLInputElement | null)[]>([]);
 
-    useEffect(() => {
-        async function verify() {
-            try {
-                if (dev) {
-                    const res = await fetch("/api/proxy/auth/dev-verify", {
-                        method: "POST",
-                        headers: { "Content-Type": "application/json" },
-                        body: JSON.stringify({ email }),
-                    });
-                    if (!res.ok) {
-                        const b = await res.json().catch(() => ({}));
-                        throw new Error(b.message ?? "Dev verify failed");
-                    }
-                    setStatus("success");
-                    return;
-                }
+    function handleDigit(i: number, value: string) {
+        const v = value.replace(/\D/g, "").slice(-1);
+        const next = [...digits];
+        next[i] = v;
+        setDigits(next);
+        if (v && i < 5) inputs.current[i + 1]?.focus();
+    }
 
-                if (!token) throw new Error("Missing verification token");
-
-                const res = await fetch("/api/proxy/auth/verify-email", {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({ token }),
-                });
-                if (!res.ok) {
-                    const b = await res.json().catch(() => ({}));
-                    throw new Error(b.message ?? "Verification failed");
-                }
-                setStatus("success");
-            } catch (err) {
-                setError((err as Error).message);
-                setStatus("error");
-            }
+    function handleKeyDown(i: number, e: React.KeyboardEvent<HTMLInputElement>) {
+        if (e.key === "Backspace" && !digits[i] && i > 0) {
+            inputs.current[i - 1]?.focus();
         }
-        verify();
-    }, [token, email, dev]);
+    }
 
-    if (status === "working") {
-        return <p className="muted" style={{ font: "400 15px 'Figtree',sans-serif" }}>Verifying your email…</p>;
+    function handlePaste(e: React.ClipboardEvent) {
+        const text = e.clipboardData.getData("text").replace(/\D/g, "").slice(0, 6);
+        if (text.length === 6) {
+            setDigits(text.split(""));
+            inputs.current[5]?.focus();
+        }
+        e.preventDefault();
+    }
+
+    async function submit(otp: string) {
+        setStatus("working");
+        setError(null);
+        try {
+            const res = await fetch("/api/proxy/auth/verify-email", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ email, otp }),
+            });
+            if (!res.ok) {
+                const b = await res.json().catch(() => ({}));
+                throw new Error(b.message ?? "Verification failed");
+            }
+            setStatus("success");
+        } catch (err) {
+            setError((err as Error).message);
+            setStatus("error");
+        }
+    }
+
+    async function devBypass() {
+        setStatus("working");
+        setError(null);
+        try {
+            const res = await fetch("/api/proxy/auth/dev-verify", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ email }),
+            });
+            if (!res.ok) {
+                const b = await res.json().catch(() => ({}));
+                throw new Error(b.message ?? "Dev verify failed");
+            }
+            setStatus("success");
+        } catch (err) {
+            setError((err as Error).message);
+            setStatus("error");
+        }
+    }
+
+    async function resendCode() {
+        setResendState("sending");
+        try {
+            await fetch("/api/proxy/auth/resend-verification", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ email }),
+            });
+        } finally {
+            setResendState("sent");
+        }
+    }
+
+    function handleSubmit(e: React.FormEvent) {
+        e.preventDefault();
+        const otp = digits.join("");
+        if (otp.length !== 6) return;
+        void submit(otp);
     }
 
     if (status === "success") {
@@ -75,13 +120,93 @@ function VerifyContent() {
         );
     }
 
+    const otp = digits.join("");
+    const isWorking = status === "working";
+
     return (
         <>
-            <h1 style={{ font: "700 28px 'Figtree',sans-serif", color: "#8f1d1d" }}>Verification failed</h1>
-            <p className="muted" style={{ font: "400 15px/1.5 'Figtree',sans-serif", marginTop: "10px" }}>{error}</p>
-            <Link href={`/auth/login?next=${encodeURIComponent(next)}`} className="btn btn2" style={{ width: "100%", textAlign: "center", marginTop: "20px", display: "block" }}>
-                Back to log in
-            </Link>
+            <h1 style={{ font: "700 26px 'Figtree',sans-serif" }}>Check your email</h1>
+            <p className="muted" style={{ font: "400 15px/1.5 'Figtree',sans-serif", marginTop: "8px" }}>
+                We sent a 6-digit code to <strong>{email || "your email"}</strong>.
+            </p>
+
+            <form onSubmit={handleSubmit} style={{ marginTop: "24px" }}>
+                <div style={{ display: "flex", gap: "10px", justifyContent: "center" }} onPaste={handlePaste}>
+                    {digits.map((d, i) => (
+                        <input
+                            key={i}
+                            ref={el => { inputs.current[i] = el; }}
+                            type="text"
+                            inputMode="numeric"
+                            maxLength={2}
+                            value={d}
+                            onChange={e => handleDigit(i, e.target.value)}
+                            onKeyDown={e => handleKeyDown(i, e)}
+                            disabled={isWorking}
+                            style={{
+                                width: "48px", height: "56px", textAlign: "center",
+                                font: "700 24px 'Figtree',sans-serif", border: "2px solid #cdd8e3",
+                                borderRadius: "10px", background: "#fff", color: "#022449",
+                                outline: "none", transition: "border-color 0.15s",
+                            }}
+                            onFocus={e => { e.currentTarget.style.borderColor = "#0f6b4a"; }}
+                            onBlur={e => { e.currentTarget.style.borderColor = "#cdd8e3"; }}
+                        />
+                    ))}
+                </div>
+
+                {error && (
+                    <p style={{ color: "#8f1d1d", font: "400 14px 'Figtree',sans-serif", margin: "12px 0 0", textAlign: "center" }}>
+                        {error}
+                    </p>
+                )}
+
+                <button
+                    type="submit"
+                    className="btn"
+                    disabled={otp.length !== 6 || isWorking}
+                    style={{ width: "100%", marginTop: "20px", opacity: (otp.length !== 6 || isWorking) ? 0.6 : 1 }}
+                >
+                    {isWorking ? "Verifying…" : "Verify account"}
+                </button>
+            </form>
+
+            {IS_DEV && (
+                <button
+                    type="button"
+                    className="btn btn2"
+                    onClick={devBypass}
+                    disabled={isWorking}
+                    style={{ width: "100%", marginTop: "12px" }}
+                >
+                    Bypass verification (dev)
+                </button>
+            )}
+
+            <div style={{ marginTop: "20px", textAlign: "center" }}>
+                {resendState === "sent" ? (
+                    <p className="muted" style={{ font: "400 13px 'Figtree',sans-serif", color: "#0f6b4a" }}>
+                        New code sent — check your inbox.
+                    </p>
+                ) : (
+                    <p className="muted" style={{ font: "400 13px 'Figtree',sans-serif" }}>
+                        Didn&apos;t receive it?{" "}
+                        <button
+                            type="button"
+                            onClick={resendCode}
+                            disabled={resendState === "sending"}
+                            style={{ background: "none", border: "none", color: "#076889", cursor: "pointer", font: "400 13px 'Figtree',sans-serif", padding: 0, textDecoration: "underline" }}
+                        >
+                            {resendState === "sending" ? "Sending…" : "Resend code"}
+                        </button>
+                    </p>
+                )}
+            </div>
+
+            <p className="muted" style={{ font: "400 13px 'Figtree',sans-serif", textAlign: "center", marginTop: "8px" }}>
+                Wrong email?{" "}
+                <Link href="/auth/signup" style={{ color: "#076889" }}>Start over</Link>
+            </p>
         </>
     );
 }

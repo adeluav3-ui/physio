@@ -34,7 +34,6 @@ export default function SignupPage() {
     const [agreed, setAgreed] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [loading, setLoading] = useState(false);
-    const [done, setDone] = useState(false);
 
     async function onSubmit(e: React.FormEvent) {
         e.preventDefault();
@@ -54,48 +53,15 @@ export default function SignupPage() {
                 const body = await res.json().catch(() => ({}));
                 throw new Error(body.message ?? "Signup failed");
             }
-            setDone(true);
+            const nextPath = role === "pro"
+                ? `/pro/onboarding/apply?discipline=${discipline}`
+                : "/app";
+            router.push(`/auth/verify?email=${encodeURIComponent(email)}&next=${encodeURIComponent(nextPath)}`);
         } catch (err) {
             setError((err as Error).message);
         } finally {
             setLoading(false);
         }
-    }
-
-    if (done) {
-        const nextPath = role === "pro"
-            ? `/pro/onboarding/apply?discipline=${discipline}`
-            : "/app";
-        return (
-            <div style={{ width: "100%", fontFamily: "'Figtree',system-ui,sans-serif", color: "#022449", background: "#f4f8fb", minHeight: "100dvh" }}>
-                <div className="brand-strip" />
-                <div style={{ padding: "32px 24px" }}>
-                    <div style={{ maxWidth: "520px", margin: "0 auto" }}>
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img src="/brand/logo-horizontal-web.png" alt="Rehab360" style={{ height: "52px", width: "auto", display: "block", marginBottom: "24px" }} />
-                        <div className="card">
-                            <h1 style={{ font: "700 28px 'Figtree',sans-serif" }}>Check your email</h1>
-                            <p className="muted" style={{ font: "400 15px/1.5 'Figtree',sans-serif", marginTop: "10px" }}>
-                                We sent a verification link to <strong>{email}</strong>. Click it to activate your account, then log in.
-                            </p>
-                            <div style={{ display: "grid", gap: "12px", marginTop: "20px" }}>
-                                <button
-                                    type="button"
-                                    className="btn"
-                                    style={{ width: "100%" }}
-                                    onClick={() => router.push(`/auth/verify?email=${encodeURIComponent(email)}&dev=1&next=${encodeURIComponent(nextPath)}`)}
-                                >
-                                    Verify now (dev)
-                                </button>
-                                <Link href={`/auth/login?next=${encodeURIComponent(nextPath)}`} className="btn btn2" style={{ width: "100%", textAlign: "center" }}>
-                                    Go to log in
-                                </Link>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        );
     }
 
     return (

@@ -46,8 +46,8 @@ export class AuthService {
             select: { id: true, email: true, name: true, role: true },
         });
 
-        const verifyToken = await this.tokens.create(user.id, "verify_email", 24);
-        await this.mail.sendEmailVerification(user.email, user.name, verifyToken);
+        const otp = await this.tokens.createOtp(user.id, "verify_email", 10);
+        await this.mail.sendEmailVerification(user.email, user.name, otp);
 
         return { userId: user.id };
     }
@@ -116,10 +116,10 @@ export class AuthService {
         return { ok: true };
     }
 
-    async verifyEmail(rawToken: string) {
-        const record = await this.tokens.consume(rawToken, "verify_email");
+    async verifyEmail(email: string, otp: string) {
+        const record = await this.tokens.consumeOtp(email, otp, "verify_email");
 
-        await this.prisma.client.user.update({
+        const user = await this.prisma.client.user.update({
             where: { id: record.userId },
             data: {
                 emailVerifiedAt: new Date(),
@@ -127,6 +127,18 @@ export class AuthService {
             },
         });
 
+        void this.mail.sendWelcome(user.email, user.name, user.role);
+
+        return { ok: true };
+    }
+
+    async resendVerification(email: string) {
+        const user = await this.prisma.client.user.findUnique({ where: { email } });
+        // Always return success — do not leak account existence.
+        if (user && user.status === "PENDING" && !user.emailVerifiedAt) {
+            const otp = await this.tokens.createOtp(user.id, "verify_email", 10);
+            await this.mail.sendEmailVerification(user.email, user.name, otp);
+        }
         return { ok: true };
     }
 

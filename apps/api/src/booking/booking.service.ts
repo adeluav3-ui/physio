@@ -535,6 +535,9 @@ export class BookingService {
             await this.payments.refund(appointmentId, "Cancellation refund", user.id);
         }
 
+        const cancelledBy = isPhysio ? "physio" : isPatient ? "patient" : "admin";
+        void this.notifications.sendAppointmentCancelled(appointmentId, cancelledBy);
+
         return { cancelled: true, refunded: refund };
     }
 

@@ -9,6 +9,7 @@ import {
     type LoginInput,
     type SignUpInput,
 } from "@physio/shared";
+import { z } from "zod";
 import { AuthService } from "./auth.service.js";
 import { ZodBody } from "../common/zod-validation.pipe.js";
 import { JwtAuthGuard } from "./jwt-auth.guard.js";
@@ -39,8 +40,15 @@ export class AuthController {
     // 5 attempts per 15 min per IP
     @Throttle({ global: { limit: 5, ttl: 900_000 } })
     @Post("verify-email")
-    verifyEmail(@Body(new ZodBody(verifyEmailSchema)) body: { token: string }) {
-        return this.auth.verifyEmail(body.token);
+    verifyEmail(@Body(new ZodBody(verifyEmailSchema)) body: { email: string; otp: string }) {
+        return this.auth.verifyEmail(body.email, body.otp);
+    }
+
+    // 3 resends per 15 min per IP
+    @Throttle({ global: { limit: 3, ttl: 900_000 } })
+    @Post("resend-verification")
+    resendVerification(@Body(new ZodBody(z.object({ email: z.string().email() }))) body: { email: string }) {
+        return this.auth.resendVerification(body.email);
     }
 
     // 5 attempts per hour per IP+email (prevents email enumeration via timing)
