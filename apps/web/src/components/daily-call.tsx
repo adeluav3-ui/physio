@@ -98,7 +98,7 @@ function AudioParticipantCard({
 
 function AudioCallContent({ micOn, chatOpen, onUnreadMessage, remoteName, localName }: {
     micOn: boolean; chatOpen: boolean;
-    onUnreadMessage?: () => void;
+    onUnreadMessage: (() => void) | undefined;
     remoteName: string; localName: string;
 }) {
     const daily = useDaily();
