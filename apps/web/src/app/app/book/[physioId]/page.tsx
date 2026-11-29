@@ -12,7 +12,7 @@ function calcServiceFee(priceNaira: number) {
     return Math.min(Math.round((priceNaira * SERVICE_FEE_BPS) / 10_000), SERVICE_FEE_CAP_NAIRA);
 }
 
-type Slot = { startsAt: string; durationMinutes: number; mode: "VIDEO" | "HOME" | "CHAT" | "ANY" };
+type Slot = { startsAt: string; durationMinutes: number; mode: "VIDEO" | "HOME" | "CHAT" | "AUDIO" | "ANY" };
 type TriageLevel = "GREEN" | "FLAG" | "IN_PERSON_REQUIRED";
 type LatestIntake = { id: string; triage: { level: TriageLevel } | null } | null;
 type Pro = {
@@ -56,7 +56,7 @@ export default function BookPage() {
     const [slots, setSlots] = useState<Slot[]>([]);
     const [pro, setPro] = useState<Pro | null>(null);
     const [intake, setIntake] = useState<LatestIntake | undefined>(undefined);
-    const [sessionType, setSessionType] = useState<"VIDEO" | "CHAT">("VIDEO");
+    const [sessionType, setSessionType] = useState<"VIDEO" | "CHAT" | "AUDIO">("VIDEO");
     const [selectedDay, setSelectedDay] = useState<string | null>(null);
     const [selectedTime, setSelectedTime] = useState<string | null>(null);
     const [loading, setLoading] = useState(false);
@@ -76,7 +76,6 @@ export default function BookPage() {
                 if (all.length > 0) {
                     const firstDay = new Date(all[0]!.startsAt).toISOString().slice(0, 10);
                     setSelectedDay(firstDay);
-                    // Auto-select the first available mode
                     const firstMode = all[0]!.mode;
                     if (firstMode !== "ANY" && firstMode !== "HOME") setSessionType(firstMode);
                 }
@@ -88,7 +87,7 @@ export default function BookPage() {
         if (intake === null) router.replace("/app/intake/complaint");
     }, [intake, router]);
 
-    /* Group slots by day, filtered by session type (ANY slots appear under all tabs) */
+    /* Group slots by day, filtered by session type (ANY slots appear under all mode tabs) */
     const filtered = slots.filter(s => s.mode === sessionType || s.mode === "ANY");
     const byDay = filtered.reduce<Record<string, Slot[]>>((acc, s) => {
         const day = new Date(s.startsAt).toISOString().slice(0, 10);
@@ -101,8 +100,8 @@ export default function BookPage() {
     const selectedSlot = timesForDay.find(s => s.startsAt === selectedTime) ?? null;
 
     const availableModes = Array.from(new Set(
-        slots.flatMap(s => s.mode === "ANY" ? ["VIDEO", "CHAT"] : s.mode !== "HOME" ? [s.mode] : [])
-    )) as ("VIDEO" | "CHAT")[];
+        slots.flatMap(s => s.mode === "ANY" ? ["VIDEO", "AUDIO", "CHAT"] : s.mode !== "HOME" ? [s.mode] : [])
+    )) as ("VIDEO" | "AUDIO" | "CHAT")[];
     const hasMultipleModes = availableModes.length > 1;
 
     // This page always books an ASSESSMENT (first consult) → ₦10,000
@@ -205,6 +204,9 @@ export default function BookPage() {
                     <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
                         {availableModes.includes("VIDEO") && (
                             <button type="button" className={`slot${sessionType === "VIDEO" ? " on" : ""}`} onClick={() => { setSessionType("VIDEO"); setSelectedDay(null); setSelectedTime(null); }}>Video call</button>
+                        )}
+                        {availableModes.includes("AUDIO") && (
+                            <button type="button" className={`slot${sessionType === "AUDIO" ? " on" : ""}`} onClick={() => { setSessionType("AUDIO"); setSelectedDay(null); setSelectedTime(null); }}>Audio call</button>
                         )}
                         {availableModes.includes("CHAT") && (
                             <button type="button" className={`slot${sessionType === "CHAT" ? " on" : ""}`} onClick={() => { setSessionType("CHAT"); setSelectedDay(null); setSelectedTime(null); }}>Chat</button>

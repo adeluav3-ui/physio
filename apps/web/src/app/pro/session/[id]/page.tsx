@@ -1,17 +1,24 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import dynamic from "next/dynamic";
 import { DailyCallFrame } from "@/components/daily-call";
 
 const ExerciseViewer = dynamic(() => import("@/components/exercise-viewer"), { ssr: false });
 
-type JoinData = {
+type VideoJoinData = {
+    mode: "VIDEO" | "AUDIO" | "HOME";
     roomUrl: string;
     token: string;
     appointment: { id: string; startsAt: string; endsAt: string };
 };
+type ChatJoinData = {
+    mode: "CHAT";
+    threadId: string;
+    appointment: { id: string; startsAt: string; endsAt: string };
+};
+type JoinData = VideoJoinData | ChatJoinData;
 
 type SessionData = {
     id: string;
@@ -75,6 +82,172 @@ const GROUND = "#f4f8fb";
 const MUTED = "#4f6478";
 const BORDER = "#d9e3ec";
 
+type ChatMsg = { id: string; senderId: string; body: string; sentAt: string; sender: { name: string; role: string } };
+
+function ProChatPanel({ threadId, myId }: { threadId: string; myId: string | null }) {
+    const [messages, setMessages] = useState<ChatMsg[]>([]);
+    const [body, setBody] = useState("");
+    const [sending, setSending] = useState(false);
+    const [sendError, setSendError] = useState<string | null>(null);
+    const scrollRef = useRef<HTMLDivElement>(null);
+    const atBottomRef = useRef(true);
+    const lastIdRef = useRef<string | null>(null);
+    const textareaRef = useRef<HTMLTextAreaElement>(null);
+
+    function scrollToBottom(instant = false) {
+        const el = scrollRef.current;
+        if (!el) return;
+        el.scrollTo({ top: el.scrollHeight, behavior: instant ? "instant" : "smooth" });
+    }
+    function onScroll() {
+        const el = scrollRef.current;
+        if (!el) return;
+        atBottomRef.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
+    }
+
+    const fetchMessages = useCallback(async (initial = false) => {
+        if (document.visibilityState === "hidden" && !initial) return;
+        try {
+            const r = await fetch(`/api/proxy/threads/${threadId}/messages`, { credentials: "include" });
+            if (!r.ok) return;
+            const msgs: ChatMsg[] = await r.json();
+            setMessages((prev) => {
+                const newLast = msgs[msgs.length - 1]?.id ?? null;
+                if (newLast === lastIdRef.current && !initial) return prev;
+                lastIdRef.current = newLast;
+                return msgs;
+            });
+            if (initial) setTimeout(() => scrollToBottom(true), 30);
+            else if (atBottomRef.current) setTimeout(() => scrollToBottom(), 30);
+        } catch { /* silent */ }
+    }, [threadId]);
+
+    useEffect(() => {
+        fetchMessages(true);
+        const id = setInterval(() => fetchMessages(false), 2500);
+        return () => clearInterval(id);
+    }, [fetchMessages]);
+
+    async function send() {
+        const text = body.trim();
+        if (!text || sending) return;
+        setSending(true);
+        setSendError(null);
+        setBody("");
+        if (textareaRef.current) textareaRef.current.style.height = "auto";
+
+        const optimistic: ChatMsg = {
+            id: `opt-${Date.now()}`,
+            senderId: myId ?? "",
+            body: text,
+            sentAt: new Date().toISOString(),
+            sender: { name: "You", role: "PHYSIO" },
+        };
+        setMessages((prev) => [...prev, optimistic]);
+        setTimeout(() => scrollToBottom(), 30);
+
+        try {
+            const res = await fetch(`/api/proxy/threads/${threadId}/messages`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                credentials: "include",
+                body: JSON.stringify({ body: text }),
+            });
+            if (!res.ok) throw new Error(await res.text());
+            const msg: ChatMsg = await res.json();
+            setMessages((prev) => prev.map((m) => (m.id === optimistic.id ? msg : m)));
+            lastIdRef.current = msg.id;
+            setTimeout(() => scrollToBottom(), 30);
+        } catch {
+            setMessages((prev) => prev.filter((m) => m.id !== optimistic.id));
+            setBody(text);
+            setSendError("Could not send. Try again.");
+        } finally {
+            setSending(false);
+        }
+    }
+
+    function handleBodyChange(e: React.ChangeEvent<HTMLTextAreaElement>) {
+        setBody(e.target.value);
+        const el = e.target;
+        el.style.height = "auto";
+        el.style.height = `${Math.min(el.scrollHeight, 120)}px`;
+    }
+
+    return (
+        <div style={{ flex: 1, borderRadius: 18, background: "#fff", border: `1px solid ${BORDER}`, position: "relative", overflow: "hidden", minHeight: 0, display: "flex", flexDirection: "column" }}>
+            <div
+                ref={scrollRef}
+                onScroll={onScroll}
+                style={{ flex: 1, overflowY: "auto", padding: "16px", display: "flex", flexDirection: "column", gap: 2, background: "#f0f4f8" }}
+            >
+                {messages.length === 0 && (
+                    <div style={{ display: "flex", justifyContent: "center", alignItems: "center", flex: 1 }}>
+                        <span style={{ font: "400 14px 'Figtree',sans-serif", color: MUTED }}>No messages yet. Send the first message.</span>
+                    </div>
+                )}
+                {messages.map((m, idx) => {
+                    const isMine = m.senderId === myId;
+                    const isOptimistic = m.id.startsWith("opt-");
+                    const prevSame = idx > 0 && messages[idx - 1]?.senderId === m.senderId;
+                    const nextSame = idx < messages.length - 1 && messages[idx + 1]?.senderId === m.senderId;
+                    const radius = isMine
+                        ? `${prevSame ? 4 : 16}px 16px 4px ${nextSame ? 4 : 16}px`
+                        : `16px ${prevSame ? 4 : 16}px ${nextSame ? 4 : 16}px 4px`;
+                    return (
+                        <div key={m.id} style={{ display: "flex", justifyContent: isMine ? "flex-end" : "flex-start", marginBottom: nextSame ? 2 : 8 }}>
+                            <div style={{ maxWidth: "72%", display: "flex", flexDirection: "column", alignItems: isMine ? "flex-end" : "flex-start" }}>
+                                {!isMine && !prevSame && (
+                                    <span style={{ font: "600 11px 'Figtree',sans-serif", color: MUTED, marginBottom: 2, paddingLeft: 2 }}>{m.sender.name}</span>
+                                )}
+                                <div style={{
+                                    background: isMine ? NAV : "#fff", color: isMine ? "#fff" : NAV,
+                                    borderRadius: radius, padding: "9px 13px",
+                                    font: "400 14px/1.45 'Figtree',sans-serif", whiteSpace: "pre-wrap", wordBreak: "break-word",
+                                    boxShadow: isMine ? "none" : "0 1px 2px rgba(0,0,0,0.06)",
+                                    border: isMine ? "none" : `1px solid ${BORDER}`,
+                                    opacity: isOptimistic ? 0.6 : 1,
+                                }}>
+                                    {m.body}
+                                </div>
+                                <div style={{ font: "400 10px 'Figtree',sans-serif", color: MUTED, marginTop: 3, paddingLeft: isMine ? 0 : 2, paddingRight: isMine ? 2 : 0 }}>
+                                    {isOptimistic ? "Sending…" : new Date(m.sentAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+                                </div>
+                            </div>
+                        </div>
+                    );
+                })}
+            </div>
+            {sendError && (
+                <div style={{ padding: "6px 16px", background: "#fef2f2", font: "400 13px 'Figtree',sans-serif", color: "#b91c1c" }}>{sendError}</div>
+            )}
+            <div style={{ background: "#fff", borderTop: `1px solid ${BORDER}`, padding: "10px 14px", display: "flex", alignItems: "flex-end", gap: 10 }}>
+                <textarea
+                    ref={textareaRef}
+                    value={body}
+                    onChange={handleBodyChange}
+                    onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); void send(); } }}
+                    placeholder="Message patient…"
+                    rows={1}
+                    style={{ flex: 1, border: `1.5px solid ${BORDER}`, borderRadius: 20, padding: "9px 14px", font: "400 14px 'Figtree',sans-serif", color: NAV, resize: "none", outline: "none", lineHeight: 1.4, maxHeight: 120, overflow: "auto", fontFamily: "inherit", transition: "border-color 0.15s" }}
+                    onFocus={(e) => { e.currentTarget.style.borderColor = GREEN; }}
+                    onBlur={(e) => { e.currentTarget.style.borderColor = BORDER; }}
+                />
+                <button
+                    onClick={() => void send()}
+                    disabled={sending || !body.trim()}
+                    aria-label="Send"
+                    style={{ width: 40, height: 40, borderRadius: "50%", border: "none", background: !body.trim() || sending ? "#c8d8e8" : GREEN, color: "#fff", cursor: !body.trim() || sending ? "default" : "pointer", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0, transition: "background 0.15s" }}
+                >
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                        <line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/>
+                    </svg>
+                </button>
+            </div>
+        </div>
+    );
+}
+
 function chip(label: string, bg: string, color: string) {
     return { label, bg, color };
 }
@@ -105,6 +278,7 @@ export default function PhysioSessionPage() {
     const [session, setSession] = useState<SessionData | null>(null);
     const [error, setError] = useState<string | null>(null);
     const [ending, setEnding] = useState(false);
+    const [myId, setMyId] = useState<string | null>(null);
     const [micOn, setMicOn] = useState(true);
     const [cameraOn, setCameraOn] = useState(true);
     const [activeTab, setActiveTab] = useState<Tab>("notes");
@@ -135,21 +309,26 @@ export default function PhysioSessionPage() {
     const [previewEx, setPreviewEx] = useState<Exercise | null>(null);
     const saveTimer = useRef<ReturnType<typeof setTimeout>>();
 
-    // Join + load session data in parallel
+    // Join + load session data in parallel; also fetch current user id
     useEffect(() => {
         const id = params.id;
+        fetch("/api/auth/me", { credentials: "include" })
+            .then((r) => (r.ok ? r.json() : null))
+            .then((u: { id: string } | null) => { if (u) setMyId(u.id); })
+            .catch(() => {});
         Promise.all([
-            fetch(`/api/proxy/sessions/${id}/join`, { method: "POST" }).then(async (r) => {
+            fetch(`/api/proxy/sessions/${id}/join`, { method: "POST", credentials: "include" }).then(async (r) => {
                 if (!r.ok) {
                     const b = await r.json().catch(() => ({}));
                     throw new Error((b as { message?: string }).message ?? "Could not join");
                 }
                 return r.json() as Promise<JoinData>;
             }),
-            fetch(`/api/proxy/sessions/${id}`).then((r) => (r.ok ? (r.json() as Promise<SessionData>) : null)),
+            fetch(`/api/proxy/sessions/${id}`, { credentials: "include" }).then((r) => (r.ok ? (r.json() as Promise<SessionData>) : null)),
         ])
             .then(([j, s]) => {
                 setJoin(j);
+                if (j.mode === "AUDIO") setCameraOn(false);
                 if (s) setSession(s);
             })
             .catch((e) => setError((e as Error).message));
@@ -213,9 +392,9 @@ export default function PhysioSessionPage() {
             .catch(() => setNoteStatus("idle"));
     }, [params.id]);
 
-    // Poll diagnostic results every 5 seconds once the session is live
+    // Poll diagnostic results every 5 seconds (video/audio only, not chat)
     useEffect(() => {
-        if (!join) return;
+        if (!join || join.mode === "CHAT") return;
         const id = params.id;
         const poll = () => {
             fetch(`/api/proxy/sessions/${id}/diagnostic`)
@@ -319,7 +498,8 @@ export default function PhysioSessionPage() {
     const intake = session?.intake;
     const tc = triageChip(intake?.triage?.level);
     const typeName = session ? (session.type.charAt(0) + session.type.slice(1).toLowerCase()) : "Session";
-    const modeName = session ? (session.mode.charAt(0) + session.mode.slice(1).toLowerCase()) : "Video";
+    const modeLabels: Record<string, string> = { VIDEO: "Video", AUDIO: "Audio", CHAT: "Chat", HOME: "Home visit" };
+    const modeName = session ? (modeLabels[session.mode] ?? session.mode) : (join.mode === "AUDIO" ? "Audio" : join.mode === "CHAT" ? "Chat" : "Video");
 
     const filteredEx = exercises.filter((ex) => {
         const q = exSearch.toLowerCase();
@@ -435,43 +615,53 @@ export default function PhysioSessionPage() {
                     </div>
                 </aside>
 
-                {/* ── Center: video ── */}
+                {/* ── Center: video / audio / chat ── */}
                 <main style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 12 }}>
-                    <div style={{ flex: 1, borderRadius: 18, background: NAV, position: "relative", overflow: "hidden", minHeight: 0 }}>
-                        <DailyCallFrame url={join.roomUrl} token={join.token} micOn={micOn} cameraOn={cameraOn} screenShareOn={screenShareOn} onScreenShareStop={() => setScreenShareOn(false)} chatOpen={chatOpen} onUnreadMessage={() => setUnreadCount((c) => c + 1)} />
-                    </div>
-                    <div style={{ display: "flex", justifyContent: "center", gap: 10, flexShrink: 0, paddingBottom: 4 }}>
-                        <button
-                            onClick={() => setMicOn((v) => !v)}
-                            style={{ ...roundBtn, ...(!micOn ? { background: "#fee2e2", color: "#b91c1c", borderColor: "#b91c1c" } : {}) }}
-                        >
-                            {micOn ? "Mute" : "Unmute"}
-                        </button>
-                        <button
-                            onClick={() => setCameraOn((v) => !v)}
-                            style={{ ...roundBtn, ...(!cameraOn ? { background: "#fee2e2", color: "#b91c1c", borderColor: "#b91c1c" } : {}) }}
-                        >
-                            {cameraOn ? "Camera" : "No camera"}
-                        </button>
-                        <button
-                            onClick={() => setCameraOn(false)}
-                            style={{ ...roundBtn, ...(!cameraOn ? { background: "#e6f4e1", borderColor: GREEN, color: "#0f5a08" } : {}) }}
-                        >
-                            Audio only
-                        </button>
-                        <button
-                            onClick={() => setScreenShareOn((v) => !v)}
-                            style={{ ...roundBtn, ...(screenShareOn ? { background: "#e6f4e1", borderColor: GREEN, color: "#0f5a08" } : {}) }}
-                        >
-                            {screenShareOn ? "Stop share" : "Share screen"}
-                        </button>
-                        <button
-                            onClick={() => { setChatOpen((v) => !v); setUnreadCount(0); }}
-                            style={{ ...roundBtn, ...(chatOpen ? { background: "#e6f4e1", borderColor: GREEN, color: "#0f5a08" } : {}), position: "relative" }}
-                        >
-                            Chat{unreadCount > 0 && !chatOpen ? ` (${unreadCount})` : ""}
-                        </button>
-                    </div>
+                    {join.mode === "CHAT" ? (
+                        <ProChatPanel threadId={join.threadId} myId={myId} />
+                    ) : (
+                        <>
+                            <div style={{ flex: 1, borderRadius: 18, background: NAV, position: "relative", overflow: "hidden", minHeight: 0 }}>
+                                <DailyCallFrame url={join.roomUrl} token={join.token} micOn={micOn} cameraOn={cameraOn} screenShareOn={screenShareOn} onScreenShareStop={() => setScreenShareOn(false)} chatOpen={chatOpen} onUnreadMessage={() => setUnreadCount((c) => c + 1)} />
+                            </div>
+                            <div style={{ display: "flex", justifyContent: "center", gap: 10, flexShrink: 0, paddingBottom: 4 }}>
+                                <button
+                                    onClick={() => setMicOn((v) => !v)}
+                                    style={{ ...roundBtn, ...(!micOn ? { background: "#fee2e2", color: "#b91c1c", borderColor: "#b91c1c" } : {}) }}
+                                >
+                                    {micOn ? "Mute" : "Unmute"}
+                                </button>
+                                {join.mode !== "AUDIO" && (
+                                    <>
+                                        <button
+                                            onClick={() => setCameraOn((v) => !v)}
+                                            style={{ ...roundBtn, ...(!cameraOn ? { background: "#fee2e2", color: "#b91c1c", borderColor: "#b91c1c" } : {}) }}
+                                        >
+                                            {cameraOn ? "Camera" : "No camera"}
+                                        </button>
+                                        <button
+                                            onClick={() => setCameraOn(false)}
+                                            style={{ ...roundBtn, ...(!cameraOn ? { background: "#e6f4e1", borderColor: GREEN, color: "#0f5a08" } : {}) }}
+                                        >
+                                            Audio only
+                                        </button>
+                                        <button
+                                            onClick={() => setScreenShareOn((v) => !v)}
+                                            style={{ ...roundBtn, ...(screenShareOn ? { background: "#e6f4e1", borderColor: GREEN, color: "#0f5a08" } : {}) }}
+                                        >
+                                            {screenShareOn ? "Stop share" : "Share screen"}
+                                        </button>
+                                    </>
+                                )}
+                                <button
+                                    onClick={() => { setChatOpen((v) => !v); setUnreadCount(0); }}
+                                    style={{ ...roundBtn, ...(chatOpen ? { background: "#e6f4e1", borderColor: GREEN, color: "#0f5a08" } : {}), position: "relative" }}
+                                >
+                                    Chat{unreadCount > 0 && !chatOpen ? ` (${unreadCount})` : ""}
+                                </button>
+                            </div>
+                        </>
+                    )}
                 </main>
 
                 {/* ── Right: tabs ── */}

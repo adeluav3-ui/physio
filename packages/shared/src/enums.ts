@@ -71,10 +71,10 @@ export const AppointmentStatus = z.enum([
 ]);
 export type AppointmentStatus = z.infer<typeof AppointmentStatus>;
 
-export const SessionMode = z.enum(["VIDEO", "HOME", "CHAT"]);
+export const SessionMode = z.enum(["VIDEO", "HOME", "CHAT", "AUDIO"]);
 export type SessionMode = z.infer<typeof SessionMode>;
 
-export const AvailabilityMode = z.enum(["VIDEO", "HOME", "CHAT", "ANY"]);
+export const AvailabilityMode = z.enum(["VIDEO", "HOME", "CHAT", "AUDIO", "ANY"]);
 export type AvailabilityMode = z.infer<typeof AvailabilityMode>;
 
 export const PaymentStatus = z.enum([

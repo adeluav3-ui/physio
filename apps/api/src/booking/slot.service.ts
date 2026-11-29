@@ -5,7 +5,7 @@ import { PrismaService } from "../prisma/prisma.service.js";
 export type Slot = {
     startsAt: string;      // ISO
     durationMinutes: number;
-    mode: "VIDEO" | "HOME" | "CHAT" | "ANY";
+    mode: "VIDEO" | "HOME" | "CHAT" | "AUDIO" | "ANY";
 };
 
 // Minimum notice before a slot can be booked. Configurable per-pro later.
@@ -142,7 +142,7 @@ export class SlotService {
                     slots.push({
                         startsAt: startsAt.toISOString(),
                         durationMinutes: sessionMin,
-                        mode: block.mode as "VIDEO" | "HOME" | "CHAT" | "ANY",
+                        mode: block.mode as "VIDEO" | "HOME" | "CHAT" | "AUDIO" | "ANY",
                     });
                 }
             }
@@ -161,7 +161,7 @@ export class SlotService {
         physioId: string,
         startsAt: Date,
         durationMinutes: number,
-        mode: "VIDEO" | "HOME" | "CHAT",
+        mode: "VIDEO" | "HOME" | "CHAT" | "AUDIO",
     ): Promise<boolean> {
         // Convert to platform-local time for availability block matching.
         const weekday = toLocalWeekday(startsAt);

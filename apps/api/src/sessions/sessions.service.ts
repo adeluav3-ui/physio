@@ -22,7 +22,8 @@ export class SessionsService {
 
     /**
      * Both patient and physio call this when they click "Join session".
-     * Idempotent: creates the video session if absent, then issues a fresh token.
+     * - VIDEO / AUDIO / HOME: idempotent — creates the Daily room if absent, issues a fresh token.
+     * - CHAT: no video room; finds or creates the messaging thread and returns its id.
      */
     async join(user: SessionUser, appointmentId: string) {
         const appt = await this.prisma.client.appointment.findUnique({
@@ -57,7 +58,6 @@ export class SessionsService {
             });
         }
         if (now > late) {
-            // Auto-complete stale IN_PROGRESS sessions so they don't stay stuck forever.
             if (appt.status === "IN_PROGRESS") {
                 await this.prisma.client.appointment.update({
                     where: { id: appt.id },
@@ -68,7 +68,37 @@ export class SessionsService {
             throw new BadRequestException({ code: "TOO_LATE", message: "This session window has passed" });
         }
 
-        // Create the video session on first join (physio is the owner on Daily).
+        const apptInfo = {
+            id: appt.id,
+            startsAt: appt.startsAt.toISOString(),
+            endsAt: appt.endsAt.toISOString(),
+        };
+
+        // ── CHAT mode: no video room ──────────────────────────────────────────
+        if (appt.mode === "CHAT") {
+            const thread = await this.prisma.client.thread.upsert({
+                where: { patientId_physioId: { patientId: appt.patientId, physioId: appt.physioId } },
+                create: { patientId: appt.patientId, physioId: appt.physioId },
+                update: {},
+            });
+
+            if (appt.status === "CONFIRMED") {
+                await this.prisma.client.appointment.update({
+                    where: { id: appt.id },
+                    data: { status: "IN_PROGRESS" },
+                });
+                await this.audit.record({
+                    actorId: user.id,
+                    action: "session.start",
+                    entity: "Appointment",
+                    entityId: appt.id,
+                });
+            }
+
+            return { mode: "CHAT" as const, threadId: thread.id, appointment: apptInfo };
+        }
+
+        // ── VIDEO / AUDIO / HOME: Daily video room ────────────────────────────
         let roomId = appt.videoSession?.roomId;
         let provider = appt.videoSession?.provider;
 
@@ -84,7 +114,6 @@ export class SessionsService {
                 },
             });
         } else {
-            // Room may have expired — verify it still exists and recreate if not.
             const stillValid = await this.video.verifyRoom(roomId!);
             if (!stillValid) {
                 const room = await this.video.createRoom(appt.id, appt.endsAt.toISOString());
@@ -117,15 +146,12 @@ export class SessionsService {
         const token = await this.video.issueToken(roomId!, user.id, role);
 
         return {
+            mode: appt.mode as "VIDEO" | "AUDIO" | "HOME",
             roomId,
             roomUrl: this.video.roomUrl(roomId!),
             token: token.token,
             role,
-            appointment: {
-                id: appt.id,
-                startsAt: appt.startsAt.toISOString(),
-                endsAt: appt.endsAt.toISOString(),
-            },
+            appointment: apptInfo,
         };
     }
 
