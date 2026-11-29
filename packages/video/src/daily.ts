@@ -58,7 +58,6 @@ export class DailyProvider implements VideoProvider {
                         start_audio_off: false,
                         eject_at_room_exp: true,
                         enable_recording: "none",
-                        enable_recording_ui: false,
                     },
                 }),
             });
