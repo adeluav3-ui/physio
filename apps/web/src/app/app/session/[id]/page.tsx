@@ -20,10 +20,12 @@ type ChatJoinData = {
 };
 type JoinData = VideoJoinData | ChatJoinData;
 
+type Attachment = { url: string; type: "image" | "video"; name: string };
 type Message = {
     id: string;
     senderId: string;
     body: string;
+    attachments: Attachment[];
     sentAt: string;
     sender: { name: string; role: string };
 };
@@ -65,6 +67,59 @@ function fmtTime(iso: string) {
 
 // ── In-session chat panel ─────────────────────────────────────────────────────
 
+function AttachmentPreview({ att, onRemove }: { att: Attachment & { localUrl?: string }; onRemove?: () => void }) {
+    const src = att.localUrl ?? att.url;
+    return (
+        <div style={{ position: "relative", display: "inline-block", borderRadius: 10, overflow: "hidden", border: `1px solid ${BORDER}`, background: "#000" }}>
+            {att.type === "image"
+                ? <img src={src} alt={att.name} style={{ display: "block", maxWidth: 180, maxHeight: 140, objectFit: "cover" }} />
+                : <video src={src} style={{ display: "block", maxWidth: 200, maxHeight: 140 }} controls playsInline />
+            }
+            {onRemove && (
+                <button onClick={onRemove} style={{ position: "absolute", top: 4, right: 4, width: 22, height: 22, borderRadius: "50%", background: "rgba(0,0,0,0.6)", color: "#fff", border: "none", cursor: "pointer", font: "700 13px sans-serif", display: "flex", alignItems: "center", justifyContent: "center", lineHeight: 1 }}>×</button>
+            )}
+        </div>
+    );
+}
+
+function MessageBubble({ m, isMine, prevSame, nextSame }: { m: Message; isMine: boolean; prevSame: boolean; nextSame: boolean }) {
+    const isOptimistic = m.id.startsWith("opt-");
+    const radius = isMine
+        ? `${prevSame ? 4 : 16}px 16px 4px ${nextSame ? 4 : 16}px`
+        : `16px ${prevSame ? 4 : 16}px ${nextSame ? 4 : 16}px 4px`;
+    const atts: (Attachment & { localUrl?: string })[] = Array.isArray(m.attachments) ? m.attachments : [];
+
+    return (
+        <div style={{ display: "flex", justifyContent: isMine ? "flex-end" : "flex-start", marginBottom: nextSame ? 2 : 8 }}>
+            <div style={{ maxWidth: "78%", display: "flex", flexDirection: "column", alignItems: isMine ? "flex-end" : "flex-start", gap: 3 }}>
+                {!isMine && !prevSame && (
+                    <span style={{ font: "600 11px 'Figtree',sans-serif", color: MUTED, paddingLeft: 2 }}>{m.sender.name}</span>
+                )}
+                {atts.length > 0 && (
+                    <div style={{ display: "flex", flexWrap: "wrap", gap: 4, justifyContent: isMine ? "flex-end" : "flex-start", opacity: isOptimistic ? 0.6 : 1 }}>
+                        {atts.map((a, i) => <AttachmentPreview key={i} att={a} />)}
+                    </div>
+                )}
+                {m.body.trim() && (
+                    <div style={{
+                        background: isMine ? NAV : "#fff", color: isMine ? "#fff" : NAV,
+                        borderRadius: radius, padding: "9px 13px",
+                        font: "400 14px/1.45 'Figtree',sans-serif", whiteSpace: "pre-wrap", wordBreak: "break-word",
+                        boxShadow: isMine ? "none" : "0 1px 2px rgba(0,0,0,0.06)",
+                        border: isMine ? "none" : `1px solid ${BORDER}`,
+                        opacity: isOptimistic ? 0.6 : 1,
+                    }}>
+                        {m.body}
+                    </div>
+                )}
+                <div style={{ font: "400 10px 'Figtree',sans-serif", color: MUTED, paddingLeft: isMine ? 0 : 2, paddingRight: isMine ? 2 : 0 }}>
+                    {isOptimistic ? "Sending…" : fmtTime(m.sentAt)}
+                </div>
+            </div>
+        </div>
+    );
+}
+
 function ChatSession({
     appointmentId,
     threadId,
@@ -80,6 +135,8 @@ function ChatSession({
 }) {
     const [messages, setMessages] = useState<Message[]>([]);
     const [body, setBody] = useState("");
+    const [pendingAtts, setPendingAtts] = useState<(Attachment & { localUrl: string })[]>([]);
+    const [uploading, setUploading] = useState(false);
     const [sending, setSending] = useState(false);
     const [sendError, setSendError] = useState<string | null>(null);
     const [countdown, setCountdown] = useState(fmtCountdown(endsAt));
@@ -87,8 +144,11 @@ function ChatSession({
     const atBottomRef = useRef(true);
     const lastIdRef = useRef<string | null>(null);
     const textareaRef = useRef<HTMLTextAreaElement>(null);
+    const fileInputRef = useRef<HTMLInputElement>(null);
 
-    // Countdown ticker
+    // suppress unused warning — appointmentId reserved for future use
+    void appointmentId;
+
     useEffect(() => {
         const id = setInterval(() => setCountdown(fmtCountdown(endsAt)), 1000);
         return () => clearInterval(id);
@@ -129,18 +189,46 @@ function ChatSession({
         return () => clearInterval(id);
     }, [fetchMessages]);
 
+    async function pickFile(e: React.ChangeEvent<HTMLInputElement>) {
+        const file = e.target.files?.[0];
+        e.target.value = "";
+        if (!file) return;
+        setUploading(true);
+        setSendError(null);
+        try {
+            const fd = new FormData();
+            fd.append("file", file);
+            const res = await fetch("/api/upload", { method: "POST", body: fd });
+            if (!res.ok) {
+                const b = await res.json().catch(() => ({}));
+                throw new Error((b as { message?: string }).message ?? "Upload failed");
+            }
+            const { url } = (await res.json()) as { url: string };
+            const isVideo = file.type.startsWith("video/");
+            const localUrl = URL.createObjectURL(file);
+            setPendingAtts((prev) => [...prev, { url, type: isVideo ? "video" : "image", name: file.name, localUrl }]);
+        } catch (err) {
+            setSendError((err as Error).message);
+        } finally {
+            setUploading(false);
+        }
+    }
+
     async function send() {
         const text = body.trim();
-        if (!text || sending) return;
+        if ((!text && pendingAtts.length === 0) || sending) return;
         setSending(true);
         setSendError(null);
+        const attsToSend = pendingAtts.map(({ localUrl: _, ...a }) => a);
         setBody("");
+        setPendingAtts([]);
         if (textareaRef.current) textareaRef.current.style.height = "auto";
 
         const optimistic: Message = {
             id: `opt-${Date.now()}`,
             senderId: myId ?? "",
             body: text,
+            attachments: pendingAtts,
             sentAt: new Date().toISOString(),
             sender: { name: "You", role: "PATIENT" },
         };
@@ -152,7 +240,7 @@ function ChatSession({
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 credentials: "include",
-                body: JSON.stringify({ body: text }),
+                body: JSON.stringify({ body: text, attachments: attsToSend }),
             });
             if (!res.ok) throw new Error(await res.text());
             const msg: Message = await res.json();
@@ -162,6 +250,7 @@ function ChatSession({
         } catch {
             setMessages((prev) => prev.filter((m) => m.id !== optimistic.id));
             setBody(text);
+            setPendingAtts(pendingAtts);
             setSendError("Could not send. Try again.");
         } finally {
             setSending(false);
@@ -175,9 +264,11 @@ function ChatSession({
         el.style.height = `${Math.min(el.scrollHeight, 120)}px`;
     }
 
+    const canSend = (body.trim().length > 0 || pendingAtts.length > 0) && !sending && !uploading;
+
     return (
-        <div style={{ display: "flex", flexDirection: "column", height: "100dvh", fontFamily: "'Figtree',system-ui,sans-serif", background: "#f0f4f8" }}>
-            {/* Header */}
+        <div style={{ position: "fixed", inset: 0, display: "flex", flexDirection: "column", fontFamily: "'Figtree',system-ui,sans-serif", background: "#f0f4f8" }}>
+            {/* Header — always visible */}
             <div style={{ flexShrink: 0, background: "#fff", borderBottom: `1px solid ${BORDER}`, padding: "0 16px", height: 60, display: "flex", alignItems: "center", justifyContent: "space-between" }}>
                 <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
                     <div style={{ width: 10, height: 10, borderRadius: "50%", background: "#22c55e" }} />
@@ -196,52 +287,32 @@ function ChatSession({
             <div
                 ref={scrollRef}
                 onScroll={onScroll}
-                style={{ flex: 1, overflowY: "auto", padding: "16px", display: "flex", flexDirection: "column", gap: 2 }}
+                style={{ flex: 1, overflowY: "auto", padding: "16px", display: "flex", flexDirection: "column", gap: 2, minHeight: 0 }}
             >
                 {messages.length === 0 && (
-                    <div style={{ display: "flex", justifyContent: "center", alignItems: "center", flex: 1, flexDirection: "column", gap: 8 }}>
+                    <div style={{ display: "flex", justifyContent: "center", alignItems: "center", flex: 1 }}>
                         <span style={{ font: "400 14px 'Figtree',sans-serif", color: MUTED }}>Session started. Send your first message.</span>
                     </div>
                 )}
-
-                {messages.map((m, idx) => {
-                    const isMine = m.senderId === myId;
-                    const isOptimistic = m.id.startsWith("opt-");
-                    const prevSame = idx > 0 && messages[idx - 1]?.senderId === m.senderId;
-                    const nextSame = idx < messages.length - 1 && messages[idx + 1]?.senderId === m.senderId;
-
-                    const radius = isMine
-                        ? `${prevSame ? 4 : 16}px 16px 4px ${nextSame ? 4 : 16}px`
-                        : `16px ${prevSame ? 4 : 16}px ${nextSame ? 4 : 16}px 4px`;
-
-                    return (
-                        <div key={m.id} style={{ display: "flex", justifyContent: isMine ? "flex-end" : "flex-start", marginBottom: nextSame ? 2 : 8 }}>
-                            <div style={{ maxWidth: "72%", display: "flex", flexDirection: "column", alignItems: isMine ? "flex-end" : "flex-start" }}>
-                                {!isMine && !prevSame && (
-                                    <span style={{ font: "600 11px 'Figtree',sans-serif", color: MUTED, marginBottom: 2, paddingLeft: 2 }}>{m.sender.name}</span>
-                                )}
-                                <div style={{
-                                    background: isMine ? NAV : "#fff",
-                                    color: isMine ? "#fff" : NAV,
-                                    borderRadius: radius,
-                                    padding: "9px 13px",
-                                    font: "400 14px/1.45 'Figtree',sans-serif",
-                                    whiteSpace: "pre-wrap",
-                                    wordBreak: "break-word",
-                                    boxShadow: isMine ? "none" : "0 1px 2px rgba(0,0,0,0.06)",
-                                    border: isMine ? "none" : `1px solid ${BORDER}`,
-                                    opacity: isOptimistic ? 0.6 : 1,
-                                }}>
-                                    {m.body}
-                                </div>
-                                <div style={{ font: "400 10px 'Figtree',sans-serif", color: MUTED, marginTop: 3, paddingLeft: isMine ? 0 : 2, paddingRight: isMine ? 2 : 0 }}>
-                                    {isOptimistic ? "Sending…" : fmtTime(m.sentAt)}
-                                </div>
-                            </div>
-                        </div>
-                    );
-                })}
+                {messages.map((m, idx) => (
+                    <MessageBubble
+                        key={m.id}
+                        m={m}
+                        isMine={m.senderId === myId}
+                        prevSame={idx > 0 && messages[idx - 1]?.senderId === m.senderId}
+                        nextSame={idx < messages.length - 1 && messages[idx + 1]?.senderId === m.senderId}
+                    />
+                ))}
             </div>
+
+            {/* Pending attachment previews */}
+            {pendingAtts.length > 0 && (
+                <div style={{ flexShrink: 0, padding: "8px 14px", background: "#f8fafc", borderTop: `1px solid ${BORDER}`, display: "flex", gap: 8, overflowX: "auto" }}>
+                    {pendingAtts.map((a, i) => (
+                        <AttachmentPreview key={i} att={a} onRemove={() => setPendingAtts((prev) => prev.filter((_, j) => j !== i))} />
+                    ))}
+                </div>
+            )}
 
             {sendError && (
                 <div style={{ flexShrink: 0, padding: "6px 16px", background: "#fef2f2", font: "400 13px 'Figtree',sans-serif", color: "#b91c1c" }}>
@@ -249,8 +320,28 @@ function ChatSession({
                 </div>
             )}
 
-            {/* Input */}
-            <div style={{ flexShrink: 0, background: "#fff", borderTop: `1px solid ${BORDER}`, padding: "10px 14px", display: "flex", alignItems: "flex-end", gap: 10 }}>
+            {/* Input bar */}
+            <div style={{ flexShrink: 0, background: "#fff", borderTop: `1px solid ${BORDER}`, padding: "10px 14px", display: "flex", alignItems: "flex-end", gap: 8 }}>
+                {/* Hidden file input */}
+                <input
+                    ref={fileInputRef}
+                    type="file"
+                    accept="image/*,video/*"
+                    style={{ display: "none" }}
+                    onChange={pickFile}
+                />
+                {/* Attach button */}
+                <button
+                    onClick={() => fileInputRef.current?.click()}
+                    disabled={uploading}
+                    aria-label="Attach image or video"
+                    style={{ width: 40, height: 40, borderRadius: "50%", border: `1.5px solid ${BORDER}`, background: uploading ? "#eef3f8" : "#fff", color: uploading ? MUTED : NAV, cursor: uploading ? "default" : "pointer", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0, transition: "background 0.15s" }}
+                >
+                    {uploading
+                        ? <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="12" cy="12" r="10" strokeDasharray="31.4" strokeDashoffset="10" style={{ animation: "spin 1s linear infinite", transformOrigin: "center" }} /></svg>
+                        : <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+                    }
+                </button>
                 <textarea
                     ref={textareaRef}
                     value={body}
@@ -258,27 +349,15 @@ function ChatSession({
                     onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); void send(); } }}
                     placeholder="Message your specialist…"
                     rows={1}
-                    style={{
-                        flex: 1, border: `1.5px solid ${BORDER}`, borderRadius: 20,
-                        padding: "9px 14px", font: "400 14px 'Figtree',sans-serif", color: NAV,
-                        resize: "none", outline: "none", lineHeight: 1.4,
-                        maxHeight: 120, overflow: "auto", fontFamily: "inherit",
-                        transition: "border-color 0.15s",
-                    }}
+                    style={{ flex: 1, border: `1.5px solid ${BORDER}`, borderRadius: 20, padding: "9px 14px", font: "400 14px 'Figtree',sans-serif", color: NAV, resize: "none", outline: "none", lineHeight: 1.4, maxHeight: 120, overflow: "auto", fontFamily: "inherit", transition: "border-color 0.15s" }}
                     onFocus={(e) => { e.currentTarget.style.borderColor = GREEN; }}
                     onBlur={(e) => { e.currentTarget.style.borderColor = BORDER; }}
                 />
                 <button
                     onClick={() => void send()}
-                    disabled={sending || !body.trim()}
+                    disabled={!canSend}
                     aria-label="Send message"
-                    style={{
-                        width: 40, height: 40, borderRadius: "50%", border: "none",
-                        background: !body.trim() || sending ? "#c8d8e8" : GREEN,
-                        color: "#fff", cursor: !body.trim() || sending ? "default" : "pointer",
-                        display: "flex", alignItems: "center", justifyContent: "center",
-                        flexShrink: 0, transition: "background 0.15s",
-                    }}
+                    style={{ width: 40, height: 40, borderRadius: "50%", border: "none", background: canSend ? GREEN : "#c8d8e8", color: "#fff", cursor: canSend ? "pointer" : "default", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0, transition: "background 0.15s" }}
                 >
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                         <line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/>

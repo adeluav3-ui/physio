@@ -93,11 +93,16 @@ export class MessagingService {
         return messages;
     }
 
-    async sendMessage(user: SessionUser, threadId: string, body: string) {
+    async sendMessage(
+        user: SessionUser,
+        threadId: string,
+        body: string,
+        attachments: { url: string; type: string; name: string }[] = [],
+    ) {
         const thread = await this.assertThreadAccess(user, threadId);
 
         const message = await this.prisma.client.message.create({
-            data: { threadId, senderId: user.id, body },
+            data: { threadId, senderId: user.id, body, attachments },
             include: { sender: { select: { name: true, role: true } } },
         });
 

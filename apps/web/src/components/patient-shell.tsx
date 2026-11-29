@@ -31,7 +31,6 @@ const IC_SIGNOUT = (
 const TABS = [
     { href: "/app",              label: "Home",    icon: IC_HOME },
     { href: "/app/plan",         label: "Plan",    icon: IC_PLAN },
-    { href: "/app/messages",     label: "Messages",icon: IC_MSG },
     { href: "/app/appointments", label: "Visits",  icon: IC_VISITS },
     { href: "/app/wallet",       label: "Wallet",  icon: IC_WALLET },
     { href: "/app/profile",      label: "Me",      icon: IC_ME },

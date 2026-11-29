@@ -7,7 +7,17 @@ import { z } from "zod";
 import { idSchema } from "@physio/shared";
 
 const getOrCreateThreadSchema = z.object({ recipientId: idSchema });
-const sendMessageSchema = z.object({ body: z.string().min(1).max(4000) });
+const attachmentSchema = z.object({
+    url: z.string().url(),
+    type: z.enum(["image", "video"]),
+    name: z.string().max(255),
+});
+const sendMessageSchema = z.object({
+    body: z.string().max(4000).default(""),
+    attachments: z.array(attachmentSchema).max(4).optional(),
+}).refine((d) => d.body.trim().length > 0 || (d.attachments && d.attachments.length > 0), {
+    message: "Message must have text or at least one attachment",
+});
 
 @UseGuards(JwtAuthGuard)
 @Controller("threads")
@@ -41,7 +51,7 @@ export class MessagingController {
         @Param("id") threadId: string,
         @Body() body: unknown,
     ) {
-        const { body: text } = sendMessageSchema.parse(body);
-        return this.messaging.sendMessage(user, threadId, text);
+        const { body: text, attachments } = sendMessageSchema.parse(body);
+        return this.messaging.sendMessage(user, threadId, text, attachments ?? []);
     }
 }

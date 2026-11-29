@@ -3,10 +3,11 @@ import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 
 const ALLOWED_TYPES = [
-    "image/jpeg", "image/png", "image/webp",
+    "image/jpeg", "image/png", "image/webp", "image/gif",
+    "video/mp4", "video/webm", "video/quicktime",
     "application/pdf",
 ];
-const MAX_BYTES = 8 * 1024 * 1024; // 8 MB
+const MAX_BYTES = 50 * 1024 * 1024; // 50 MB (videos can be large)
 
 export async function POST(req: Request) {
     // Require an active session
@@ -22,10 +23,10 @@ export async function POST(req: Request) {
         return NextResponse.json({ message: "No file provided" }, { status: 400 });
     }
     if (!ALLOWED_TYPES.includes(file.type)) {
-        return NextResponse.json({ message: "File type not allowed. Use JPG, PNG, WEBP or PDF." }, { status: 400 });
+        return NextResponse.json({ message: "File type not allowed. Use JPG, PNG, WEBP, GIF, MP4, WEBM or MOV." }, { status: 400 });
     }
     if (file.size > MAX_BYTES) {
-        return NextResponse.json({ message: "File too large. Maximum size is 8 MB." }, { status: 400 });
+        return NextResponse.json({ message: "File too large. Maximum size is 50 MB." }, { status: 400 });
     }
 
     let blob;
