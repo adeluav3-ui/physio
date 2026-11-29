@@ -35,13 +35,14 @@ export const SLOT_HOLD_MINUTES = 10;
 export const JOIN_WINDOW_MIN = 15;
 
 /** Hard-cut a session after this many minutes (failsafe). */
-export const SESSION_HARD_END_MIN = 90;
+export const SESSION_HARD_END_MIN = 5;
 
 /**
  * How many minutes after the session's scheduled end time the Daily room stays
- * open before auto-ejecting everyone.  Keeps rooms from lingering for hours.
+ * open before auto-ejecting everyone.  Keep this small — it is the actual
+ * enforcement boundary for the 30-minute session cap.
  */
-export const VIDEO_ROOM_GRACE_MIN = 30;
+export const VIDEO_ROOM_GRACE_MIN = 5;
 
 /**
  * If video fails, the session falls back to chat after this many minutes
