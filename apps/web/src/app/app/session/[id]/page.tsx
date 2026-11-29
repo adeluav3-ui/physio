@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import dynamic from "next/dynamic";
-import { DailyCallFrame } from "@/components/daily-call";
+import { DailyCallFrame, AudioCallFrame } from "@/components/daily-call";
 
 const ExerciseViewer = dynamic(() => import("@/components/exercise-viewer"), { ssr: false });
 
@@ -323,7 +323,7 @@ export default function PatientSessionPage() {
                 if (s?.mode) setSessionMode(s.mode as typeof sessionMode);
             })
             .catch(() => {});
-        fetch("/api/auth/me", { credentials: "include" })
+        fetch("/api/proxy/auth/me", { credentials: "include" })
             .then((r) => (r.ok ? r.json() : null))
             .then((u: { id: string } | null) => { if (u) setMyId(u.id); });
     }, [params.id]);
@@ -489,7 +489,10 @@ export default function PatientSessionPage() {
         return (
             <div style={{ position: "fixed", inset: 0, display: "flex", flexDirection: "column", background: NAV, fontFamily: "'Figtree', system-ui, sans-serif", overflow: "hidden" }}>
                 <div style={{ flex: 1, position: "relative" }}>
-                    <DailyCallFrame url={join.roomUrl} token={join.token} micOn={micOn} cameraOn={cameraOn} chatOpen={chatOpen} onUnreadMessage={() => setUnreadCount((c) => c + 1)} />
+                    {join.mode === "AUDIO"
+                        ? <AudioCallFrame url={join.roomUrl} token={join.token} micOn={micOn} chatOpen={chatOpen} onUnreadMessage={() => setUnreadCount((c) => c + 1)} remoteName="Your specialist" />
+                        : <DailyCallFrame url={join.roomUrl} token={join.token} micOn={micOn} cameraOn={cameraOn} chatOpen={chatOpen} onUnreadMessage={() => setUnreadCount((c) => c + 1)} />
+                    }
                 </div>
                 <div style={{ display: "flex", justifyContent: "center", gap: 12, padding: "20px 0 24px", background: NAV }}>
                     <button

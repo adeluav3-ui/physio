@@ -3,7 +3,7 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import dynamic from "next/dynamic";
-import { DailyCallFrame } from "@/components/daily-call";
+import { DailyCallFrame, AudioCallFrame } from "@/components/daily-call";
 
 const ExerciseViewer = dynamic(() => import("@/components/exercise-viewer"), { ssr: false });
 
@@ -312,7 +312,7 @@ export default function PhysioSessionPage() {
     // Join + load session data in parallel; also fetch current user id
     useEffect(() => {
         const id = params.id;
-        fetch("/api/auth/me", { credentials: "include" })
+        fetch("/api/proxy/auth/me", { credentials: "include" })
             .then((r) => (r.ok ? r.json() : null))
             .then((u: { id: string } | null) => { if (u) setMyId(u.id); })
             .catch(() => {});
@@ -622,7 +622,10 @@ export default function PhysioSessionPage() {
                     ) : (
                         <>
                             <div style={{ flex: 1, borderRadius: 18, background: NAV, position: "relative", overflow: "hidden", minHeight: 0 }}>
-                                <DailyCallFrame url={join.roomUrl} token={join.token} micOn={micOn} cameraOn={cameraOn} screenShareOn={screenShareOn} onScreenShareStop={() => setScreenShareOn(false)} chatOpen={chatOpen} onUnreadMessage={() => setUnreadCount((c) => c + 1)} />
+                                {join.mode === "AUDIO"
+                                    ? <AudioCallFrame url={join.roomUrl} token={join.token} micOn={micOn} chatOpen={chatOpen} onUnreadMessage={() => setUnreadCount((c) => c + 1)} remoteName={session?.patient?.user?.name ?? "Patient"} />
+                                    : <DailyCallFrame url={join.roomUrl} token={join.token} micOn={micOn} cameraOn={cameraOn} screenShareOn={screenShareOn} onScreenShareStop={() => setScreenShareOn(false)} chatOpen={chatOpen} onUnreadMessage={() => setUnreadCount((c) => c + 1)} />
+                                }
                             </div>
                             <div style={{ display: "flex", justifyContent: "center", gap: 10, flexShrink: 0, paddingBottom: 4 }}>
                                 <button
