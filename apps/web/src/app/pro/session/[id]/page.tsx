@@ -93,7 +93,7 @@ function ProChatPanel({ threadId, myId }: { threadId: string; myId: string | nul
     const [uploading, setUploading] = useState(false);
     const [sending, setSending] = useState(false);
     const [sendError, setSendError] = useState<string | null>(null);
-    const [lightboxSrc, setLightboxSrc] = useState<string | null>(null);
+    const [lightbox, setLightbox] = useState<{ src: string; type: "image" | "video" } | null>(null);
     const scrollRef = useRef<HTMLDivElement>(null);
     const atBottomRef = useRef(true);
     const lastIdRef = useRef<string | null>(null);
@@ -240,8 +240,8 @@ function ProChatPanel({ threadId, myId }: { threadId: string; myId: string | nul
                                         {atts.map((a, i) => (
                                             <div key={i} style={{ position: "relative", display: "inline-block", borderRadius: 10, overflow: "hidden", border: `1px solid ${BORDER}`, background: "#000" }}>
                                                 {a.type === "image"
-                                                    ? <img src={a.localUrl ?? a.url} alt={a.name} onClick={() => setLightboxSrc(a.localUrl ?? a.url)} style={{ display: "block", maxWidth: 180, maxHeight: 140, objectFit: "cover", cursor: "zoom-in" }} />
-                                                    : <video src={a.localUrl ?? a.url} style={{ display: "block", maxWidth: 200, maxHeight: 140 }} controls playsInline />
+                                                    ? <img src={a.localUrl ?? a.url} alt={a.name} onClick={() => setLightbox({ src: a.localUrl ?? a.url, type: "image" })} style={{ display: "block", maxWidth: 180, maxHeight: 140, objectFit: "cover", cursor: "zoom-in" }} />
+                                                    : <video src={a.localUrl ?? a.url} onClick={() => setLightbox({ src: a.localUrl ?? a.url, type: "video" })} style={{ display: "block", maxWidth: 200, maxHeight: 140, cursor: "pointer" }} playsInline />
                                                 }
                                             </div>
                                         ))}
@@ -312,10 +312,13 @@ function ProChatPanel({ threadId, myId }: { threadId: string; myId: string | nul
                 </button>
             </div>
 
-            {lightboxSrc && (
-                <div onClick={() => setLightboxSrc(null)} style={{ position: "fixed", inset: 0, zIndex: 200, background: "rgba(0,0,0,0.92)", display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }}>
-                    <button onClick={() => setLightboxSrc(null)} style={{ position: "absolute", top: 16, right: 16, width: 36, height: 36, borderRadius: "50%", background: "rgba(255,255,255,0.15)", color: "#fff", border: "none", cursor: "pointer", font: "400 22px sans-serif", display: "flex", alignItems: "center", justifyContent: "center" }} aria-label="Close">×</button>
-                    <img src={lightboxSrc} alt="" onClick={(e) => e.stopPropagation()} style={{ maxWidth: "100%", maxHeight: "90vh", objectFit: "contain", borderRadius: 8 }} />
+            {lightbox && (
+                <div onClick={() => setLightbox(null)} style={{ position: "fixed", inset: 0, zIndex: 200, background: "rgba(0,0,0,0.92)", display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }}>
+                    <button onClick={() => setLightbox(null)} style={{ position: "absolute", top: 16, right: 16, width: 36, height: 36, borderRadius: "50%", background: "rgba(255,255,255,0.15)", color: "#fff", border: "none", cursor: "pointer", font: "400 22px sans-serif", display: "flex", alignItems: "center", justifyContent: "center" }} aria-label="Close">×</button>
+                    {lightbox.type === "image"
+                        ? <img src={lightbox.src} alt="" onClick={(e) => e.stopPropagation()} style={{ maxWidth: "100%", maxHeight: "90vh", objectFit: "contain", borderRadius: 8 }} />
+                        : <video src={lightbox.src} controls autoPlay playsInline onClick={(e) => e.stopPropagation()} style={{ maxWidth: "100%", maxHeight: "90vh", borderRadius: 8, outline: "none" }} />
+                    }
                 </div>
             )}
         </div>

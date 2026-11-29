@@ -68,7 +68,7 @@ function fmtTime(iso: string) {
 
 // ── In-session chat panel ─────────────────────────────────────────────────────
 
-function ImageLightbox({ src, onClose }: { src: string; onClose: () => void }) {
+function MediaLightbox({ src, type, onClose }: { src: string; type: "image" | "video"; onClose: () => void }) {
     return (
         <div
             onClick={onClose}
@@ -79,27 +79,30 @@ function ImageLightbox({ src, onClose }: { src: string; onClose: () => void }) {
                 style={{ position: "absolute", top: 16, right: 16, width: 36, height: 36, borderRadius: "50%", background: "rgba(255,255,255,0.15)", color: "#fff", border: "none", cursor: "pointer", font: "400 22px sans-serif", display: "flex", alignItems: "center", justifyContent: "center" }}
                 aria-label="Close"
             >×</button>
-            <img
-                src={src}
-                alt=""
-                onClick={(e) => e.stopPropagation()}
-                style={{ maxWidth: "100%", maxHeight: "90vh", objectFit: "contain", borderRadius: 8 }}
-            />
+            {type === "image"
+                ? <img src={src} alt="" onClick={(e) => e.stopPropagation()} style={{ maxWidth: "100%", maxHeight: "90vh", objectFit: "contain", borderRadius: 8 }} />
+                : <video src={src} controls autoPlay playsInline onClick={(e) => e.stopPropagation()} style={{ maxWidth: "100%", maxHeight: "90vh", borderRadius: 8, outline: "none" }} />
+            }
         </div>
     );
 }
 
-function AttachmentPreview({ att, onRemove, onImageTap }: { att: Attachment & { localUrl?: string }; onRemove?: () => void; onImageTap?: (src: string) => void }) {
+function AttachmentPreview({ att, onRemove, onMediaTap }: { att: Attachment & { localUrl?: string }; onRemove?: () => void; onMediaTap?: (src: string, type: "image" | "video") => void }) {
     const src = att.localUrl ?? att.url;
     return (
         <div style={{ position: "relative", display: "inline-block", borderRadius: 10, overflow: "hidden", border: `1px solid ${BORDER}`, background: "#000" }}>
             {att.type === "image"
                 ? <img
                     src={src} alt={att.name}
-                    onClick={() => onImageTap?.(src)}
-                    style={{ display: "block", maxWidth: 180, maxHeight: 140, objectFit: "cover", cursor: onImageTap ? "zoom-in" : "default" }}
+                    onClick={() => onMediaTap?.(src, "image")}
+                    style={{ display: "block", maxWidth: 180, maxHeight: 140, objectFit: "cover", cursor: onMediaTap ? "zoom-in" : "default" }}
                   />
-                : <video src={src} style={{ display: "block", maxWidth: 200, maxHeight: 140 }} controls playsInline />
+                : <video
+                    src={src}
+                    onClick={() => onMediaTap?.(src, "video")}
+                    style={{ display: "block", maxWidth: 200, maxHeight: 140, cursor: onMediaTap ? "pointer" : "default" }}
+                    playsInline
+                  />
             }
             {onRemove && (
                 <button onClick={onRemove} style={{ position: "absolute", top: 4, right: 4, width: 22, height: 22, borderRadius: "50%", background: "rgba(0,0,0,0.6)", color: "#fff", border: "none", cursor: "pointer", font: "700 13px sans-serif", display: "flex", alignItems: "center", justifyContent: "center", lineHeight: 1 }}>×</button>
@@ -108,7 +111,7 @@ function AttachmentPreview({ att, onRemove, onImageTap }: { att: Attachment & { 
     );
 }
 
-function MessageBubble({ m, isMine, prevSame, nextSame, onImageTap }: { m: Message; isMine: boolean; prevSame: boolean; nextSame: boolean; onImageTap: (src: string) => void }) {
+function MessageBubble({ m, isMine, prevSame, nextSame, onMediaTap }: { m: Message; isMine: boolean; prevSame: boolean; nextSame: boolean; onMediaTap: (src: string, type: "image" | "video") => void }) {
     const isOptimistic = m.id.startsWith("opt-");
     const radius = isMine
         ? `${prevSame ? 4 : 16}px 16px 4px ${nextSame ? 4 : 16}px`
@@ -123,7 +126,7 @@ function MessageBubble({ m, isMine, prevSame, nextSame, onImageTap }: { m: Messa
                 )}
                 {atts.length > 0 && (
                     <div style={{ display: "flex", flexWrap: "wrap", gap: 4, justifyContent: isMine ? "flex-end" : "flex-start", opacity: isOptimistic ? 0.6 : 1 }}>
-                        {atts.map((a, i) => <AttachmentPreview key={i} att={a} onImageTap={onImageTap} />)}
+                        {atts.map((a, i) => <AttachmentPreview key={i} att={a} onMediaTap={onMediaTap} />)}
                     </div>
                 )}
                 {m.body.trim() && (
@@ -166,7 +169,7 @@ function ChatSession({
     const [sending, setSending] = useState(false);
     const [sendError, setSendError] = useState<string | null>(null);
     const [countdown, setCountdown] = useState(fmtCountdown(endsAt));
-    const [lightboxSrc, setLightboxSrc] = useState<string | null>(null);
+    const [lightbox, setLightbox] = useState<{ src: string; type: "image" | "video" } | null>(null);
     const scrollRef = useRef<HTMLDivElement>(null);
     const atBottomRef = useRef(true);
     const lastIdRef = useRef<string | null>(null);
@@ -325,7 +328,7 @@ function ChatSession({
                         isMine={m.senderId === myId}
                         prevSame={idx > 0 && messages[idx - 1]?.senderId === m.senderId}
                         nextSame={idx < messages.length - 1 && messages[idx + 1]?.senderId === m.senderId}
-                        onImageTap={setLightboxSrc}
+                        onMediaTap={(src, type) => setLightbox({ src, type })}
                     />
                 ))}
             </div>
@@ -390,7 +393,7 @@ function ChatSession({
                 </button>
             </div>
 
-            {lightboxSrc && <ImageLightbox src={lightboxSrc} onClose={() => setLightboxSrc(null)} />}
+            {lightbox && <MediaLightbox src={lightbox.src} type={lightbox.type} onClose={() => setLightbox(null)} />}
         </div>
     );
 }
