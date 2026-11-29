@@ -268,11 +268,12 @@ export default function ExerciseViewer({
                     <div
                         style={{
                             position: "absolute",
-                            bottom: "10px",
+                            bottom: "8px",
                             left: "50%",
                             transform: "translateX(-50%)",
                             display: "flex",
-                            gap: "4px",
+                            gap: "6px",
+                            alignItems: "center",
                         }}
                     >
                         {(["front", "side", "angled"] as const).map((v) => (
@@ -280,21 +281,19 @@ export default function ExerciseViewer({
                                 key={v}
                                 type="button"
                                 onClick={(e) => handleViewChange(e, v)}
+                                aria-label={`${v.charAt(0).toUpperCase() + v.slice(1)} view`}
                                 style={{
-                                    padding: "3px 10px",
-                                    borderRadius: "10px",
-                                    border: "1.5px solid",
-                                    borderColor: currentView === v ? "#1b7d0e" : "#b4c4d3",
-                                    background:
-                                        currentView === v ? "#1b7d0e" : "rgba(255,255,255,0.85)",
-                                    color: currentView === v ? "#fff" : "#022449",
-                                    font: "500 11px 'Figtree',sans-serif",
+                                    width: currentView === v ? "10px" : "7px",
+                                    height: currentView === v ? "10px" : "7px",
+                                    borderRadius: "50%",
+                                    border: "none",
+                                    background: currentView === v ? "#1b7d0e" : "rgba(255,255,255,0.7)",
                                     cursor: "pointer",
-                                    backdropFilter: "blur(4px)",
+                                    padding: 0,
+                                    flexShrink: 0,
+                                    transition: "width 0.15s, height 0.15s",
                                 }}
-                            >
-                                {v.charAt(0).toUpperCase() + v.slice(1)}
-                            </button>
+                            />
                         ))}
                     </div>
                 </>

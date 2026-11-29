@@ -132,6 +132,7 @@ export default function PhysioSessionPage() {
     const [sendingPlan, setSendingPlan] = useState(false);
     const [planSent, setPlanSent] = useState(false);
     const [planError, setPlanError] = useState<string | null>(null);
+    const [previewEx, setPreviewEx] = useState<Exercise | null>(null);
     const saveTimer = useRef<ReturnType<typeof setTimeout>>();
 
     // Join + load session data in parallel
@@ -576,6 +577,20 @@ export default function PhysioSessionPage() {
                                                 </div>
                                                 <div style={{ display: "flex", gap: 6, flexShrink: 0 }}>
                                                     <button
+                                                        onClick={() => setPreviewEx(ex)}
+                                                        title="Preview animation"
+                                                        style={{
+                                                            display: "inline-flex", alignItems: "center", justifyContent: "center",
+                                                            minHeight: 34, padding: "0 12px", borderRadius: 10,
+                                                            background: "#f0f4f8", color: MUTED,
+                                                            border: `1px solid #c3d1de`,
+                                                            font: "600 13px 'Figtree', sans-serif",
+                                                            cursor: "pointer",
+                                                        }}
+                                                    >
+                                                        Preview
+                                                    </button>
+                                                    <button
                                                         onClick={() => sendDiagnosticExercise(ex.id)}
                                                         disabled={isSending || alreadySent}
                                                         title="Send to patient for testing during this session"
@@ -875,6 +890,93 @@ export default function PhysioSessionPage() {
                     </div>
                 </aside>
             </div>
+
+            {/* Exercise preview modal */}
+            {previewEx && (
+                <div
+                    onClick={() => setPreviewEx(null)}
+                    style={{
+                        position: "fixed", inset: 0, zIndex: 100,
+                        background: "rgba(2,36,73,0.72)", backdropFilter: "blur(4px)",
+                        display: "flex", alignItems: "center", justifyContent: "center",
+                        padding: 24,
+                    }}
+                >
+                    <div
+                        onClick={(e) => e.stopPropagation()}
+                        style={{
+                            background: "#fff", borderRadius: 18, padding: 24,
+                            width: "100%", maxWidth: 480,
+                            boxShadow: "0 24px 64px rgba(2,36,73,0.3)",
+                            display: "flex", flexDirection: "column", gap: 16,
+                        }}
+                    >
+                        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+                            <div>
+                                <div style={{ font: "700 17px 'Figtree', sans-serif", color: NAV }}>{previewEx.name}</div>
+                                <div style={{ font: "400 13px 'Figtree', sans-serif", color: MUTED, marginTop: 2 }}>
+                                    {previewEx.region} · Difficulty {previewEx.difficulty}/5
+                                </div>
+                            </div>
+                            <button
+                                onClick={() => setPreviewEx(null)}
+                                style={{ background: "none", border: "none", cursor: "pointer", color: MUTED, font: "400 22px sans-serif", lineHeight: 1, padding: "0 4px" }}
+                                aria-label="Close preview"
+                            >
+                                ×
+                            </button>
+                        </div>
+
+                        {previewEx.poseKey ? (
+                            <ExerciseViewer
+                                csvId={previewEx.poseKey}
+                                poseOverride={previewEx.poseData ?? undefined}
+                            />
+                        ) : previewEx.videoUrl ? (
+                            <div style={{ aspectRatio: "4/3", borderRadius: 12, overflow: "hidden", background: "#000" }}>
+                                <iframe
+                                    src={`https://www.youtube.com/embed/${previewEx.videoUrl}?autoplay=1`}
+                                    allow="autoplay; encrypted-media"
+                                    allowFullScreen
+                                    style={{ width: "100%", height: "100%", border: "none" }}
+                                />
+                            </div>
+                        ) : (
+                            <div style={{ aspectRatio: "4/3", borderRadius: 12, background: "#f0f4f8", display: "flex", alignItems: "center", justifyContent: "center" }}>
+                                <span style={{ font: "400 14px 'Figtree', sans-serif", color: MUTED }}>No animation available</span>
+                            </div>
+                        )}
+
+                        {previewEx.cues && (
+                            <div style={{ background: "#f4f8fb", borderRadius: 10, padding: "10px 14px" }}>
+                                <div style={{ font: "600 11px 'Figtree', sans-serif", color: MUTED, textTransform: "uppercase", letterSpacing: "0.04em", marginBottom: 4 }}>Cues</div>
+                                <p style={{ font: "400 13px/1.5 'Figtree', sans-serif", color: NAV, margin: 0 }}>{previewEx.cues}</p>
+                            </div>
+                        )}
+
+                        <div style={{ display: "flex", gap: 10 }}>
+                            <button
+                                onClick={() => { void sendDiagnosticExercise(previewEx.id); setPreviewEx(null); }}
+                                disabled={diagnostics.some((d) => d.exerciseId === previewEx.id)}
+                                style={{
+                                    flex: 1, minHeight: 44, borderRadius: 10, border: 0,
+                                    background: diagnostics.some((d) => d.exerciseId === previewEx.id) ? "#e3f4e8" : GREEN,
+                                    color: diagnostics.some((d) => d.exerciseId === previewEx.id) ? "#1d5c34" : "#fff",
+                                    font: "600 14px 'Figtree', sans-serif", cursor: "pointer",
+                                }}
+                            >
+                                {diagnostics.some((d) => d.exerciseId === previewEx.id) ? "Already sent ✓" : "Send to patient"}
+                            </button>
+                            <button
+                                onClick={() => setPreviewEx(null)}
+                                style={{ minHeight: 44, padding: "0 20px", borderRadius: 10, border: `1px solid ${BORDER}`, background: "#fff", color: NAV, font: "600 14px 'Figtree', sans-serif", cursor: "pointer" }}
+                            >
+                                Close
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
         </div>
     );
 }
