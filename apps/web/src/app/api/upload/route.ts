@@ -3,8 +3,8 @@ import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 
 const ALLOWED_TYPES = [
-    "image/jpeg", "image/png", "image/webp", "image/gif",
-    "video/mp4", "video/webm", "video/quicktime",
+    "image/jpeg", "image/png", "image/webp", "image/gif", "image/heic", "image/heif",
+    "video/mp4", "video/webm", "video/quicktime", "video/3gpp", "video/3gpp2",
     "application/pdf",
 ];
 const MAX_BYTES = 50 * 1024 * 1024; // 50 MB (videos can be large)

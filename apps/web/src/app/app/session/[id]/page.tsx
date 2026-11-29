@@ -67,12 +67,37 @@ function fmtTime(iso: string) {
 
 // ── In-session chat panel ─────────────────────────────────────────────────────
 
-function AttachmentPreview({ att, onRemove }: { att: Attachment & { localUrl?: string }; onRemove?: () => void }) {
+function ImageLightbox({ src, onClose }: { src: string; onClose: () => void }) {
+    return (
+        <div
+            onClick={onClose}
+            style={{ position: "fixed", inset: 0, zIndex: 200, background: "rgba(0,0,0,0.92)", display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }}
+        >
+            <button
+                onClick={onClose}
+                style={{ position: "absolute", top: 16, right: 16, width: 36, height: 36, borderRadius: "50%", background: "rgba(255,255,255,0.15)", color: "#fff", border: "none", cursor: "pointer", font: "400 22px sans-serif", display: "flex", alignItems: "center", justifyContent: "center" }}
+                aria-label="Close"
+            >×</button>
+            <img
+                src={src}
+                alt=""
+                onClick={(e) => e.stopPropagation()}
+                style={{ maxWidth: "100%", maxHeight: "90vh", objectFit: "contain", borderRadius: 8 }}
+            />
+        </div>
+    );
+}
+
+function AttachmentPreview({ att, onRemove, onImageTap }: { att: Attachment & { localUrl?: string }; onRemove?: () => void; onImageTap?: (src: string) => void }) {
     const src = att.localUrl ?? att.url;
     return (
         <div style={{ position: "relative", display: "inline-block", borderRadius: 10, overflow: "hidden", border: `1px solid ${BORDER}`, background: "#000" }}>
             {att.type === "image"
-                ? <img src={src} alt={att.name} style={{ display: "block", maxWidth: 180, maxHeight: 140, objectFit: "cover" }} />
+                ? <img
+                    src={src} alt={att.name}
+                    onClick={() => onImageTap?.(src)}
+                    style={{ display: "block", maxWidth: 180, maxHeight: 140, objectFit: "cover", cursor: onImageTap ? "zoom-in" : "default" }}
+                  />
                 : <video src={src} style={{ display: "block", maxWidth: 200, maxHeight: 140 }} controls playsInline />
             }
             {onRemove && (
@@ -82,7 +107,7 @@ function AttachmentPreview({ att, onRemove }: { att: Attachment & { localUrl?: s
     );
 }
 
-function MessageBubble({ m, isMine, prevSame, nextSame }: { m: Message; isMine: boolean; prevSame: boolean; nextSame: boolean }) {
+function MessageBubble({ m, isMine, prevSame, nextSame, onImageTap }: { m: Message; isMine: boolean; prevSame: boolean; nextSame: boolean; onImageTap: (src: string) => void }) {
     const isOptimistic = m.id.startsWith("opt-");
     const radius = isMine
         ? `${prevSame ? 4 : 16}px 16px 4px ${nextSame ? 4 : 16}px`
@@ -97,7 +122,7 @@ function MessageBubble({ m, isMine, prevSame, nextSame }: { m: Message; isMine: 
                 )}
                 {atts.length > 0 && (
                     <div style={{ display: "flex", flexWrap: "wrap", gap: 4, justifyContent: isMine ? "flex-end" : "flex-start", opacity: isOptimistic ? 0.6 : 1 }}>
-                        {atts.map((a, i) => <AttachmentPreview key={i} att={a} />)}
+                        {atts.map((a, i) => <AttachmentPreview key={i} att={a} onImageTap={onImageTap} />)}
                     </div>
                 )}
                 {m.body.trim() && (
@@ -140,6 +165,7 @@ function ChatSession({
     const [sending, setSending] = useState(false);
     const [sendError, setSendError] = useState<string | null>(null);
     const [countdown, setCountdown] = useState(fmtCountdown(endsAt));
+    const [lightboxSrc, setLightboxSrc] = useState<string | null>(null);
     const scrollRef = useRef<HTMLDivElement>(null);
     const atBottomRef = useRef(true);
     const lastIdRef = useRef<string | null>(null);
@@ -198,10 +224,10 @@ function ChatSession({
         try {
             const fd = new FormData();
             fd.append("file", file);
-            const res = await fetch("/api/upload", { method: "POST", body: fd });
+            const res = await fetch("/api/upload", { method: "POST", credentials: "include", body: fd });
             if (!res.ok) {
                 const b = await res.json().catch(() => ({}));
-                throw new Error((b as { message?: string }).message ?? "Upload failed");
+                throw new Error((b as { message?: string }).message ?? `Upload failed (${res.status})`);
             }
             const { url } = (await res.json()) as { url: string };
             const isVideo = file.type.startsWith("video/");
@@ -301,6 +327,7 @@ function ChatSession({
                         isMine={m.senderId === myId}
                         prevSame={idx > 0 && messages[idx - 1]?.senderId === m.senderId}
                         nextSame={idx < messages.length - 1 && messages[idx + 1]?.senderId === m.senderId}
+                        onImageTap={setLightboxSrc}
                     />
                 ))}
             </div>
@@ -322,12 +349,12 @@ function ChatSession({
 
             {/* Input bar */}
             <div style={{ flexShrink: 0, background: "#fff", borderTop: `1px solid ${BORDER}`, padding: "10px 14px", display: "flex", alignItems: "flex-end", gap: 8 }}>
-                {/* Hidden file input */}
+                {/* Hidden file input — opacity:0 instead of display:none so iOS Safari triggers it */}
                 <input
                     ref={fileInputRef}
                     type="file"
                     accept="image/*,video/*"
-                    style={{ display: "none" }}
+                    style={{ position: "absolute", opacity: 0, width: 0, height: 0, pointerEvents: "none" }}
                     onChange={pickFile}
                 />
                 {/* Attach button */}
@@ -364,6 +391,8 @@ function ChatSession({
                     </svg>
                 </button>
             </div>
+
+            {lightboxSrc && <ImageLightbox src={lightboxSrc} onClose={() => setLightboxSrc(null)} />}
         </div>
     );
 }

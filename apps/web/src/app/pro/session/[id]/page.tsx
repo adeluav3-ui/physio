@@ -92,6 +92,7 @@ function ProChatPanel({ threadId, myId }: { threadId: string; myId: string | nul
     const [uploading, setUploading] = useState(false);
     const [sending, setSending] = useState(false);
     const [sendError, setSendError] = useState<string | null>(null);
+    const [lightboxSrc, setLightboxSrc] = useState<string | null>(null);
     const scrollRef = useRef<HTMLDivElement>(null);
     const atBottomRef = useRef(true);
     const lastIdRef = useRef<string | null>(null);
@@ -141,10 +142,10 @@ function ProChatPanel({ threadId, myId }: { threadId: string; myId: string | nul
         try {
             const fd = new FormData();
             fd.append("file", file);
-            const res = await fetch("/api/upload", { method: "POST", body: fd });
+            const res = await fetch("/api/upload", { method: "POST", credentials: "include", body: fd });
             if (!res.ok) {
                 const b = await res.json().catch(() => ({}));
-                throw new Error((b as { message?: string }).message ?? "Upload failed");
+                throw new Error((b as { message?: string }).message ?? `Upload failed (${res.status})`);
             }
             const { url } = (await res.json()) as { url: string };
             const isVideo = file.type.startsWith("video/");
@@ -241,7 +242,7 @@ function ProChatPanel({ threadId, myId }: { threadId: string; myId: string | nul
                                         {atts.map((a, i) => (
                                             <div key={i} style={{ position: "relative", display: "inline-block", borderRadius: 10, overflow: "hidden", border: `1px solid ${BORDER}`, background: "#000" }}>
                                                 {a.type === "image"
-                                                    ? <img src={a.localUrl ?? a.url} alt={a.name} style={{ display: "block", maxWidth: 180, maxHeight: 140, objectFit: "cover" }} />
+                                                    ? <img src={a.localUrl ?? a.url} alt={a.name} onClick={() => setLightboxSrc(a.localUrl ?? a.url)} style={{ display: "block", maxWidth: 180, maxHeight: 140, objectFit: "cover", cursor: "zoom-in" }} />
                                                     : <video src={a.localUrl ?? a.url} style={{ display: "block", maxWidth: 200, maxHeight: 140 }} controls playsInline />
                                                 }
                                             </div>
@@ -279,7 +280,7 @@ function ProChatPanel({ threadId, myId }: { threadId: string; myId: string | nul
                 <div style={{ padding: "6px 16px", background: "#fef2f2", font: "400 13px 'Figtree',sans-serif", color: "#b91c1c" }}>{sendError}</div>
             )}
             <div style={{ background: "#fff", borderTop: `1px solid ${BORDER}`, padding: "10px 14px", display: "flex", alignItems: "flex-end", gap: 8 }}>
-                <input ref={fileInputRef} type="file" accept="image/*,video/*" style={{ display: "none" }} onChange={pickFile} />
+                <input ref={fileInputRef} type="file" accept="image/*,video/*" style={{ position: "absolute", opacity: 0, width: 0, height: 0, pointerEvents: "none" }} onChange={pickFile} />
                 <button
                     onClick={() => fileInputRef.current?.click()}
                     disabled={uploading}
@@ -312,6 +313,13 @@ function ProChatPanel({ threadId, myId }: { threadId: string; myId: string | nul
                     </svg>
                 </button>
             </div>
+
+            {lightboxSrc && (
+                <div onClick={() => setLightboxSrc(null)} style={{ position: "fixed", inset: 0, zIndex: 200, background: "rgba(0,0,0,0.92)", display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }}>
+                    <button onClick={() => setLightboxSrc(null)} style={{ position: "absolute", top: 16, right: 16, width: 36, height: 36, borderRadius: "50%", background: "rgba(255,255,255,0.15)", color: "#fff", border: "none", cursor: "pointer", font: "400 22px sans-serif", display: "flex", alignItems: "center", justifyContent: "center" }} aria-label="Close">×</button>
+                    <img src={lightboxSrc} alt="" onClick={(e) => e.stopPropagation()} style={{ maxWidth: "100%", maxHeight: "90vh", objectFit: "contain", borderRadius: 8 }} />
+                </div>
+            )}
         </div>
     );
 }
