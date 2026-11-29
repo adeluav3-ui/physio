@@ -27,6 +27,14 @@ const DISCIPLINE_LABELS: Record<string, string> = {
     MASSAGE_THERAPY: "Massage therapist",
 };
 
+type SessionMode = "VIDEO" | "AUDIO" | "CHAT";
+
+const MODE_OPTIONS: { value: SessionMode; label: string; icon: string; desc: string }[] = [
+    { value: "VIDEO", label: "Video call", icon: "📹", desc: "See and hear your physio" },
+    { value: "AUDIO", label: "Audio call", icon: "🎙️", desc: "Voice only, no camera" },
+    { value: "CHAT", label: "Chat", icon: "💬", desc: "Text-based session" },
+];
+
 type Pro = {
     userId: string;
     user: { name: string };
@@ -39,6 +47,7 @@ export default function ExpressBookPage() {
     const router = useRouter();
 
     const [pro, setPro] = useState<Pro | null>(null);
+    const [mode, setMode] = useState<SessionMode>("VIDEO");
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
 
@@ -56,7 +65,7 @@ export default function ExpressBookPage() {
             const res = await fetch("/api/proxy/booking/express", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ physioId: params.physioId }),
+                body: JSON.stringify({ physioId: params.physioId, mode }),
             });
             const body = await res.json() as { appointmentId?: string; authorizationUrl?: string | null; message?: string; code?: string };
             if (!res.ok) {
@@ -78,9 +87,11 @@ export default function ExpressBookPage() {
         }
     }
 
+    const selectedMode = MODE_OPTIONS.find(m => m.value === mode)!;
+
     return (
         <div style={{ maxWidth: 480, margin: "0 auto", padding: "32px 20px", fontFamily: "'Figtree',system-ui,sans-serif", color: "#022449" }}>
-            <a href="/professionals" style={{ font: "500 14px 'Figtree',sans-serif", color: "#4f6478", textDecoration: "none", display: "inline-flex", alignItems: "center", gap: 6, marginBottom: 24 }}>
+            <a href="/app/physios" style={{ font: "500 14px 'Figtree',sans-serif", color: "#4f6478", textDecoration: "none", display: "inline-flex", alignItems: "center", gap: 6, marginBottom: 24 }}>
                 ← Back
             </a>
 
@@ -100,14 +111,44 @@ export default function ExpressBookPage() {
                 </div>
             </div>
 
+            {/* Mode picker */}
+            <div style={{ background: "#fff", border: "1px solid #dce7f0", borderRadius: 14, padding: "16px 20px", marginBottom: 20 }}>
+                <div style={{ font: "600 13px 'Figtree',sans-serif", color: "#4f6478", marginBottom: 12 }}>SESSION TYPE</div>
+                <div style={{ display: "flex", gap: 10 }}>
+                    {MODE_OPTIONS.map(opt => (
+                        <button
+                            key={opt.value}
+                            onClick={() => setMode(opt.value)}
+                            style={{
+                                flex: 1,
+                                padding: "10px 8px",
+                                borderRadius: 10,
+                                border: mode === opt.value ? "2px solid #1b7d0e" : "1.5px solid #dce7f0",
+                                background: mode === opt.value ? "#f0faf0" : "#fff",
+                                cursor: "pointer",
+                                textAlign: "center",
+                            }}
+                        >
+                            <div style={{ fontSize: 20, marginBottom: 4 }}>{opt.icon}</div>
+                            <div style={{ font: `${mode === opt.value ? "600" : "400"} 13px 'Figtree',sans-serif`, color: mode === opt.value ? "#1b7d0e" : "#022449" }}>
+                                {opt.label}
+                            </div>
+                            <div style={{ font: "400 11px 'Figtree',sans-serif", color: "#7a8fa6", marginTop: 2 }}>
+                                {opt.desc}
+                            </div>
+                        </button>
+                    ))}
+                </div>
+            </div>
+
             {/* Session details */}
             <div style={{ background: "#fff", border: "1px solid #dce7f0", borderRadius: 14, padding: "16px 20px", marginBottom: 20 }}>
                 <div style={{ font: "600 13px 'Figtree',sans-serif", color: "#4f6478", marginBottom: 12 }}>SESSION DETAILS</div>
                 <div style={{ display: "flex", justifyContent: "space-between", font: "400 14px 'Figtree',sans-serif", marginBottom: 8 }}>
-                    <span>Type</span><span style={{ font: "500 14px 'Figtree',sans-serif" }}>Video call · starts immediately</span>
+                    <span>Type</span><span style={{ font: "500 14px 'Figtree',sans-serif" }}>{selectedMode.icon} {selectedMode.label} · starts immediately</span>
                 </div>
                 <div style={{ display: "flex", justifyContent: "space-between", font: "400 14px 'Figtree',sans-serif", marginBottom: 8 }}>
-                    <span>Duration</span><span style={{ font: "500 14px 'Figtree',sans-serif" }}>Up to 90 minutes</span>
+                    <span>Duration</span><span style={{ font: "500 14px 'Figtree',sans-serif" }}>Up to 30 minutes</span>
                 </div>
                 <div style={{ display: "flex", justifyContent: "space-between", font: "400 14px 'Figtree',sans-serif", marginBottom: 8 }}>
                     <span>Consultation fee</span><span style={{ font: "500 14px 'Figtree',sans-serif" }}>₦{FIRST_CONSULT_NAIRA.toLocaleString()}</span>

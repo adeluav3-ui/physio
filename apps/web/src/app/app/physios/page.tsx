@@ -135,7 +135,7 @@ type Filters = {
 const DEFAULT_FILTERS: Filters = { language: "", mode: "", specialty: "" };
 
 const LANGUAGES = ["English", "Yoruba", "Igbo", "Hausa"];
-const MODES = [{ value: "VIDEO", label: "Video" }, { value: "CHAT", label: "Chat" }];
+const MODES = [{ value: "VIDEO", label: "Video" }, { value: "AUDIO", label: "Audio" }, { value: "CHAT", label: "Chat" }];
 const SPECIALTIES = ["Shoulder", "Back and neck", "Stroke", "Children", "Sports", "Post-op", "Neuro"];
 
 // ── Main component ────────────────────────────────────────────────────────────

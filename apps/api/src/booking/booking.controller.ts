@@ -32,8 +32,8 @@ export class BookingController {
 
     @Post("express")
     @Roles("PATIENT")
-    bookExpress(@CurrentUser() user: SessionUser, @Body() body: { physioId: string }) {
-        return this.booking.bookExpress(user, body.physioId);
+    bookExpress(@CurrentUser() user: SessionUser, @Body() body: { physioId: string; mode?: "VIDEO" | "AUDIO" | "CHAT" }) {
+        return this.booking.bookExpress(user, body.physioId, body.mode ?? "VIDEO");
     }
 
     @Get("my-specialists")

@@ -350,7 +350,7 @@ export class BookingService {
         return appt;
     }
 
-    async bookExpress(user: SessionUser, physioId: string) {
+    async bookExpress(user: SessionUser, physioId: string, mode: "VIDEO" | "AUDIO" | "CHAT" = "VIDEO") {
         if (user.role !== "PATIENT") {
             throw new ForbiddenException({ code: "FORBIDDEN", message: "Only patients can book" });
         }
@@ -374,7 +374,7 @@ export class BookingService {
 
         const now = new Date();
         const startsAt = new Date(now.getTime() - 60_000);
-        const endsAt = new Date(now.getTime() + 89 * 60_000);
+        const endsAt = new Date(now.getTime() + 29 * 60_000);
         const baseAmountKobo = FIRST_CONSULT_PRICE_KOBO;
         const expressRates = await this.activeRates();
         const expressFeeBreakdown = calcFeeBreakdownWithRates(baseAmountKobo, expressRates);
@@ -392,7 +392,7 @@ export class BookingService {
                         patientId: user.id,
                         physioId,
                         type: "ASSESSMENT",
-                        mode: "VIDEO",
+                        mode,
                         startsAt,
                         endsAt,
                         status: "CONFIRMED",
@@ -428,7 +428,7 @@ export class BookingService {
                     patientId: user.id,
                     physioId,
                     type: "ASSESSMENT",
-                    mode: "VIDEO",
+                    mode,
                     startsAt,
                     endsAt,
                     status: "PENDING_PAYMENT",
