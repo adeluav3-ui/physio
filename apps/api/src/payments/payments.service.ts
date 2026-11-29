@@ -247,7 +247,7 @@ export class PaymentsService {
             return { status: "PENDING_PAYMENT" };
         }
 
-        this.events.emit("payment.succeeded", { appointmentId: payment.appointmentId, reference });
+        await this.events.emitAsync("payment.succeeded", { appointmentId: payment.appointmentId, reference });
         return { status: "CONFIRMED" };
     }
 
@@ -281,7 +281,7 @@ export class PaymentsService {
             return { status: "PENDING_PAYMENT" };
         }
 
-        this.events.emit("payment.succeeded", { appointmentId, reference: payment.providerRef });
+        await this.events.emitAsync("payment.succeeded", { appointmentId, reference: payment.providerRef });
         return { status: "CONFIRMED" };
     }
 

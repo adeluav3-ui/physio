@@ -15,16 +15,6 @@ export class PaymentsController {
         return this.payments.verifyCharge(user, reference);
     }
 
-    @Get("confirm-callback/:reference")
-    confirmCallback(@Param("reference") reference: string) {
-        return this.payments.confirmFromCallback(reference);
-    }
-
-    @Get("appointments/:appointmentId/confirm")
-    confirmByAppointment(@Param("appointmentId") appointmentId: string) {
-        return this.payments.confirmByAppointmentId(appointmentId);
-    }
-
     @UseGuards(RolesGuard)
     @Roles("PHYSIO")
     @Get("me/wallet")
