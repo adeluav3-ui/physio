@@ -17,7 +17,7 @@ export const bookAppointmentSchema = z.object({
     type: AppointmentType,
     mode: SessionMode,
     startsAt: z.string().datetime(),
-    durationMinutes: z.number().int().min(15).max(180),
+    durationMinutes: z.number().int().min(15).max(30),
     intakeId: idSchema.optional(), // required for first ASSESSMENT
 });
 export type BookAppointmentInput = z.infer<typeof bookAppointmentSchema>;

@@ -27,7 +27,7 @@ function makeInput(overrides: Partial<BookAppointmentInput> = {}): BookAppointme
         type: "ASSESSMENT",
         mode: "VIDEO",
         startsAt: new Date(Date.now() + 48 * 60 * 60 * 1000).toISOString(),
-        durationMinutes: 45,
+        durationMinutes: 30,
         ...overrides,
     };
 }

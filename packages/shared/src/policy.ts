@@ -18,7 +18,10 @@
 // ── Slot / availability ───────────────────────────────────────────────────────
 
 /** Default session length when the professional hasn't set their own. */
-export const DEFAULT_SESSION_MIN = 45;
+export const DEFAULT_SESSION_MIN = 30;
+
+/** Maximum allowed session duration (enforced at booking). */
+export const MAX_SESSION_MIN = 30;
 
 /** Default buffer (gap between sessions) for a professional. */
 export const DEFAULT_BUFFER_MIN = 15;

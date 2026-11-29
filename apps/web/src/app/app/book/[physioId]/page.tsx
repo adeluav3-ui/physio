@@ -124,7 +124,7 @@ export default function BookPage() {
                     type: "ASSESSMENT",
                     mode: sessionType,
                     startsAt: selectedTime,
-                    durationMinutes: selectedSlot?.durationMinutes ?? 45,
+                    durationMinutes: selectedSlot?.durationMinutes ?? 30,
                 }),
             });
             if (!res.ok) {

@@ -102,6 +102,29 @@ export class FeedbackService {
         });
     }
 
+    /** Admin: list all submitted feedback with submitter contact details. */
+    async listAll() {
+        return this.prisma.client.sessionFeedback.findMany({
+            select: {
+                id: true,
+                formType: true,
+                appointmentId: true,
+                painScore: true,
+                functionScore: true,
+                overallRating: true,
+                communicationRating: true,
+                whatWentWell: true,
+                whatCouldImprove: true,
+                wouldRecommend: true,
+                createdAt: true,
+                submittedBy: {
+                    select: { id: true, name: true, email: true, role: true },
+                },
+            },
+            orderBy: { createdAt: "desc" },
+        });
+    }
+
     /** Admin: export all feedback as CSV rows (no patient names). */
     async exportCsv(): Promise<string> {
         const rows = await this.prisma.client.sessionFeedback.findMany({

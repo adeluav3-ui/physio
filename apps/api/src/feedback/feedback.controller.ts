@@ -37,6 +37,13 @@ export class FeedbackController {
         return this.feedback.getForAppointment(user, appointmentId);
     }
 
+    @Get("admin/list")
+    @UseGuards(RolesGuard)
+    @Roles("ADMIN")
+    listAll() {
+        return this.feedback.listAll();
+    }
+
     @Get("export/csv")
     @UseGuards(RolesGuard)
     @Roles("ADMIN")

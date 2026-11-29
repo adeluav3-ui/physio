@@ -7,7 +7,8 @@ const { z } = require("zod");
 // ── Policy constants ──────────────────────────────────────────────────────────
 module.exports.PLATFORM_FEE_BPS = 1500;
 module.exports.SLOT_HOLD_MINUTES = 10;
-module.exports.DEFAULT_SESSION_MIN = 45;
+module.exports.DEFAULT_SESSION_MIN = 30;
+module.exports.MAX_SESSION_MIN = 30;
 module.exports.DEFAULT_BUFFER_MIN = 15;
 module.exports.JOIN_WINDOW_MIN = 15;
 module.exports.CALL_FAILURE_FALLBACK_MIN = 5;

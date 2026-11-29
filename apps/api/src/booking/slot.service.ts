@@ -1,5 +1,5 @@
 import { Injectable } from "@nestjs/common";
-import { DEFAULT_SESSION_MIN, DEFAULT_BUFFER_MIN } from "@physio/shared";
+import { DEFAULT_SESSION_MIN, DEFAULT_BUFFER_MIN, MAX_SESSION_MIN } from "@physio/shared";
 import { PrismaService } from "../prisma/prisma.service.js";
 
 export type Slot = {
@@ -62,7 +62,7 @@ export class SlotService {
         if (availability.length === 0) return [];
         if (!profile?.acceptingPatients) return [];
 
-        const sessionMin = profile.sessionMinutes ?? DEFAULT_SESSION_MIN;
+        const sessionMin = Math.min(profile.sessionMinutes ?? DEFAULT_SESSION_MIN, MAX_SESSION_MIN);
         const bufferMin = profile.bufferMinutes ?? DEFAULT_BUFFER_MIN;
         const stepMin = sessionMin + bufferMin;
 

@@ -270,20 +270,35 @@ export class NotificationsService {
             where: { id: payload.appointmentId },
             include: {
                 patient: { include: { user: { select: { email: true, name: true } } } },
+                physio: { include: { user: { select: { email: true, name: true } } } },
             },
         });
         if (!appt) return;
 
         const appUrl = process.env.APP_URL ?? "http://localhost:3000";
-        await this.mail.sendRaw(
-            appt.patient.user.email,
-            "Your session is complete — how did it go?",
-            `<p>Hi ${escapeHtml(appt.patient.user.name)},</p>
-<p>Your physiotherapy session has been completed. We hope it went well.</p>
-<p>If you have a moment, please leave a review for your physiotherapist — it helps others find the right care.</p>
-<p><a href="${appUrl}/app/appointments/${payload.appointmentId}/review" style="display:inline-block;background:#0f6b4a;color:#fff;padding:12px 24px;border-radius:6px;text-decoration:none;font-weight:600;">Leave a review</a></p>`,
-            `Hi ${appt.patient.user.name},\n\nYour session is complete. Please leave a review:\n${appUrl}/app/appointments/${payload.appointmentId}/review`,
-        );
+        const patientFeedbackUrl = `${appUrl}/app/session/${payload.appointmentId}/feedback`;
+        const physioFeedbackUrl = `${appUrl}/pro/session/${payload.appointmentId}/feedback`;
+
+        await Promise.all([
+            this.mail.sendRaw(
+                appt.patient.user.email,
+                "Your session is complete — how did it go?",
+                `<p>Hi ${escapeHtml(appt.patient.user.name)},</p>
+<p>Your physiotherapy session has been completed. We hope it went well!</p>
+<p>As part of our pilot programme, we'd love to hear how the session went. It only takes a minute and helps us serve you better.</p>
+<p><a href="${patientFeedbackUrl}" style="display:inline-block;background:#0f6b4a;color:#fff;padding:12px 24px;border-radius:6px;text-decoration:none;font-weight:600;">Share your feedback</a></p>`,
+                `Hi ${appt.patient.user.name},\n\nYour session is complete. We'd love your feedback on the session:\n${patientFeedbackUrl}`,
+            ),
+            this.mail.sendRaw(
+                appt.physio.user.email,
+                "Session complete — tell us how it went",
+                `<p>Hi ${escapeHtml(appt.physio.user.name)},</p>
+<p>Your session has been completed. As part of our pilot, we're gathering feedback from all participants.</p>
+<p>Please take a moment to share how the session went from your side — it helps us improve the platform.</p>
+<p><a href="${physioFeedbackUrl}" style="display:inline-block;background:#0f6b4a;color:#fff;padding:12px 24px;border-radius:6px;text-decoration:none;font-weight:600;">Share your feedback</a></p>`,
+                `Hi ${appt.physio.user.name},\n\nYour session is complete. Please share your feedback:\n${physioFeedbackUrl}`,
+            ),
+        ]);
     }
 
     @OnEvent("package.purchased")
