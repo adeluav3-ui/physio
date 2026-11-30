@@ -32,6 +32,7 @@ export default function SignupPage() {
     const [password, setPassword] = useState("");
     const [showPass, setShowPass] = useState(false);
     const [agreed, setAgreed] = useState(false);
+    const [agreedHealth, setAgreedHealth] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [loading, setLoading] = useState(false);
 
@@ -39,7 +40,8 @@ export default function SignupPage() {
         e.preventDefault();
         setError(null);
         if (role === "pro" && !discipline) { setError("Please select your discipline."); return; }
-        if (!agreed) { setError("Please agree to the terms and privacy notice."); return; }
+        if (!agreed) { setError("Please accept the Terms of Use and Privacy Policy."); return; }
+        if (role === "patient" && !agreedHealth) { setError("Please give consent for health data processing to continue."); return; }
         const parsed = signUpSchema.safeParse({ email, password, name });
         if (!parsed.success) { setError(parsed.error.issues[0]?.message ?? "Invalid input"); return; }
         setLoading(true);
@@ -127,13 +129,14 @@ export default function SignupPage() {
                                 </button>
                             </div>
                         </div>
-                        <label style={{ display: "flex", gap: "10px", alignItems: "flex-start", font: "400 14px/1.4 'Figtree',sans-serif", margin: 0, cursor: "pointer" }}>
+                        {/* Checkbox 1 — required for everyone */}
+                        <label style={{ display: "flex", gap: "10px", alignItems: "flex-start", font: "400 14px/1.5 'Figtree',sans-serif", margin: 0, cursor: "pointer" }}>
                             <input type="checkbox" checked={agreed} onChange={e => setAgreed(e.target.checked)} style={{ width: "20px", height: "20px", margin: 0, flexShrink: 0, marginTop: "1px" }} />
                             <span>
-                                I have read and agree to the{" "}
-                                <Link href="/legal/terms" target="_blank" rel="noopener" style={{ color: "#076889" }}>Terms of Service</Link>
-                                {" "}and{" "}
-                                <Link href="/legal/privacy" target="_blank" rel="noopener" style={{ color: "#076889" }}>Privacy Notice</Link>
+                                I am 18 or older. I accept the{" "}
+                                <Link href="/legal/terms" target="_blank" rel="noopener" style={{ color: "#076889" }}>Terms of Use</Link>
+                                {" "}and the{" "}
+                                <Link href="/legal/privacy" target="_blank" rel="noopener" style={{ color: "#076889" }}>Privacy Policy</Link>
                                 {role === "pro" && (
                                     <>
                                         {", including the "}
@@ -143,6 +146,15 @@ export default function SignupPage() {
                                 .
                             </span>
                         </label>
+                        {/* Checkbox 2 — health data consent, patients only */}
+                        {role === "patient" && (
+                            <label style={{ display: "flex", gap: "10px", alignItems: "flex-start", font: "400 14px/1.5 'Figtree',sans-serif", margin: 0, cursor: "pointer" }}>
+                                <input type="checkbox" checked={agreedHealth} onChange={e => setAgreedHealth(e.target.checked)} style={{ width: "20px", height: "20px", margin: 0, flexShrink: 0, marginTop: "1px" }} />
+                                <span>
+                                    I agree to receive care by chat, audio or video, and to Rehab360 and my specialist storing the health information I give, so they can provide my care. I can withdraw this at any time by contacting Rehab360 through the website.
+                                </span>
+                            </label>
+                        )}
                         {error && <p style={{ color: "#8f1d1d", font: "400 14px 'Figtree',sans-serif", margin: 0 }}>{error}</p>}
                         <button type="submit" className="btn" disabled={loading} style={{ width: "100%", opacity: loading ? 0.7 : 1 }}>
                             {loading ? "Creating…" : "Create account"}

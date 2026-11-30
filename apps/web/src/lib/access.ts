@@ -1,9 +1,3 @@
-import { cookies } from "next/headers";
-import { redirect } from "next/navigation";
-
-export async function requireAccess() {
-    const jar = await cookies();
-    if (!jar.get("physio_access")?.value) {
-        redirect("/?locked=1");
-    }
-}
+// Access guard removed for pilot launch — platform is now open.
+// eslint-disable-next-line @typescript-eslint/no-empty-function
+export async function requireAccess() {}

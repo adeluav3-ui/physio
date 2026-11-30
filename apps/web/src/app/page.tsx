@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { BRAND } from "@physio/shared";
-import WaitlistForm from "@/components/waitlist-form";
 import LandingNav from "@/components/landing-nav";
 
 const OG_TITLE = "Rehab360 — Rehabilitation care, online, in Nigeria";
@@ -82,6 +81,9 @@ export default function LandingPage() {
                             <Link className="btn" href="/auth/signup">Book a session</Link>
                             <a className="btn btn2" href="#specialists">Join as a specialist</a>
                         </div>
+                        <p style={{ font: "400 13px 'Figtree',sans-serif", color: "#4f6478", marginTop: "12px" }}>
+                            Pilot launching 1 December 2026 · Free to sign up
+                        </p>
                         <p className="muted" style={{ font: "400 14px 'Figtree',sans-serif", marginTop: "16px" }}>
                             Already a member? <Link href="/auth/login" style={{ color: "#076889" }}>Log in</Link>
                         </p>
@@ -182,7 +184,23 @@ export default function LandingPage() {
                                 You must hold a valid MDCN, CMLR or equivalent registration to apply.
                             </p>
                         </div>
-                        <WaitlistForm />
+                        {/* Direct signup CTA */}
+                        <div style={{ flex: "1 1 300px", display: "flex", alignItems: "flex-start" }}>
+                            <div style={{ background: "rgba(255,255,255,0.08)", border: "1px solid rgba(255,255,255,0.12)", borderRadius: "20px", padding: "32px", width: "100%" }}>
+                                <div style={{ font: "700 22px 'Figtree',sans-serif", color: "#fff" }}>Ready to join the pilot?</div>
+                                <p style={{ font: "400 15px/1.55 'Figtree',sans-serif", color: "#c9d9ec", marginTop: "10px" }}>
+                                    Apply now — it takes about 10 minutes. We verify your licence before you go live.
+                                </p>
+                                <Link href="/auth/signup"
+                                    style={{ display: "block", textAlign: "center", marginTop: "24px", padding: "14px 24px", borderRadius: "12px", background: GREEN, color: "#fff", font: "600 16px 'Figtree',sans-serif", textDecoration: "none" }}>
+                                    Apply as a Founding Specialist
+                                </Link>
+                                <p style={{ font: "400 13px 'Figtree',sans-serif", color: "#8aaccc", marginTop: "16px", textAlign: "center" }}>
+                                    Already applied?{" "}
+                                    <Link href="/auth/login" style={{ color: "#7ee87e", textDecoration: "none" }}>Log in</Link>
+                                </p>
+                            </div>
+                        </div>
                     </div>
                 </div>
             </section>
