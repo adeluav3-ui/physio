@@ -386,6 +386,14 @@ export default function PhysioSessionPage() {
     const [previewEx, setPreviewEx] = useState<Exercise | null>(null);
     const saveTimer = useRef<ReturnType<typeof setTimeout>>();
 
+    const filteredEx = useMemo(() => exercises.filter((ex) => {
+        const q = exSearch.toLowerCase();
+        const matchQ = !q || ex.name.toLowerCase().includes(q) || ex.region.toLowerCase().includes(q);
+        const matchR = !exRegion || ex.region.toLowerCase() === exRegion.toLowerCase();
+        return matchQ && matchR;
+    }), [exercises, exSearch, exRegion]);
+    const regions = useMemo(() => Array.from(new Set(exercises.map((e) => e.region))).slice(0, 6), [exercises]);
+
     // Join + load session data in parallel; also fetch current user id
     useEffect(() => {
         const id = params.id;
@@ -578,14 +586,6 @@ export default function PhysioSessionPage() {
     const typeName = session ? (session.type.charAt(0) + session.type.slice(1).toLowerCase()) : "Session";
     const modeLabels: Record<string, string> = { VIDEO: "Video", AUDIO: "Audio", CHAT: "Chat", HOME: "Home visit" };
     const modeName = session ? (modeLabels[session.mode] ?? session.mode) : (join.mode === "AUDIO" ? "Audio" : join.mode === "CHAT" ? "Chat" : "Video");
-
-    const filteredEx = useMemo(() => exercises.filter((ex) => {
-        const q = exSearch.toLowerCase();
-        const matchQ = !q || ex.name.toLowerCase().includes(q) || ex.region.toLowerCase().includes(q);
-        const matchR = !exRegion || ex.region.toLowerCase() === exRegion.toLowerCase();
-        return matchQ && matchR;
-    }), [exercises, exSearch, exRegion]);
-    const regions = useMemo(() => Array.from(new Set(exercises.map((e) => e.region))).slice(0, 6), [exercises]);
 
     const roundBtn: React.CSSProperties = {
         minWidth: 64,

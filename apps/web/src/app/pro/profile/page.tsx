@@ -19,8 +19,8 @@ type Profile = {
     user: { name: string };
 };
 
-const SESSION_TYPES = ["VIDEO", "CHAT", "HOME"];
-const SESSION_TYPE_LABELS: Record<string, string> = { VIDEO: "Video call", CHAT: "Chat only", HOME: "Home visit" };
+const SESSION_TYPES = ["VIDEO", "AUDIO", "CHAT"];
+const SESSION_TYPE_LABELS: Record<string, string> = { VIDEO: "Video call", AUDIO: "Audio call", CHAT: "Chat only" };
 const LANGUAGES = ["English", "Yoruba", "Igbo", "Hausa", "French", "Pidgin"];
 
 export default function ProProfilePage() {
