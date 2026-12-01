@@ -7,12 +7,14 @@ import {
 import type { PhysioApplyInput, SessionUser } from "@physio/shared";
 import { PrismaService } from "../prisma/prisma.service.js";
 import { AuditService } from "../audit/audit.service.js";
+import { MailService } from "../mail/mail.service.js";
 
 @Injectable()
 export class PhysioService {
     constructor(
         private readonly prisma: PrismaService,
         private readonly audit: AuditService,
+        private readonly mail: MailService,
     ) { }
 
     private static toPublic(p: {
@@ -330,7 +332,10 @@ export class PhysioService {
             throw new ForbiddenException({ code: "FORBIDDEN", message: "Admin only" });
         }
 
-        const profile = await this.prisma.client.physioProfile.findUnique({ where: { userId } });
+        const profile = await this.prisma.client.physioProfile.findUnique({
+            where: { userId },
+            include: { user: { select: { email: true, name: true } } },
+        });
         if (!profile) throw new NotFoundException({ code: "NOT_FOUND", message: "Physio not found" });
 
         const updated = await this.prisma.client.$transaction(async (tx) => {
@@ -355,6 +360,30 @@ export class PhysioService {
             entity: "PhysioProfile",
             entityId: userId,
         });
+
+        const { email, name } = profile.user;
+        if (decision === "VERIFIED") {
+            await this.mail.sendRaw(
+                email,
+                "Your Rehab360 application has been approved",
+                `<p>Hi ${name},</p>
+<p>Great news — your licence has been verified and your Rehab360 account is now active.</p>
+<p>You can log in and start seeing patients right away.</p>
+<p><a href="${process.env.APP_URL ?? "https://rehab360.com.ng"}/pro" style="display:inline-block;background:#1b7d0e;color:#fff;padding:12px 24px;border-radius:6px;text-decoration:none;font-weight:600;">Go to your dashboard</a></p>
+<p>If you have any questions, reply to this email and we will help you get started.</p>`,
+                `Hi ${name},\n\nYour Rehab360 application has been approved. Log in to access your dashboard: ${process.env.APP_URL ?? "https://rehab360.com.ng"}/pro`,
+            ).catch(() => { /* non-fatal */ });
+        } else {
+            await this.mail.sendRaw(
+                email,
+                "Update on your Rehab360 application",
+                `<p>Hi ${name},</p>
+<p>Thank you for applying to join Rehab360. After reviewing your documents, we were unable to approve your application at this time.</p>
+${reason ? `<p><strong>Reason:</strong> ${reason}</p>` : ""}
+<p>If you believe this is an error or you have updated documents, please reply to this email and we will review your case.</p>`,
+                `Hi ${name},\n\nWe were unable to approve your Rehab360 application at this time.${reason ? `\n\nReason: ${reason}` : ""}\n\nPlease reply to this email if you have questions.`,
+            ).catch(() => { /* non-fatal */ });
+        }
 
         return { ...updated, reason: reason ?? null };
     }
