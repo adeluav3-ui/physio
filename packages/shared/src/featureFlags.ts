@@ -14,7 +14,7 @@ export const PARTNER_CLINICS_ENABLED = false;
 export const DEVICE_PAYMENTS_ENABLED = false;
 
 /** Session-bundle packages (3 / 5 / 10 follow-ups). */
-export const PACKAGES_ENABLED = false;
+export const PACKAGES_ENABLED = true;
 
 /** Monthly platform fee for physio professionals (not yet built). */
 export const PO_MONTHLY_FEE_ENABLED = false;

@@ -11,11 +11,14 @@ import {
     PACKAGE_SIZES,
     PACKAGE_EXPIRY_DAYS,
     FOLLOW_UP_PRICE_KOBO,
+    PLATFORM_FEE_BPS,
+    type SessionMode,
 } from "@physio/shared";
 import { PrismaService } from "../prisma/prisma.service.js";
 import { AuditService } from "../audit/audit.service.js";
 import { PaymentsService } from "../payments/payments.service.js";
 import { WalletService } from "../wallet/wallet.service.js";
+import { NotificationsService } from "../notifications/notifications.service.js";
 
 @Injectable()
 export class PackagesService {
@@ -25,6 +28,7 @@ export class PackagesService {
         private readonly events: EventEmitter2,
         private readonly payments: PaymentsService,
         private readonly wallet: WalletService,
+        private readonly notifications: NotificationsService,
     ) {}
 
     async purchase(user: SessionUser, physioId: string, size: 3 | 5 | 10) {
@@ -341,5 +345,134 @@ export class PackagesService {
             },
             data: { status: "EXPIRED" },
         });
+    }
+
+    /**
+     * Returns the active package (if any) the appointment's patient has with this physio.
+     * Called by the physio from the note-signing page to show/hide the follow-up scheduler.
+     */
+    async getActiveForAppointment(user: SessionUser, appointmentId: string) {
+        if (user.role !== "PHYSIO") {
+            throw new ForbiddenException({ code: "FORBIDDEN", message: "Physio only" });
+        }
+
+        const appt = await this.prisma.client.appointment.findUnique({
+            where: { id: appointmentId },
+            select: { patientId: true, physioId: true },
+        });
+        if (!appt || appt.physioId !== user.id) {
+            throw new NotFoundException({ code: "NOT_FOUND", message: "Appointment not found" });
+        }
+
+        const pkg = await this.prisma.client.package.findFirst({
+            where: {
+                patientId: appt.patientId,
+                physioId: user.id,
+                status: "ACTIVE",
+                expiresAt: { gt: new Date() },
+                remaining: { gt: 0 },
+            },
+            select: { id: true, remaining: true, size: true, expiresAt: true },
+        });
+
+        return { package: pkg ?? null };
+    }
+
+    /**
+     * Physio books a follow-up for a patient who has an active package.
+     * Creates a CONFIRMED appointment and HELD payment (no Paystack), deducts one session.
+     */
+    async bookFollowUp(
+        user: SessionUser,
+        appointmentId: string,
+        startsAt: Date,
+        endsAt: Date,
+        mode: SessionMode,
+    ) {
+        if (user.role !== "PHYSIO") {
+            throw new ForbiddenException({ code: "FORBIDDEN", message: "Physio only" });
+        }
+
+        const original = await this.prisma.client.appointment.findUnique({
+            where: { id: appointmentId },
+            select: { patientId: true, physioId: true },
+        });
+        if (!original || original.physioId !== user.id) {
+            throw new NotFoundException({ code: "NOT_FOUND", message: "Appointment not found" });
+        }
+
+        const pkg = await this.prisma.client.package.findFirst({
+            where: {
+                patientId: original.patientId,
+                physioId: user.id,
+                status: "ACTIVE",
+                expiresAt: { gt: new Date() },
+                remaining: { gt: 0 },
+            },
+        });
+        if (!pkg) {
+            throw new BadRequestException({ code: "PACKAGE_NOT_FOUND", message: "No active package for this patient" });
+        }
+
+        const newRemaining = pkg.remaining - 1;
+        const newPkgStatus = newRemaining === 0 ? "EXHAUSTED" : "ACTIVE";
+
+        const appt = await this.prisma.client.$transaction(async (tx) => {
+            const created = await tx.appointment.create({
+                data: {
+                    patientId: original.patientId,
+                    physioId: user.id,
+                    type: "FOLLOW_UP",
+                    mode,
+                    startsAt,
+                    endsAt,
+                    status: "CONFIRMED",
+                },
+            });
+            await tx.payment.create({
+                data: {
+                    appointmentId: created.id,
+                    amountKobo: FOLLOW_UP_PRICE_KOBO,
+                    walletAmountKobo: FOLLOW_UP_PRICE_KOBO,
+                    status: "HELD",
+                    providerRef: `pkg-session-${randomUUID()}`,
+                    commissionBpsPaid: PLATFORM_FEE_BPS,
+                    serviceFeeBpsPaid: 0,
+                    serviceFeeCapKoboPaid: 0,
+                },
+            });
+            await tx.packageSession.create({
+                data: { packageId: pkg.id, appointmentId: created.id },
+            });
+            await tx.package.update({
+                where: { id: pkg.id },
+                data: { remaining: newRemaining, status: newPkgStatus },
+            });
+            return created;
+        });
+
+        await this.payments.recordLedger({
+            appointmentId: appt.id,
+            type: "CHARGE",
+            amountKobo: FOLLOW_UP_PRICE_KOBO,
+            note: `Package session — deducted from package ${pkg.id}`,
+        });
+        await this.payments.recordLedger({
+            appointmentId: appt.id,
+            type: "HOLD",
+            amountKobo: -FOLLOW_UP_PRICE_KOBO,
+            note: "Held pending session completion",
+        });
+
+        await this.audit.record({
+            actorId: user.id,
+            action: "booking.create",
+            entity: "Appointment",
+            entityId: appt.id,
+        });
+
+        await this.notifications.sendAppointmentConfirmed(appt.id);
+
+        return { appointmentId: appt.id, remaining: newRemaining };
     }
 }

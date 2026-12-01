@@ -23,6 +23,13 @@ const redeemSchema = z.object({
     appointmentId: z.string().uuid(),
 });
 
+const bookFollowUpSchema = z.object({
+    appointmentId: z.string().uuid(),
+    startsAt: z.string().datetime(),
+    endsAt: z.string().datetime(),
+    mode: z.enum(["CHAT", "AUDIO", "VIDEO"]),
+});
+
 @Controller("packages")
 @UseGuards(JwtAuthGuard, RolesGuard)
 export class PackagesController {
@@ -41,6 +48,32 @@ export class PackagesController {
     listMine(@CurrentUser() user: SessionUser) {
         requirePackages();
         return this.packages.listMine(user);
+    }
+
+    @Get("active-for-appointment/:appointmentId")
+    @Roles("PHYSIO")
+    getActiveForAppointment(
+        @CurrentUser() user: SessionUser,
+        @Param("appointmentId") appointmentId: string,
+    ) {
+        requirePackages();
+        return this.packages.getActiveForAppointment(user, appointmentId);
+    }
+
+    @Post("book-followup")
+    @Roles("PHYSIO")
+    bookFollowUp(
+        @CurrentUser() user: SessionUser,
+        @Body(new ZodBody(bookFollowUpSchema)) body: z.infer<typeof bookFollowUpSchema>,
+    ) {
+        requirePackages();
+        return this.packages.bookFollowUp(
+            user,
+            body.appointmentId,
+            new Date(body.startsAt),
+            new Date(body.endsAt),
+            body.mode,
+        );
     }
 
     @Get(":id")

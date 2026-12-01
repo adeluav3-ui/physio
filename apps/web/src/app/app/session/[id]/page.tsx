@@ -215,7 +215,7 @@ function ChatSession({
 
     useEffect(() => {
         fetchMessages(true);
-        const id = setInterval(() => fetchMessages(false), 2500);
+        const id = setInterval(() => fetchMessages(false), 5000);
         return () => clearInterval(id);
     }, [fetchMessages]);
 

@@ -1,7 +1,7 @@
 "use client";
 
 import { upload } from "@vercel/blob/client";
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import dynamic from "next/dynamic";
 import { DailyCallFrame, AudioCallFrame } from "@/components/daily-call";
@@ -86,7 +86,7 @@ const BORDER = "#d9e3ec";
 type Attachment = { url: string; type: "image" | "video"; name: string };
 type ChatMsg = { id: string; senderId: string; body: string; attachments: Attachment[]; sentAt: string; sender: { name: string; role: string } };
 
-function ProChatPanel({ threadId, myId }: { threadId: string; myId: string | null }) {
+const ProChatPanel = React.memo(function ProChatPanel({ threadId, myId }: { threadId: string; myId: string | null }) {
     const [messages, setMessages] = useState<ChatMsg[]>([]);
     const [body, setBody] = useState("");
     const [pendingAtts, setPendingAtts] = useState<(Attachment & { localUrl: string })[]>([]);
@@ -130,7 +130,7 @@ function ProChatPanel({ threadId, myId }: { threadId: string; myId: string | nul
 
     useEffect(() => {
         fetchMessages(true);
-        const id = setInterval(() => fetchMessages(false), 2500);
+        const id = setInterval(() => fetchMessages(false), 5000);
         return () => clearInterval(id);
     }, [fetchMessages]);
 
@@ -323,7 +323,7 @@ function ProChatPanel({ threadId, myId }: { threadId: string; myId: string | nul
             )}
         </div>
     );
-}
+});
 
 function chip(label: string, bg: string, color: string) {
     return { label, bg, color };
@@ -474,6 +474,7 @@ export default function PhysioSessionPage() {
         if (!join || join.mode === "CHAT") return;
         const id = params.id;
         const poll = () => {
+            if (document.visibilityState === "hidden") return;
             fetch(`/api/proxy/sessions/${id}/diagnostic`)
                 .then((r) => (r.ok ? (r.json() as Promise<DiagnosticEntry[]>) : []))
                 .then(setDiagnostics)
@@ -506,7 +507,7 @@ export default function PhysioSessionPage() {
         setNote(updated);
         setNoteStatus("idle");
         clearTimeout(saveTimer.current);
-        saveTimer.current = setTimeout(() => saveNote(updated), 1500);
+        saveTimer.current = setTimeout(() => saveNote(updated), 3000);
     }
 
     async function sendPlan() {
@@ -578,13 +579,13 @@ export default function PhysioSessionPage() {
     const modeLabels: Record<string, string> = { VIDEO: "Video", AUDIO: "Audio", CHAT: "Chat", HOME: "Home visit" };
     const modeName = session ? (modeLabels[session.mode] ?? session.mode) : (join.mode === "AUDIO" ? "Audio" : join.mode === "CHAT" ? "Chat" : "Video");
 
-    const filteredEx = exercises.filter((ex) => {
+    const filteredEx = useMemo(() => exercises.filter((ex) => {
         const q = exSearch.toLowerCase();
         const matchQ = !q || ex.name.toLowerCase().includes(q) || ex.region.toLowerCase().includes(q);
         const matchR = !exRegion || ex.region.toLowerCase() === exRegion.toLowerCase();
         return matchQ && matchR;
-    });
-    const regions = Array.from(new Set(exercises.map((e) => e.region))).slice(0, 6);
+    }), [exercises, exSearch, exRegion]);
+    const regions = useMemo(() => Array.from(new Set(exercises.map((e) => e.region))).slice(0, 6), [exercises]);
 
     const roundBtn: React.CSSProperties = {
         minWidth: 64,

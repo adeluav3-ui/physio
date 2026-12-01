@@ -91,7 +91,7 @@ export default async function ProHome() {
                                 <div style={{ flex: 1 }}>
                                     <div style={{ font: "600 15px 'Figtree',sans-serif" }}>{a.patient.user.name}</div>
                                     <div className="muted" style={{ font: "400 13px 'Figtree',sans-serif" }}>
-                                        {a.mode === "HOME" ? "Home visit" : "Video"}{a.type ? ` · ${a.type.toLowerCase()}` : ""}
+                                        {a.mode === "VIDEO" ? "Video" : a.mode === "AUDIO" ? "Audio" : a.mode === "CHAT" ? "Chat" : a.mode}{a.type ? ` · ${a.type.toLowerCase()}` : ""}
                                     </div>
                                 </div>
                                 <Link href={`/pro/session/${a.id}`} className="btn btn2" style={{ minHeight: "36px", fontSize: "13px" }}>Join</Link>

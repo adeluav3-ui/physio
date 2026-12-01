@@ -90,17 +90,24 @@ export class PaymentsService {
         });
         if (!payment || payment.status !== "HELD") return;
 
-        // Strip service fee from gross total to get the base booking price,
-        // then apply commission only to that base. Service fee always passes
-        // through to the platform unchanged.
         const totalKobo = payment.amountKobo;
-        const potentialBase = Math.round((totalKobo * 10_000) / (10_000 + SERVICE_FEE_BPS));
-        const potentialServiceFee = Math.round((potentialBase * SERVICE_FEE_BPS) / 10_000);
-        const baseKobo = potentialServiceFee < SERVICE_FEE_CAP_KOBO
-            ? potentialBase
-            : totalKobo - SERVICE_FEE_CAP_KOBO;
+
+        // Package sessions have serviceFeeBpsPaid = 0 — the full amount is the base.
+        let baseKobo: number;
+        let serviceFee: number;
+        if (payment.serviceFeeBpsPaid === 0) {
+            baseKobo = totalKobo;
+            serviceFee = 0;
+        } else {
+            const potentialBase = Math.round((totalKobo * 10_000) / (10_000 + SERVICE_FEE_BPS));
+            const potentialServiceFee = Math.round((potentialBase * SERVICE_FEE_BPS) / 10_000);
+            baseKobo = potentialServiceFee < SERVICE_FEE_CAP_KOBO
+                ? potentialBase
+                : totalKobo - SERVICE_FEE_CAP_KOBO;
+            serviceFee = totalKobo - baseKobo;
+        }
+
         const commission = Math.round((baseKobo * PLATFORM_FEE_BPS) / 10_000);
-        const serviceFee = totalKobo - baseKobo;
         const platformFee = commission + serviceFee;
         const physioPayout = baseKobo - commission;
 

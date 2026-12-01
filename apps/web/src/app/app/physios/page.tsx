@@ -288,6 +288,7 @@ function FindPhysioInner() {
                                             {p.bestFit && <span style={S.chip(false, "ok")}>Best fit</span>}
                                             {!hasSlot && <span style={S.chip(false, "warn")}>No open times</span>}
                                             {p.sessionTypes.includes("VIDEO") && <span style={S.chip()}>Video</span>}
+                                            {p.sessionTypes.includes("AUDIO") && <span style={S.chip()}>Audio</span>}
                                             {p.sessionTypes.includes("CHAT") && <span style={S.chip()}>Chat</span>}
                                         </div>
                                     </div>

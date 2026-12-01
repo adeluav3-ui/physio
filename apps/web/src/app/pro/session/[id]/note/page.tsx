@@ -33,6 +33,8 @@ type AppointmentSnap = {
     patient: { user: { name: string } } | null;
 };
 
+type ActivePackage = { id: string; remaining: number; size: number; expiresAt: string };
+
 const NAV = "#022449";
 const GREEN = "#1b7d0e";
 const MUTED = "#4f6478";
@@ -60,6 +62,12 @@ export default function PhysioNotePage() {
     const [error, setError] = useState<string | null>(null);
     const saveTimer = useRef<ReturnType<typeof setTimeout>>();
     const summaryTimer = useRef<ReturnType<typeof setTimeout>>();
+
+    // Package follow-up scheduler
+    const [activePackage, setActivePackage] = useState<ActivePackage | null>(null);
+    const [followUpDate, setFollowUpDate] = useState("");
+    const [followUpTime, setFollowUpTime] = useState("");
+    const [followUpMode, setFollowUpMode] = useState<"CHAT" | "AUDIO" | "VIDEO">("VIDEO");
 
     // Load appointment + existing note + existing summary
     useEffect(() => {
@@ -109,6 +117,13 @@ export default function PhysioNotePage() {
                     setSummaryData(s);
                     setSummary(s.body ?? "");
                 }
+            })
+            .catch(() => {});
+
+        fetch(`/api/proxy/packages/active-for-appointment/${params.id}`)
+            .then((r) => (r.ok ? r.json() : null))
+            .then((d: { package: ActivePackage | null } | null) => {
+                if (d?.package) setActivePackage(d.package);
             })
             .catch(() => {});
     }, [params.id]);
@@ -184,15 +199,33 @@ export default function PhysioNotePage() {
                 const b = await res.json().catch(() => ({}));
                 throw new Error((b as { message?: string }).message ?? "Failed to sign note");
             }
-            const signed = await res.json() as NoteData;
+            const signedNote = await res.json() as NoteData;
             setSigned(true);
-            setSignedAt(signed.signedAt ?? new Date().toISOString());
+            setSignedAt(signedNote.signedAt ?? new Date().toISOString());
             setSaveStatus("saved");
+
+            // If a follow-up was scheduled via package, book it now
+            if (nextStep === "follow-up" && activePackage && followUpDate && followUpTime) {
+                const startsAt = new Date(`${followUpDate}T${followUpTime}:00`);
+                const endsAt = new Date(startsAt.getTime() + 30 * 60_000);
+                const fuRes = await fetch("/api/proxy/packages/book-followup", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        appointmentId: params.id,
+                        startsAt: startsAt.toISOString(),
+                        endsAt: endsAt.toISOString(),
+                        mode: followUpMode,
+                    }),
+                });
+                // non-fatal — navigate regardless
+                // Non-fatal: if booking fails we still continue
+            }
 
             if (nextStep === "refer") {
                 router.push(`/pro/referrals?appointmentId=${params.id}`);
             } else {
-                router.push(`/app/session/${params.id}/feedback?role=physio`);
+                router.push(`/pro/session/${params.id}/feedback`);
             }
         } catch (e) {
             setError((e as Error).message);
@@ -577,6 +610,93 @@ export default function PhysioNotePage() {
                                     </button>
                                 ))}
                             </div>
+                        </div>
+                    )}
+
+                    {/* Package follow-up scheduler */}
+                    {!signed && nextStep === "follow-up" && activePackage && (
+                        <div
+                            style={{
+                                background: "#fff",
+                                border: `1.5px solid ${GREEN}`,
+                                borderRadius: 14,
+                                padding: 20,
+                            }}
+                        >
+                            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
+                                <div>
+                                    <h2 style={{ font: "700 18px 'Figtree', sans-serif", margin: 0 }}>Schedule next session</h2>
+                                    <p style={{ font: "400 13px 'Figtree', sans-serif", color: MUTED, marginTop: 4, marginBottom: 0 }}>
+                                        {activePackage.remaining} session{activePackage.remaining !== 1 ? "s" : ""} remaining in package
+                                    </p>
+                                </div>
+                                <span style={{ display: "inline-block", padding: "4px 10px", borderRadius: 99, font: "600 12px 'Figtree', sans-serif", background: "#e3f4e8", color: "#1d5c34", whiteSpace: "nowrap" }}>
+                                    Package
+                                </span>
+                            </div>
+
+                            <p style={{ font: "400 13px/1.5 'Figtree', sans-serif", color: MUTED, marginTop: 10, marginBottom: 14 }}>
+                                Set a date and time and the appointment will be confirmed automatically — no payment needed.
+                            </p>
+
+                            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+                                <div>
+                                    <span style={{ display: "block", font: "600 13px 'Figtree', sans-serif", marginBottom: 6, color: NAV }}>Date</span>
+                                    <input
+                                        type="date"
+                                        value={followUpDate}
+                                        min={new Date().toISOString().split("T")[0]}
+                                        onChange={(e) => setFollowUpDate(e.target.value)}
+                                        style={{ width: "100%", border: "1px solid #b4c4d3", borderRadius: 10, padding: "10px 12px", font: "15px 'Figtree', sans-serif", color: NAV, background: "#fff" }}
+                                    />
+                                </div>
+                                <div>
+                                    <span style={{ display: "block", font: "600 13px 'Figtree', sans-serif", marginBottom: 6, color: NAV }}>Time</span>
+                                    <input
+                                        type="time"
+                                        value={followUpTime}
+                                        onChange={(e) => setFollowUpTime(e.target.value)}
+                                        style={{ width: "100%", border: "1px solid #b4c4d3", borderRadius: 10, padding: "10px 12px", font: "15px 'Figtree', sans-serif", color: NAV, background: "#fff" }}
+                                    />
+                                </div>
+                            </div>
+
+                            <div style={{ marginTop: 12 }}>
+                                <span style={{ display: "block", font: "600 13px 'Figtree', sans-serif", marginBottom: 8, color: NAV }}>Session type</span>
+                                <div style={{ display: "flex", gap: 8 }}>
+                                    {(["VIDEO", "AUDIO", "CHAT"] as const).map((m) => (
+                                        <button
+                                            key={m}
+                                            type="button"
+                                            onClick={() => setFollowUpMode(m)}
+                                            style={{
+                                                flex: 1,
+                                                padding: "9px",
+                                                borderRadius: 10,
+                                                border: followUpMode === m ? `1.5px solid ${GREEN}` : "1.5px solid #c3d1de",
+                                                background: followUpMode === m ? "#e6f4e1" : "#fff",
+                                                color: followUpMode === m ? GREEN : MUTED,
+                                                font: "600 13px 'Figtree', sans-serif",
+                                                cursor: "pointer",
+                                            }}
+                                        >
+                                            {m.charAt(0) + m.slice(1).toLowerCase()}
+                                        </button>
+                                    ))}
+                                </div>
+                            </div>
+
+                            {followUpDate && followUpTime && (
+                                <p style={{ font: "500 13px 'Figtree', sans-serif", color: GREEN, marginTop: 12, marginBottom: 0 }}>
+                                    Will be booked: {new Date(`${followUpDate}T${followUpTime}:00`).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" })}{" "}
+                                    at {followUpTime} · {followUpMode.charAt(0) + followUpMode.slice(1).toLowerCase()} · 30 min
+                                </p>
+                            )}
+                            {!followUpDate && (
+                                <p style={{ font: "400 13px 'Figtree', sans-serif", color: MUTED, marginTop: 12, marginBottom: 0 }}>
+                                    Leave blank to skip — the patient can rebook themselves.
+                                </p>
+                            )}
                         </div>
                     )}
 
