@@ -236,6 +236,7 @@ export class PhysioService {
                 userId: true,
                 licenceStatus: true,
                 discipline: true,
+                licensingBody: true,
                 specialties: true,
                 bio: true,
                 rateKobo: true,
@@ -257,7 +258,10 @@ export class PhysioService {
     async updateProfile(
         user: SessionUser,
         input: {
+            name?: string;
             bio?: string;
+            discipline?: string;
+            licensingBody?: string;
             specialties?: string[];
             languages?: string[];
             serviceArea?: string;
@@ -268,10 +272,18 @@ export class PhysioService {
         if (user.role !== "PHYSIO") {
             throw new ForbiddenException({ code: "FORBIDDEN", message: "Physio only" });
         }
+        if (input.name !== undefined) {
+            await this.prisma.client.user.update({
+                where: { id: user.id },
+                data: { name: input.name.trim() },
+            });
+        }
         return this.prisma.client.physioProfile.update({
             where: { userId: user.id },
             data: {
                 ...(input.bio !== undefined && { bio: input.bio }),
+                ...(input.discipline !== undefined && { discipline: input.discipline as import("@physio/db").Discipline }),
+                ...(input.licensingBody !== undefined && { licensingBody: input.licensingBody || null }),
                 ...(input.specialties !== undefined && { specialties: input.specialties }),
                 ...(input.languages !== undefined && { languages: input.languages }),
                 ...(input.serviceArea !== undefined && { serviceArea: input.serviceArea }),
@@ -279,8 +291,10 @@ export class PhysioService {
                 ...(input.sessionTypes !== undefined && { sessionTypes: input.sessionTypes }),
             },
             select: {
-                userId: true, bio: true, specialties: true, languages: true,
-                serviceArea: true, photoUrl: true, sessionTypes: true,
+                userId: true, bio: true, discipline: true, licensingBody: true,
+                specialties: true, languages: true, serviceArea: true,
+                photoUrl: true, sessionTypes: true,
+                user: { select: { name: true } },
             },
         });
     }

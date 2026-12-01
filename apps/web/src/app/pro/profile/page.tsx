@@ -2,10 +2,12 @@
 
 import { useEffect, useState } from "react";
 import { FileUpload } from "@/components/file-upload";
+import { DISCIPLINE_LABELS } from "@physio/shared";
 
 type Profile = {
     userId: string;
     discipline: string;
+    licensingBody: string | null;
     licenceStatus: string;
     bio: string;
     specialties: string[];
@@ -19,6 +21,7 @@ type Profile = {
     user: { name: string };
 };
 
+const DISCIPLINES = Object.entries(DISCIPLINE_LABELS) as [string, string][];
 const SESSION_TYPES = ["VIDEO", "AUDIO", "CHAT"];
 const SESSION_TYPE_LABELS: Record<string, string> = { VIDEO: "Video call", AUDIO: "Audio call", CHAT: "Chat only" };
 const LANGUAGES = ["English", "Yoruba", "Igbo", "Hausa", "French", "Pidgin"];
@@ -31,6 +34,9 @@ export default function ProProfilePage() {
     const [error, setError] = useState<string | null>(null);
 
     // Editable fields
+    const [displayName, setDisplayName] = useState("");
+    const [discipline, setDiscipline] = useState("");
+    const [licensingBody, setLicensingBody] = useState("");
     const [photoUrl, setPhotoUrl] = useState("");
     const [bio, setBio] = useState("");
     const [specialties, setSpecialties] = useState("");
@@ -47,6 +53,9 @@ export default function ProProfilePage() {
             .then((p: Profile | null) => {
                 if (!p) return;
                 setProfile(p);
+                setDisplayName(p.user.name ?? "");
+                setDiscipline(p.discipline ?? "");
+                setLicensingBody(p.licensingBody ?? "");
                 setPhotoUrl(p.photoUrl ?? "");
                 setBio(p.bio ?? "");
                 setSpecialties((p.specialties ?? []).join(", "));
@@ -81,7 +90,10 @@ export default function ProProfilePage() {
                 method: "PATCH",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({
+                    name: displayName.trim(),
                     bio: bio.trim(),
+                    discipline,
+                    licensingBody: licensingBody.trim(),
                     specialties: specialties.split(",").map((s) => s.trim()).filter(Boolean),
                     languages,
                     serviceArea: serviceArea.trim(),
@@ -141,6 +153,55 @@ export default function ProProfilePage() {
             </div>
 
             <div style={{ display: "flex", flexDirection: "column", gap: "20px" }}>
+
+                {/* Name */}
+                <div className="card">
+                    <label className="flabel" htmlFor="p-name">Full name</label>
+                    <input
+                        id="p-name"
+                        type="text"
+                        value={displayName}
+                        onChange={(e) => setDisplayName(e.target.value)}
+                        className="in"
+                        placeholder="Your full name as it appears to patients"
+                    />
+                </div>
+
+                {/* Discipline */}
+                <div className="card">
+                    <div className="flabel">Discipline</div>
+                    <div style={{ display: "flex", flexWrap: "wrap", gap: "8px", marginTop: "4px" }}>
+                        {DISCIPLINES.map(([key, label]) => (
+                            <button
+                                key={key}
+                                type="button"
+                                onClick={() => setDiscipline(key)}
+                                style={{
+                                    padding: "8px 14px", borderRadius: "99px", cursor: "pointer",
+                                    font: "600 13px 'Figtree',sans-serif", border: "1.5px solid",
+                                    borderColor: discipline === key ? "#1b7d0e" : "#c3d1de",
+                                    background: discipline === key ? "#e6f4e1" : "#fff",
+                                    color: discipline === key ? "#0f5a08" : "#022449",
+                                }}
+                            >
+                                {label}
+                            </button>
+                        ))}
+                    </div>
+                </div>
+
+                {/* Licensing body */}
+                <div className="card">
+                    <label className="flabel" htmlFor="p-licensing">Licensing / registration body</label>
+                    <input
+                        id="p-licensing"
+                        type="text"
+                        value={licensingBody}
+                        onChange={(e) => setLicensingBody(e.target.value)}
+                        className="in"
+                        placeholder="e.g. MDCN, CMLR, NNMHSRC"
+                    />
+                </div>
 
                 {/* Accepting toggle */}
                 <div className="card" style={{ display: "flex", alignItems: "center", gap: "16px", padding: "16px 20px" }}>

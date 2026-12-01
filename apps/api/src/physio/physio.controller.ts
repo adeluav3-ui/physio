@@ -40,10 +40,12 @@ export class PhysioController {
     updateProfile(
         @CurrentUser() user: SessionUser,
         @Body() body: {
+            name?: string;
             bio?: string;
+            discipline?: string;
+            licensingBody?: string;
             specialties?: string[];
             languages?: string[];
-            rateKobo?: number;
             serviceArea?: string;
             photoUrl?: string;
             sessionTypes?: string[];
