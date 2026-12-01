@@ -61,7 +61,7 @@ export default async function PublicProfilePage({ params }: Props) {
                                 <h1 style={{ font: "700 30px 'Figtree',sans-serif", margin: 0 }}>{p.user.name}</h1>
                                 <div className="muted" style={{ font: "500 17px 'Figtree',sans-serif", marginTop: "4px" }}>{discipline}</div>
                                 <div style={{ display: "flex", flexWrap: "wrap" as const, gap: "8px", marginTop: "12px" }}>
-                                    {p.verified && <span className="chip-sm ok">Licence verified</span>}
+                                    {p.verified && <span className="chip-sm ok">MRTB verified</span>}
                                     {p.pilotParticipant && (
                                         <span className="chip-sm" style={{ background: "#fff7e6", color: "#b45309", border: "1px solid #fcd34d" }}>
                                             ⭐ Founding Specialist
@@ -105,13 +105,13 @@ export default async function PublicProfilePage({ params }: Props) {
                             </div>
                         </div>
 
-                        {/* Licence */}
+                        {/* MRTB */}
                         <div className="card">
-                            <h2 style={{ font: "700 20px 'Figtree',sans-serif", margin: 0 }}>Licence and registration</h2>
+                            <h2 style={{ font: "700 20px 'Figtree',sans-serif", margin: 0 }}>MRTB registration</h2>
                             <p className="muted" style={{ font: "400 15px/1.5 'Figtree',sans-serif", marginTop: "8px" }}>
                                 {p.verified
-                                    ? "Licence checked by our team. We show the badge only after a manual check."
-                                    : "Licensing body: [Body name]. Checked by our team on [date]. We show the badge only after a manual check."}
+                                    ? "MRTB registration checked by our team. We show the badge only after a manual check."
+                                    : "MRTB registration checked by our team on [date]. We show the badge only after a manual check."}
                             </p>
                         </div>
                     </div>

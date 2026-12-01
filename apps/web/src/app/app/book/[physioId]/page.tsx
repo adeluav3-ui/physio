@@ -192,7 +192,7 @@ export default function BookPage() {
                 <div>
                     <div style={{ font: "700 16px 'Figtree',sans-serif" }}>{pro?.user.name ?? "Loading…"}</div>
                     <div className="muted" style={{ font: "400 14px 'Figtree',sans-serif" }}>
-                        {pro ? `${DISCIPLINE_LABELS[pro.discipline] ?? pro.discipline} · Licence verified` : ""}
+                        {pro ? `${DISCIPLINE_LABELS[pro.discipline] ?? pro.discipline} · MRTB verified` : ""}
                     </div>
                 </div>
             </div>

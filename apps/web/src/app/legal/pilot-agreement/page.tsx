@@ -49,7 +49,7 @@ export default function PilotAgreementPage() {
                 {/* [REVIEW] Confirm these match MDCN and CMLR minimum requirements for telehealth */}
                 <ul style={{ paddingLeft: "20px", margin: 0 }}>
                     {[
-                        "Current, valid registration with MDCN, CMLR, or the relevant council for your discipline",
+                        "Current, valid MRTB registration for your discipline",
                         "Professional indemnity insurance (minimum ₦5,000,000 coverage) [REVIEW: confirm minimum]",
                         "Completion of the Rehab360 platform orientation",
                         "Agreement to Rehab360's clinical quality standards [REVIEW: add link to standards doc]",

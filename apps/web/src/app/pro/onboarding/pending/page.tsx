@@ -42,7 +42,7 @@ export default function PhysioPendingPage() {
                     <div className="card" style={{ padding: "48px 32px" }}>
                         <div style={{ font: "700 26px 'Figtree',sans-serif" }}>Application received</div>
                         <p className="muted" style={{ font: "400 16px/1.6 'Figtree',sans-serif", marginTop: "12px" }}>
-                            {"We're reviewing your licence details. This usually takes 1–2 business days."}
+                            {"We're reviewing your MRTB registration details. This usually takes 1–2 business days."}
                             <br />
                             {"You'll receive an email when your profile is live."}
                         </p>

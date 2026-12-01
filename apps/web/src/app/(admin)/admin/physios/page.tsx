@@ -78,8 +78,8 @@ export default async function AdminVerificationPage() {
                         </div>
                         <div style={{ display: "grid", gridTemplateColumns: "repeat(2,minmax(0,1fr))", gap: "14px", marginTop: "20px" }}>
                             {[
-                                { label: "Licensing body", value: first.licensingBody ?? "—" },
-                                { label: "Licence number", value: first.licenceNo },
+                                { label: "MRTB body", value: first.licensingBody ?? "—" },
+                                { label: "MRTB number", value: first.licenceNo },
                                 { label: "Email", value: first.user.email },
                                 { label: "City", value: first.serviceArea || "—" },
                             ].map(({ label, value }) => (
@@ -91,20 +91,20 @@ export default async function AdminVerificationPage() {
                         </div>
                         {first.licenceDocUrl ? (
                             <div style={{ marginTop: "18px" }}>
-                                <div className="muted" style={{ font: "500 13px 'Figtree',sans-serif", marginBottom: "8px" }}>Licence document</div>
+                                <div className="muted" style={{ font: "500 13px 'Figtree',sans-serif", marginBottom: "8px" }}>MRTB document</div>
                                 {/\.(jpg|jpeg|png|webp)(\?|$)/i.test(first.licenceDocUrl) ? (
-                                    <img src={first.licenceDocUrl} alt="Licence" style={{ maxWidth: "100%", maxHeight: "180px", borderRadius: "10px", objectFit: "cover", border: "1px solid #d9e3ec", display: "block" }} />
+                                    <img src={first.licenceDocUrl} alt="MRTB document" style={{ maxWidth: "100%", maxHeight: "180px", borderRadius: "10px", objectFit: "cover", border: "1px solid #d9e3ec", display: "block" }} />
                                 ) : (
                                     <a href={first.licenceDocUrl} target="_blank" rel="noopener noreferrer"
                                         style={{ display: "inline-flex", alignItems: "center", gap: "6px", color: "#1b7d0e", font: "600 14px 'Figtree',sans-serif" }}>
-                                        Open licence document
+                                        Open MRTB document
                                         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
                                     </a>
                                 )}
                             </div>
                         ) : (
                             <div style={{ marginTop: "18px", height: "80px", borderRadius: "12px", background: "#eef3f8", border: "1px dashed #b4c4d3", display: "flex", alignItems: "center", justifyContent: "center" }} className="muted">
-                                <span style={{ font: "500 14px 'Figtree',sans-serif" }}>No licence document uploaded</span>
+                                <span style={{ font: "500 14px 'Figtree',sans-serif" }}>No MRTB document uploaded</span>
                             </div>
                         )}
                         <div style={{ marginTop: "18px" }}>

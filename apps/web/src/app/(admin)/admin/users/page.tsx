@@ -145,7 +145,7 @@ export default function AdminUsersPage() {
                         <table style={{ width: "100%", borderCollapse: "collapse", font: "400 14px 'Figtree',sans-serif" }}>
                             <thead>
                                 <tr style={{ borderBottom: "1px solid #d9e3ec", background: "#f4f8fb" }}>
-                                    {["Name", "Email", "Role / Discipline", "Account", "Licence", "Joined", "Actions"].map(h => (
+                                    {["Name", "Email", "Role / Discipline", "Account", "MRTB", "Joined", "Actions"].map(h => (
                                         <th key={h} style={{ padding: "10px 16px", textAlign: "left", font: "600 13px 'Figtree',sans-serif", color: "#4f6478", whiteSpace: "nowrap" }}>{h}</th>
                                     ))}
                                 </tr>
@@ -172,7 +172,7 @@ export default function AdminUsersPage() {
                         <table style={{ width: "100%", borderCollapse: "collapse", font: "400 14px 'Figtree',sans-serif" }}>
                             <thead>
                                 <tr style={{ borderBottom: "1px solid #d9e3ec", background: "#f4f8fb" }}>
-                                    {["Name", "Email", "Role / Discipline", "Account", "Licence", "Joined", "Actions"].map(h => (
+                                    {["Name", "Email", "Role / Discipline", "Account", "MRTB", "Joined", "Actions"].map(h => (
                                         <th key={h} style={{ padding: "10px 16px", textAlign: "left", font: "600 13px 'Figtree',sans-serif", color: "#4f6478", whiteSpace: "nowrap" }}>
                                             {h}
                                         </th>

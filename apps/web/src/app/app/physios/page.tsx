@@ -207,9 +207,7 @@ function FindPhysioInner() {
     }
 
     function matchQuickly() {
-        const withSlots = professionals.filter((p) => p.nextSlot);
-        if (withSlots.length === 0) return;
-        const best = withSlots[0];
+        const best = sorted.find((p) => p.nextSlot);
         if (best) window.location.href = `/app/book/${best.userId}`;
     }
 

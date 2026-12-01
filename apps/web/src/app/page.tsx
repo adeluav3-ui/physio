@@ -95,7 +95,7 @@ export default function LandingPage() {
                                 <div>
                                     <div style={{ font: "700 16px 'Figtree',sans-serif" }}>Adewale O. — Physiotherapist</div>
                                     <div className="muted" style={{ font: "400 14px 'Figtree',sans-serif" }}>
-                                        Licence verified · Founding Specialist
+                                        MRTB verified · Founding Specialist
                                     </div>
                                 </div>
                             </div>
@@ -181,7 +181,7 @@ export default function LandingPage() {
                                 ))}
                             </div>
                             <p style={{ font: "400 13px 'Figtree',sans-serif", color: "#8aaccc", marginTop: "20px" }}>
-                                You must hold a valid MDCN, CMLR or equivalent registration to apply.
+                                You must hold a valid MRTB registration to apply.
                             </p>
                         </div>
                         {/* Direct signup CTA */}
@@ -189,7 +189,7 @@ export default function LandingPage() {
                             <div style={{ background: "rgba(255,255,255,0.08)", border: "1px solid rgba(255,255,255,0.12)", borderRadius: "20px", padding: "32px", width: "100%" }}>
                                 <div style={{ font: "700 22px 'Figtree',sans-serif", color: "#fff" }}>Ready to join the pilot?</div>
                                 <p style={{ font: "400 15px/1.55 'Figtree',sans-serif", color: "#c9d9ec", marginTop: "10px" }}>
-                                    Apply now — it takes about 10 minutes. We verify your licence before you go live.
+                                    Apply now — it takes about 10 minutes. We verify your MRTB registration before you go live.
                                 </p>
                                 <Link href="/auth/signup"
                                     style={{ display: "block", textAlign: "center", marginTop: "24px", padding: "14px 24px", borderRadius: "12px", background: GREEN, color: "#fff", font: "600 16px 'Figtree',sans-serif", textDecoration: "none" }}>

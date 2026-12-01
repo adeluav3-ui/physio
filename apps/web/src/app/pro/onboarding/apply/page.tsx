@@ -89,8 +89,8 @@ export default function ProfessionalApplyPage() {
 
     function validateStep(): string | null {
         if (step === 1) {
-            if (!licenceNo.trim()) return "Enter your licence / registration number.";
-            if (!licenceDocUrl) return "Upload your licence document.";
+            if (!licenceNo.trim()) return "Enter your MRTB registration number.";
+            if (!licenceDocUrl) return "Upload your MRTB document.";
             if (!certificateUrl) return "Upload your university / training certificate.";
             if (!idNumber.trim()) return `Enter your ${ID_TYPE_LABELS[idType]}.`;
             if (!ninDocUrl) return "Upload your ID document.";
@@ -258,14 +258,14 @@ export default function ProfessionalApplyPage() {
                         {step === 1 && (
                             <>
                                 <h2 style={{ font: "700 22px 'Figtree',sans-serif" }}>Credentials & identity</h2>
-                                <p className="muted" style={{ font: "400 15px/1.5 'Figtree',sans-serif", marginTop: "6px" }}>We verify every licence and identity document before approving your profile.</p>
+                                <p className="muted" style={{ font: "400 15px/1.5 'Figtree',sans-serif", marginTop: "6px" }}>We verify every MRTB document and identity document before approving your profile.</p>
                                 <div style={{ marginTop: "20px", display: "grid", gap: "20px" }}>
                                     <div>
-                                        <label style={{ display: "block", font: "600 13px 'Figtree',sans-serif", marginBottom: "6px" }}>Licence / registration number</label>
-                                        <input className="in" value={licenceNo} onChange={e => setLicenceNo(e.target.value)} placeholder="As it appears on your regulatory board certificate" />
+                                        <label style={{ display: "block", font: "600 13px 'Figtree',sans-serif", marginBottom: "6px" }}>MRTB registration number</label>
+                                        <input className="in" value={licenceNo} onChange={e => setLicenceNo(e.target.value)} placeholder="Your MRTB number" />
                                     </div>
                                     <FileUpload
-                                        label="Licence document"
+                                        label="MRTB licence document"
                                         hint="PDF, JPG or PNG · max 8 MB"
                                         accept=".pdf,.jpg,.jpeg,.png,.webp"
                                         value={licenceDocUrl}
@@ -424,8 +424,8 @@ export default function ProfessionalApplyPage() {
                                 </ReviewSection>
 
                                 <ReviewSection title="Credentials & identity">
-                                    <ReviewRow label="Licence number" value={licenceNo} />
-                                    <ReviewRow label="Licence document" value={licenceDocUrl} isUrl />
+                                    <ReviewRow label="MRTB number" value={licenceNo} />
+                                    <ReviewRow label="MRTB document" value={licenceDocUrl} isUrl />
                                     <ReviewRow label="University certificate" value={certificateUrl} isUrl />
                                     <ReviewRow label="ID type" value={ID_TYPE_LABELS[idType]} />
                                     <ReviewRow label="ID number" value={idNumber} />

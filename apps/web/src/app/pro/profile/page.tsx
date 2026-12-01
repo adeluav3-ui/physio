@@ -190,16 +190,16 @@ export default function ProProfilePage() {
                     </div>
                 </div>
 
-                {/* Licensing body */}
+                {/* MRTB number */}
                 <div className="card">
-                    <label className="flabel" htmlFor="p-licensing">Licensing / registration body</label>
+                    <label className="flabel" htmlFor="p-licensing">MRTB registration number</label>
                     <input
                         id="p-licensing"
                         type="text"
                         value={licensingBody}
                         onChange={(e) => setLicensingBody(e.target.value)}
                         className="in"
-                        placeholder="e.g. MDCN, CMLR, NNMHSRC"
+                        placeholder="Your MRTB number"
                     />
                 </div>
 

@@ -164,11 +164,11 @@ export default function AdminPhysioReviewPage() {
                     </div>
 
                     <Section title="Credentials">
-                        <Field label="Licence / registration number" value={profile.licenceNo} />
-                        {profile.licensingBody && <Field label="Licensing body" value={profile.licensingBody} />}
+                        <Field label="MRTB registration number" value={profile.licenceNo} />
+                        {profile.licensingBody && <Field label="MRTB body" value={profile.licensingBody} />}
                         <div style={{ marginBottom: "14px" }}>
-                            <div style={{ font: "500 12px 'Figtree',sans-serif", color: "#4f6478", marginBottom: "6px" }}>Licence document</div>
-                            <DocLink url={profile.licenceDocUrl} label="licence document" />
+                            <div style={{ font: "500 12px 'Figtree',sans-serif", color: "#4f6478", marginBottom: "6px" }}>MRTB document</div>
+                            <DocLink url={profile.licenceDocUrl} label="MRTB document" />
                         </div>
                         <div style={{ marginBottom: "14px" }}>
                             <div style={{ font: "500 12px 'Figtree',sans-serif", color: "#4f6478", marginBottom: "6px" }}>University / training certificate</div>
@@ -199,7 +199,7 @@ export default function AdminPhysioReviewPage() {
                 <div className="card" style={{ flex: "1 1 280px" }}>
                     <h2 style={{ font: "700 18px 'Figtree',sans-serif", margin: 0 }}>Decision</h2>
                     <p className="muted" style={{ font: "400 13px/1.5 'Figtree',sans-serif", marginTop: "8px" }}>
-                        Confirm the licence number with MRTB before approving. This action is recorded in the audit log.
+                        Confirm the MRTB number before approving. This action is recorded in the audit log.
                     </p>
 
                     {/* MRTB check — required before approval */}
@@ -211,7 +211,7 @@ export default function AdminPhysioReviewPage() {
                             style={{ marginTop: "2px", flexShrink: 0, width: "16px", height: "16px" }}
                         />
                         <span style={{ font: "500 13px/1.5 'Figtree',sans-serif" }}>
-                            I have checked the MRTB register and confirmed this licence number is valid and active.
+                            I have checked the MRTB register and confirmed this MRTB number is valid and active.
                         </span>
                     </label>
 

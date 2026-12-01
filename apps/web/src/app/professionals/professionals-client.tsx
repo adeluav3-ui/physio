@@ -76,7 +76,7 @@ export default function ProfessionalsClient({ professionals }: { professionals: 
                             <div style={{ flex: "1 1 300px" }}>
                                 <div style={{ display: "flex", flexWrap: "wrap" as const, gap: "8px", alignItems: "center" }}>
                                     <h3 style={{ font: "700 19px 'Figtree',sans-serif", margin: 0 }}>{s.name}</h3>
-                                    <span className="chip-sm ok">Licence verified</span>
+                                    <span className="chip-sm ok">MRTB verified</span>
                                 </div>
                                 <div className="muted" style={{ font: "500 15px 'Figtree',sans-serif", marginTop: "4px" }}>{s.disc} · {s.spec}</div>
                                 <div style={{ display: "flex", gap: "8px", marginTop: "10px" }}>
@@ -98,7 +98,7 @@ export default function ProfessionalsClient({ professionals }: { professionals: 
                             <div style={{ flex: "1 1 300px" }}>
                                 <div style={{ display: "flex", flexWrap: "wrap" as const, gap: "8px", alignItems: "center" }}>
                                     <h3 style={{ font: "700 19px 'Figtree',sans-serif", margin: 0 }}>{p.user.name}</h3>
-                                    {p.verified && <span className="chip-sm ok">Licence verified</span>}
+                                    {p.verified && <span className="chip-sm ok">MRTB verified</span>}
                                 </div>
                                 <div className="muted" style={{ font: "500 15px 'Figtree',sans-serif", marginTop: "4px" }}>
                                     {DISCIPLINE_LABELS[p.discipline] ?? p.discipline}
