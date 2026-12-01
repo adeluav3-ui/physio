@@ -54,7 +54,7 @@ export class RemindersProcessor extends WorkerHost {
         });
         let refunded = 0;
         for (const appt of missed) {
-            await this.payments.refund(appt.id, "No-show: session missed by both parties", "system");
+            await this.payments.refund(appt.id, "No-show: session missed by both parties", null);
             refunded++;
         }
         if (refunded > 0) {

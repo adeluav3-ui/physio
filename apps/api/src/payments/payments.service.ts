@@ -151,7 +151,7 @@ export class PaymentsService {
         });
     }
 
-    async refund(appointmentId: string, reason: string, adminId: string) {
+    async refund(appointmentId: string, reason: string, adminId: string | null) {
         const payment = await this.prisma.client.payment.findUnique({
             where: { appointmentId },
             include: { appointment: { select: { patientId: true } } },

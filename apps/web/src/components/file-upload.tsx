@@ -1,5 +1,6 @@
 ﻿"use client";
 
+import { upload } from "@vercel/blob/client";
 import { useRef, useState } from "react";
 
 interface FileUploadProps {
@@ -23,15 +24,13 @@ export function FileUpload({ label, accept = ".pdf,.jpg,.jpeg,.png,.webp", value
     async function handleFile(file: File) {
         setStatus("uploading");
         setErrMsg("");
-        const fd = new FormData();
-        fd.append("file", file);
         try {
-            const res = await fetch("/api/upload", { method: "POST", body: fd });
-            const text = await res.text();
-            let body: { message?: string; url?: string } = {};
-            try { body = JSON.parse(text); } catch { body = { message: text.slice(0, 200) || "Upload failed" }; }
-            if (!res.ok) throw new Error(body.message ?? "Upload failed");
-            onChange(body.url as string);
+            const blob = await upload(file.name, file, {
+                access: "public",
+                handleUploadUrl: "/api/upload",
+                multipart: true,
+            });
+            onChange(blob.url);
             setFileName(file.name);
             setStatus("done");
         } catch (e) {

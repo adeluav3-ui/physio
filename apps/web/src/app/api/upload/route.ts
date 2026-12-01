@@ -5,6 +5,7 @@ import { NextResponse } from "next/server";
 const ALLOWED_TYPES = [
     "image/jpeg", "image/png", "image/webp", "image/gif", "image/heic", "image/heif",
     "video/mp4", "video/webm", "video/quicktime", "video/3gpp", "video/3gpp2",
+    "application/pdf",
 ];
 
 export async function POST(req: Request): Promise<NextResponse> {
