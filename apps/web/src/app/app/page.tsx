@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { requireSession } from "@/lib/session";
 import { apiFetch } from "@/lib/api";
+import { ProfileCompleteNudge } from "@/components/profile-complete-nudge";
 
 type Appointment = {
     id: string;
@@ -46,14 +47,12 @@ export default async function PatientDashboard() {
     const user = await requireSession(["PATIENT"]);
 
     let nextAppointment: Appointment | null = null;
-    let profileComplete = true;
     let today: TodaySummary = { doneToday: 0, total: 0, streak: 0 };
     let specialists: Specialist[] = [];
 
     try {
-        const [appointments, profile, todayData, specialistsData] = await Promise.allSettled([
+        const [appointments, todayData, specialistsData] = await Promise.allSettled([
             apiFetch<Appointment[]>("/booking/appointments"),
-            apiFetch<{ dob?: string; sex?: string; location?: string; emergencyContact?: string }>("/patients/me"),
             apiFetch<TodaySummary>("/programs/today"),
             apiFetch<Specialist[]>("/booking/my-specialists"),
         ]);
@@ -62,10 +61,6 @@ export default async function PatientDashboard() {
             nextAppointment = appointments.value
                 .filter((a) => a.status === "CONFIRMED" && new Date(a.startsAt) > new Date())
                 .sort((a, b) => a.startsAt.localeCompare(b.startsAt))[0] ?? null;
-        }
-        if (profile.status === "fulfilled") {
-            const p = profile.value;
-            profileComplete = Boolean(p?.dob && p?.sex && p?.location && p?.emergencyContact);
         }
         if (todayData.status === "fulfilled") {
             today = todayData.value ?? today;
@@ -88,18 +83,8 @@ export default async function PatientDashboard() {
                 <h1 style={{ font: "700 26px 'Figtree', sans-serif", margin: 0 }}>Your day</h1>
             </div>
 
-            {/* Profile incomplete nudge */}
-            {!profileComplete && (
-                <div style={{ background: "#fff", border: `1px solid ${BORDER}`, borderRadius: 16, padding: 16 }}>
-                    <p style={{ font: "600 15px 'Figtree', sans-serif", margin: 0 }}>Complete your profile</p>
-                    <p style={{ font: "400 14px 'Figtree', sans-serif", color: MUTED, margin: "4px 0 12px" }}>
-                        We need a few details before your first booking.
-                    </p>
-                    <Link href="/app/profile" style={{ font: "600 14px 'Figtree', sans-serif", color: GREEN }}>
-                        Complete profile
-                    </Link>
-                </div>
-            )}
+            {/* Profile incomplete nudge — client-rendered so it always reflects current data */}
+            <ProfileCompleteNudge />
 
             {/* My Specialists */}
             {specialists.length > 0 && (
