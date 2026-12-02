@@ -13,6 +13,7 @@ export type AuditAction =
     | "triage.override"
     | "payment.release"
     | "payment.refund"
+    | "physio.apply"
     | "physio.verify"
     | "physio.reject"
     | "session.start"

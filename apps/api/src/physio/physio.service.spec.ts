@@ -33,7 +33,8 @@ function makePrisma(profileOrNull: object | null) {
 
 function buildService(prisma: any) {
     const audit = { record: jest.fn().mockResolvedValue(undefined) };
-    return new PhysioService(prisma as any, audit as any);
+    const mail = { sendRaw: jest.fn().mockResolvedValue(undefined) };
+    return new PhysioService(prisma as any, audit as any, mail as any);
 }
 
 describe("PhysioService public endpoints — field leakage", () => {
