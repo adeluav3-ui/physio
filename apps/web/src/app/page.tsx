@@ -5,7 +5,7 @@ import LandingNav from "@/components/landing-nav";
 
 const OG_TITLE = "Rehab360 — Rehabilitation care, online, in Nigeria";
 const OG_DESC =
-    "Talk to a licensed physiotherapist, occupational therapist, speech therapist, prosthetist or orthotist by video. Pilot launching 1 December 2026.";
+    "Talk to a licensed physiotherapist, occupational therapist, speech therapist, prosthetist or orthotist by video. Pilot currently live.";
 
 export const metadata: Metadata = {
     title: OG_TITLE,
@@ -67,7 +67,7 @@ export default function LandingPage() {
                 <section style={{ display: "flex", flexWrap: "wrap" as const, gap: "48px", alignItems: "center", padding: "56px 0 72px" }}>
                     <div style={{ flex: "1 1 460px" }}>
                         <span className="chip ok" style={{ background: "#e3f4e8", color: "#1d5c34" }}>
-                            ● Pilot launching 1 December 2026
+                            ● Pilot currently live
                         </span>
                         <h1 style={{ font: "700 52px/1.08 'Figtree',sans-serif", marginTop: "18px", letterSpacing: "-0.02em" }}>
                             Rehabilitation care,{" "}
@@ -82,7 +82,7 @@ export default function LandingPage() {
                             <a className="btn btn2" href="#specialists">Join as a specialist</a>
                         </div>
                         <p style={{ font: "400 13px 'Figtree',sans-serif", color: "#4f6478", marginTop: "12px" }}>
-                            Pilot launching 1 December 2026 · Free to sign up
+                            Pilot currently live · Free to sign up
                         </p>
                         <p className="muted" style={{ font: "400 14px 'Figtree',sans-serif", marginTop: "16px" }}>
                             Already a member? <Link href="/auth/login" style={{ color: "#076889" }}>Log in</Link>
@@ -166,7 +166,7 @@ export default function LandingPage() {
                                 Build your online practice from day one.
                             </h2>
                             <p style={{ font: "400 17px/1.55 'Figtree',sans-serif", marginTop: "14px", color: "#c9d9ec" }}>
-                                We are accepting 50 licensed rehabilitation specialists for our December 2026 pilot.
+                                We are accepting licensed rehabilitation specialists for our pilot.
                                 Founding Specialists get permanent recognition and reduced fees — forever.
                             </p>
                             <div style={{ display: "grid", gap: "14px", marginTop: "32px" }}>
