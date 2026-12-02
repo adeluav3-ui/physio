@@ -34,6 +34,8 @@ export default function ProfessionalApplyPage() {
     const urlDiscipline = params.get("discipline") as Discipline | null;
     const [checking, setChecking] = useState(true);
     const [step, setStep] = useState(0);
+    const [isRejected, setIsRejected] = useState(false);
+    const [rejectionReason, setRejectionReason] = useState<string | null>(null);
 
     // Step 0
     const [discipline, setDiscipline] = useState<Discipline>(
@@ -80,8 +82,18 @@ export default function ProfessionalApplyPage() {
     useEffect(() => {
         fetch("/api/proxy/auth/me")
             .then(r => { if (!r.ok) throw new Error(); return r.json(); })
-            .then(user => {
+            .then(async (user) => {
                 if (user.role !== "PHYSIO" && user.role !== "PATIENT") throw new Error();
+                if (user.role === "PHYSIO") {
+                    const profileRes = await fetch("/api/proxy/physios/me").catch(() => null);
+                    if (profileRes?.ok) {
+                        const p = await profileRes.json().catch(() => null) as { licenceStatus?: string; rejectionReason?: string | null } | null;
+                        if (p?.licenceStatus === "REJECTED") {
+                            setIsRejected(true);
+                            setRejectionReason(p.rejectionReason ?? null);
+                        }
+                    }
+                }
                 setChecking(false);
             })
             .catch(() => { window.location.href = "/auth/login?next=/pro/onboarding/apply"; });
@@ -216,6 +228,20 @@ export default function ProfessionalApplyPage() {
                     </span>
                     <span style={{ font: "600 15px 'Figtree',sans-serif" }}>{STEPS[step]}</span>
                 </div>
+
+                {isRejected && (
+                    <div style={{ marginTop: "20px", padding: "16px 20px", borderRadius: "12px", background: "#fff0ef", border: "1px solid #f9b8b8" }}>
+                        <div style={{ font: "700 14px 'Figtree',sans-serif", color: "#8f1d1d" }}>Your previous application was rejected</div>
+                        {rejectionReason && (
+                            <p style={{ font: "400 14px/1.5 'Figtree',sans-serif", color: "#8f1d1d", margin: "6px 0 0" }}>
+                                Reason: {rejectionReason}
+                            </p>
+                        )}
+                        <p style={{ font: "400 13px/1.5 'Figtree',sans-serif", color: "#8f1d1d", margin: "6px 0 0" }}>
+                            Please correct your credentials and resubmit. Your profile information has been kept.
+                        </p>
+                    </div>
+                )}
 
                 <div className="ob-layout">
                     {/* Sidebar checklist — hidden on mobile via CSS */}

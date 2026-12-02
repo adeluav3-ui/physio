@@ -141,31 +141,32 @@ export class PhysioService {
             });
         }
 
-        // Prevent same account applying twice
         const existing = await this.prisma.client.physioProfile.findUnique({
             where: { userId: user.id },
         });
-        if (existing) {
+
+        // Allow re-application only if the previous one was rejected
+        if (existing && existing.licenceStatus !== "REJECTED") {
             throw new BadRequestException({
                 code: "ALREADY_APPLIED",
                 message: "You already have an application",
             });
         }
 
-        // Prevent same licence number being registered under a different account
+        // Prevent same MRTB number being registered under a different account
         const duplicateLicence = await this.prisma.client.physioProfile.findFirst({
-            where: { licenceNo: input.licenceNo },
+            where: { licenceNo: input.licenceNo, NOT: { userId: user.id } },
         });
         if (duplicateLicence) {
             throw new BadRequestException({
                 code: "DUPLICATE_LICENCE",
-                message: "This licence number is already registered. If this is your licence, contact support.",
+                message: "This MRTB number is already registered. If this is yours, contact support.",
             });
         }
 
         // Prevent same NIN being registered under a different account
         const duplicateNin = await this.prisma.client.physioProfile.findFirst({
-            where: { ninNumber: input.ninNumber },
+            where: { ninNumber: input.ninNumber, NOT: { userId: user.id } },
         });
         if (duplicateNin) {
             throw new BadRequestException({
@@ -175,10 +176,30 @@ export class PhysioService {
         }
 
         const profile = await this.prisma.client.$transaction(async (tx) => {
-            // Ensure the user has PHYSIO role — covers accounts created before the
-            // isPro signup flag was introduced (old PATIENT-role accounts).
             if (user.role !== "PHYSIO") {
                 await tx.user.update({ where: { id: user.id }, data: { role: "PHYSIO" } });
+            }
+            if (existing) {
+                // Re-application after rejection — reset status and update credentials
+                return tx.physioProfile.update({
+                    where: { userId: user.id },
+                    data: {
+                        discipline: input.discipline,
+                        licenceNo: input.licenceNo,
+                        licenceDocUrl: input.licenceDocUrl,
+                        certificateUrl: input.certificateUrl,
+                        idType: input.idType,
+                        ninNumber: input.ninNumber,
+                        ninDocUrl: input.ninDocUrl,
+                        photoUrl: input.photoUrl,
+                        specialties: input.specialties,
+                        bio: input.bio,
+                        serviceArea: input.serviceArea,
+                        licenceStatus: "UNVERIFIED",
+                        rejectedAt: null,
+                        rejectionReason: null,
+                    },
+                });
             }
             return tx.physioProfile.create({
                 data: {
@@ -202,7 +223,7 @@ export class PhysioService {
 
         await this.audit.record({
             actorId: user.id,
-            action: "physio.verify",
+            action: "physio.apply",
             entity: "PhysioProfile",
             entityId: profile.userId,
         });
@@ -248,6 +269,7 @@ export class PhysioService {
                 sessionMinutes: true,
                 bufferMinutes: true,
                 acceptingPatients: true,
+                rejectionReason: true,
                 user: { select: { id: true, name: true } },
             },
         });
