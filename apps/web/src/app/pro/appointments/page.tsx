@@ -44,7 +44,7 @@ function initials(name: string) {
 }
 
 type ApptStatusInfo = {
-    chipLabel: string; chipCls: string; btnLabel: string; btnHref: string; isJoin: boolean;
+    chipLabel: string; chipCls: string; btnLabel: string; btnHref: string; isJoin: boolean; showBtn: boolean;
 };
 
 function getStatus(a: Appointment, isToday: boolean): ApptStatusInfo {
@@ -52,27 +52,30 @@ function getStatus(a: Appointment, isToday: boolean): ApptStatusInfo {
     const mins = minsUntil(a.startsAt);
     const active = (a.status === "CONFIRMED" || a.status === "IN_PROGRESS") && isLive;
 
-    if (a.status === "IN_PROGRESS")
-        return { chipLabel: "In progress", chipCls: "chip ok", btnLabel: "Join", btnHref: `/pro/session/${a.id}`, isJoin: true };
+    if (a.status === "IN_PROGRESS" && isLive)
+        return { chipLabel: "In progress", chipCls: "chip ok", btnLabel: "Join", btnHref: `/pro/session/${a.id}`, isJoin: true, showBtn: true };
     if (active && mins >= 0 && mins <= 30 && isToday)
-        return { chipLabel: `In ${mins} min`, chipCls: "chip ok", btnLabel: "Join", btnHref: `/pro/session/${a.id}`, isJoin: true };
+        return { chipLabel: `In ${mins} min`, chipCls: "chip ok", btnLabel: "Join", btnHref: `/pro/session/${a.id}`, isJoin: true, showBtn: true };
     if (active)
-        return { chipLabel: "Confirmed", chipCls: "chip", btnLabel: "Open", btnHref: `/pro/session/${a.id}`, isJoin: false };
+        return { chipLabel: "Confirmed", chipCls: "chip", btnLabel: "", btnHref: "", isJoin: false, showBtn: false };
     if (a.status === "PENDING")
-        return { chipLabel: "Pending", chipCls: "chip warn", btnLabel: "Open", btnHref: `/pro/session/${a.id}`, isJoin: false };
-    // Past — check note
+        return { chipLabel: "Pending", chipCls: "chip warn", btnLabel: "", btnHref: "", isJoin: false, showBtn: false };
+    // Past — note signed: chip only, no button
     if (!isLive && a.noteSigned === true)
-        return { chipLabel: "Note signed", chipCls: "chip ok", btnLabel: "Open", btnHref: `/pro/session/${a.id}`, isJoin: false };
+        return { chipLabel: "Note signed", chipCls: "chip ok", btnLabel: "", btnHref: "", isJoin: false, showBtn: false };
+    // Past — still needs a note written
     if (!isLive && (a.status === "CONFIRMED" || a.status === "IN_PROGRESS"))
-        return { chipLabel: "Note to sign", chipCls: "chip warn", btnLabel: "Write note", btnHref: `/pro/session/${a.id}/note`, isJoin: false };
+        return { chipLabel: "Note to sign", chipCls: "chip warn", btnLabel: "Write note", btnHref: `/pro/session/${a.id}/note`, isJoin: false, showBtn: true };
+    if (a.status === "COMPLETED" && a.noteSigned === false)
+        return { chipLabel: "Note to sign", chipCls: "chip warn", btnLabel: "Write note", btnHref: `/pro/session/${a.id}/note`, isJoin: false, showBtn: true };
     if (a.status === "COMPLETED")
-        return { chipLabel: a.noteSigned === false ? "Note to sign" : "Note signed", chipCls: a.noteSigned === false ? "chip warn" : "chip ok", btnLabel: a.noteSigned === false ? "Write note" : "Open", btnHref: a.noteSigned === false ? `/pro/session/${a.id}/note` : `/pro/session/${a.id}`, isJoin: false };
+        return { chipLabel: "Note signed", chipCls: "chip ok", btnLabel: "", btnHref: "", isJoin: false, showBtn: false };
 
-    return { chipLabel: a.status, chipCls: "chip", btnLabel: "Open", btnHref: `/pro/session/${a.id}`, isJoin: false };
+    return { chipLabel: a.status, chipCls: "chip", btnLabel: "", btnHref: "", isJoin: false, showBtn: false };
 }
 
 function MobileCard({ a, isToday }: { a: Appointment; isToday: boolean }) {
-    const { chipLabel, chipCls, btnLabel, btnHref, isJoin } = getStatus(a, isToday);
+    const { chipLabel, chipCls, btnLabel, btnHref, isJoin, showBtn } = getStatus(a, isToday);
     const timeStr = isToday
         ? `${fmtTime(a.startsAt)}–${fmtTime(a.endsAt)}`
         : `${fmtDate(a.startsAt)} · ${fmtTime(a.startsAt)}`;
@@ -92,17 +95,19 @@ function MobileCard({ a, isToday }: { a: Appointment; isToday: boolean }) {
             </div>
             <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 6, flexShrink: 0 }}>
                 <span className={chipCls}>{chipLabel}</span>
-                <Link href={btnHref} className={isJoin ? "btn" : "btn2"}
-                    style={{ minHeight: 44, minWidth: 80, fontSize: 13, padding: "0 14px", textAlign: "center", display: "inline-flex", alignItems: "center", justifyContent: "center" }}>
-                    {btnLabel}
-                </Link>
+                {showBtn && (
+                    <Link href={btnHref} className={isJoin ? "btn" : "btn2"}
+                        style={{ minHeight: 44, minWidth: 80, fontSize: 13, padding: "0 14px", textAlign: "center", display: "inline-flex", alignItems: "center", justifyContent: "center" }}>
+                        {btnLabel}
+                    </Link>
+                )}
             </div>
         </div>
     );
 }
 
 function DesktopRow({ a, isToday }: { a: Appointment; isToday: boolean }) {
-    const { chipLabel, chipCls, btnLabel, btnHref, isJoin } = getStatus(a, isToday);
+    const { chipLabel, chipCls, btnLabel, btnHref, isJoin, showBtn } = getStatus(a, isToday);
     const timeStr = isToday
         ? `${fmtTime(a.startsAt)}–${fmtTime(a.endsAt)}`
         : `${fmtDate(a.startsAt)} · ${fmtTime(a.startsAt)}`;
@@ -129,10 +134,12 @@ function DesktopRow({ a, isToday }: { a: Appointment; isToday: boolean }) {
             {/* Chip */}
             <span className={chipCls} style={{ flexShrink: 0 }}>{chipLabel}</span>
             {/* Button */}
-            <Link href={btnHref} className={isJoin ? "btn" : "btn2"}
-                style={{ minHeight: 44, minWidth: 80, fontSize: 13, padding: "0 14px", flexShrink: 0, display: "inline-flex", alignItems: "center", justifyContent: "center" }}>
-                {btnLabel}
-            </Link>
+            {showBtn && (
+                <Link href={btnHref} className={isJoin ? "btn" : "btn2"}
+                    style={{ minHeight: 44, minWidth: 80, fontSize: 13, padding: "0 14px", flexShrink: 0, display: "inline-flex", alignItems: "center", justifyContent: "center" }}>
+                    {btnLabel}
+                </Link>
+            )}
         </div>
     );
 }

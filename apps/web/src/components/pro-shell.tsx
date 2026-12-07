@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useState, useEffect } from "react";
 import { SignOutButton } from "./sign-out-button";
 
 const IC_TODAY = (
@@ -44,6 +45,11 @@ const IC_WALLET = (
         <rect x="1" y="4" width="22" height="16" rx="2"/><path d="M1 10h22"/><circle cx="17" cy="15" r="1" fill="currentColor"/>
     </svg>
 );
+const IC_MORE = (
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+        <circle cx="5" cy="12" r="1.5" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.5" fill="currentColor" stroke="none"/>
+    </svg>
+);
 const IC_SIGNOUT = (
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
         <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/>
@@ -78,6 +84,9 @@ export default function ProShell({
     discipline?: string;
 }) {
     const pathname = usePathname();
+    const [moreOpen, setMoreOpen] = useState(false);
+
+    useEffect(() => { setMoreOpen(false); }, [pathname]);
 
     if (BARE.some(p => pathname.startsWith(p))) return <>{children}</>;
 
@@ -124,6 +133,19 @@ export default function ProShell({
                         </Link>
                     ))}
 
+                    {/* Mobile only: "More" tab opens bottom sheet for extra tabs */}
+                    <button
+                        type="button"
+                        onClick={() => setMoreOpen(o => !o)}
+                        className={`tab pro-tab-mobile-more${moreOpen || EXTRA_TABS.some(t => isActive(t.href)) ? " tabon" : ""}`}
+                        style={{ background: "none", border: "none", cursor: "pointer", fontFamily: "inherit" }}
+                        aria-label="More"
+                        aria-expanded={moreOpen}
+                    >
+                        {IC_MORE}
+                        More
+                    </button>
+
                     {/* Desktop only: extra nav items */}
                     {EXTRA_TABS.map(t => (
                         <Link key={t.href} href={t.href} className={`tab pro-tab-desktop-only${isActive(t.href) ? " tabon" : ""}`}>
@@ -144,6 +166,41 @@ export default function ProShell({
                         </SignOutButton>
                     </div>
                 </nav>
+
+                {/* Mobile bottom sheet for extra tabs */}
+                {moreOpen && (
+                    <div className="md:hidden" style={{ position: "fixed", inset: 0, zIndex: 100, display: "flex", flexDirection: "column", justifyContent: "flex-end" }}>
+                        {/* Backdrop */}
+                        <div
+                            style={{ position: "absolute", inset: 0, background: "rgba(2,36,73,0.35)" }}
+                            onClick={() => setMoreOpen(false)}
+                        />
+                        {/* Sheet */}
+                        <div style={{ position: "relative", background: "#fff", borderRadius: "16px 16px 0 0", paddingBottom: "max(20px, env(safe-area-inset-bottom))", boxShadow: "0 -4px 24px rgba(0,0,0,0.14)" }}>
+                            <div style={{ width: 36, height: 4, background: "#c3d1de", borderRadius: 99, margin: "12px auto 8px" }} />
+                            {EXTRA_TABS.map(t => (
+                                <Link key={t.href} href={t.href}
+                                    style={{
+                                        display: "flex", alignItems: "center", gap: 14,
+                                        padding: "15px 20px", textDecoration: "none",
+                                        font: "500 16px 'Figtree',sans-serif",
+                                        color: isActive(t.href) ? "#0f5a08" : "#022449",
+                                        borderBottom: "1px solid #f0f4f8",
+                                        background: isActive(t.href) ? "#f1faee" : "transparent",
+                                    }}
+                                >
+                                    {t.icon}
+                                    {t.label}
+                                </Link>
+                            ))}
+                            <div style={{ padding: "12px 20px 0" }}>
+                                <SignOutButton style={{ display: "flex", alignItems: "center", gap: 8, background: "none", border: "none", cursor: "pointer", font: "500 15px 'Figtree',sans-serif", color: "#c0392b", padding: "10px 0", fontFamily: "inherit" }}>
+                                    {IC_SIGNOUT} Sign out
+                                </SignOutButton>
+                            </div>
+                        </div>
+                    </div>
+                )}
             </div>
         </div>
     );

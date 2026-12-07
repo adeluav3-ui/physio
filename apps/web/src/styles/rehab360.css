@@ -423,6 +423,12 @@ a { color: var(--green); }
   .pro-tab-desktop-only { display: flex; }
 }
 
+/* "More" button: shown only on mobile bottom bar, hidden in desktop sidebar */
+.pro-tab-mobile-more { display: flex; }
+@media (min-width: 768px) {
+  .pro-tab-mobile-more { display: none; }
+}
+
 /* tabs-logo and tabs-footer: hidden inside the mobile bottom bar */
 .tabs-logo  { display: none; }
 .tabs-footer { display: none; }

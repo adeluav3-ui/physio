@@ -42,8 +42,9 @@ function minsUntil(iso: string) {
 }
 
 function apptChip(a: Appointment): { label: string; cls: string; showJoin: boolean } {
+    const isLive = !a.endsAt || new Date(a.endsAt) > new Date();
     const mins = minsUntil(a.startsAt);
-    if (a.status === "IN_PROGRESS") return { label: "In progress", cls: "chip ok", showJoin: true };
+    if (a.status === "IN_PROGRESS" && isLive) return { label: "In progress", cls: "chip ok", showJoin: true };
     if (mins >= 0 && mins <= 30) return { label: `In ${mins} min`, cls: "chip ok", showJoin: true };
     return { label: "Confirmed", cls: "chip", showJoin: false };
 }
@@ -80,7 +81,7 @@ export default async function ProHome() {
         const appointments = await apiFetch<Appointment[]>("/booking/appointments");
         const now = new Date();
         today = appointments
-            .filter(a => ["CONFIRMED", "IN_PROGRESS"].includes(a.status) && new Date(a.startsAt).toDateString() === now.toDateString())
+            .filter(a => ["CONFIRMED", "IN_PROGRESS"].includes(a.status) && new Date(a.startsAt).toDateString() === now.toDateString() && (!a.endsAt || new Date(a.endsAt) > now))
             .sort((a, b) => a.startsAt.localeCompare(b.startsAt));
         nextAppt = appointments
             .filter(a => a.status === "CONFIRMED" && new Date(a.startsAt) > now)
@@ -122,20 +123,22 @@ export default async function ProHome() {
     // ── Shared: Notes to sign card ───────────────────────────────────────────
     const notesToSignCard = noteCount > 0 ? (
         <div className="card" style={{ padding: 16 }}>
-            <div style={{ font: "700 16px 'Figtree',sans-serif", color: "#022449", marginBottom: 4 }}>
-                Notes to sign
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 4 }}>
+                <div style={{ font: "700 16px 'Figtree',sans-serif", color: "#022449" }}>Notes to sign</div>
+                <Link href="/pro/appointments" style={{ font: "600 13px 'Figtree',sans-serif", color: "#1b7d0e", textDecoration: "none" }}>View all</Link>
             </div>
             {unsignedNotes.slice(0, 3).map((n, i) => (
-                <div key={n.id} className="row" style={{ borderTop: i === 0 ? "none" : undefined, paddingTop: i === 0 ? 8 : 12 }}>
+                <Link key={n.id} href={`/pro/session/${n.id}/note`} className="row"
+                    style={{ borderTop: i === 0 ? "none" : undefined, paddingTop: i === 0 ? 8 : 12, textDecoration: "none" }}>
                     <span style={{ flex: 1, font: "500 15px 'Figtree',sans-serif", color: "#022449" }}>
                         {n.patient.user.name}
                     </span>
                     <span className="chip warn" style={{ flexShrink: 0 }}>{fmtRelDate(n.startsAt)}</span>
-                </div>
+                </Link>
             ))}
             {noteCount > 3 && (
                 <div style={{ font: "400 13px 'Figtree',sans-serif", color: "#4f6478", marginTop: 8 }}>
-                    +{noteCount - 3} more — <Link href="/pro/appointments" style={{ color: "#1b7d0e" }}>view all</Link>
+                    +{noteCount - 3} more
                 </div>
             )}
         </div>
