@@ -43,8 +43,6 @@ export default function ProProfilePage() {
     const [languages, setLanguages] = useState<string[]>([]);
     const [serviceArea, setServiceArea] = useState("");
     const [sessionTypes, setSessionTypes] = useState<string[]>([]);
-    const [sessionMinutes, setSessionMinutes] = useState("45");
-    const [bufferMinutes, setBufferMinutes] = useState("15");
     const [accepting, setAccepting] = useState(true);
 
     useEffect(() => {
@@ -62,8 +60,6 @@ export default function ProProfilePage() {
                 setLanguages(p.languages ?? []);
                 setServiceArea(p.serviceArea ?? "");
                 setSessionTypes(p.sessionTypes ?? []);
-                setSessionMinutes(String(p.sessionMinutes ?? 45));
-                setBufferMinutes(String(p.bufferMinutes ?? 15));
                 setAccepting(p.acceptingPatients ?? true);
             })
             .catch(() => { })
@@ -110,11 +106,7 @@ export default function ProProfilePage() {
             const r2 = await fetch("/api/proxy/physios/me/settings", {
                 method: "PATCH",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({
-                    sessionMinutes: Number(sessionMinutes),
-                    bufferMinutes: Number(bufferMinutes),
-                    acceptingPatients: accepting,
-                }),
+                body: JSON.stringify({ acceptingPatients: accepting }),
             });
             if (!r2.ok) {
                 const b = await r2.json().catch(() => ({}));
@@ -329,29 +321,6 @@ export default function ProProfilePage() {
                                 {SESSION_TYPE_LABELS[t]}
                             </button>
                         ))}
-                    </div>
-                </div>
-
-                {/* Platform pricing notice */}
-                <div className="card" style={{ background: "#f0f7fe", borderColor: "#b6d4f0" }}>
-                    <div style={{ font: "600 14px 'Figtree',sans-serif", color: "#07506b" }}>Platform pricing</div>
-                    <p className="muted" style={{ font: "400 13px 'Figtree',sans-serif", marginTop: "4px", color: "#07506b" }}>
-                        Session fees are set by Rehab360: <strong>₦10,000</strong> for a first consultation and <strong>₦5,000</strong> for follow-up sessions. You receive 90% of the session fee after a 24-hour release window.
-                    </p>
-                </div>
-
-                {/* Session length & buffer */}
-                <div className="card">
-                    <div className="flabel">Session settings</div>
-                    <div style={{ display: "flex", flexWrap: "wrap", gap: "16px", marginTop: "4px" }}>
-                        <div style={{ flex: "1 1 140px" }}>
-                            <label className="flabel" htmlFor="slen" style={{ fontWeight: 500 }}>Session length (min)</label>
-                            <input id="slen" type="number" min="15" max="120" step="5" value={sessionMinutes} onChange={(e) => setSessionMinutes(e.target.value)} className="in" />
-                        </div>
-                        <div style={{ flex: "1 1 140px" }}>
-                            <label className="flabel" htmlFor="buf" style={{ fontWeight: 500 }}>Break between sessions (min)</label>
-                            <input id="buf" type="number" min="0" max="60" step="5" value={bufferMinutes} onChange={(e) => setBufferMinutes(e.target.value)} className="in" />
-                        </div>
                     </div>
                 </div>
 

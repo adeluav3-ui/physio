@@ -6,15 +6,11 @@ type AvailBlock = { weekday: number; startMinute: number; endMinute: number; mod
 type Mode = "VIDEO" | "AUDIO" | "CHAT" | "ANY";
 type DayOff = { id: string; date: string; reason: string | null };
 type Settings = {
-    sessionMinutes: number;
-    bufferMinutes: number;
     acceptingPatients: boolean;
     sessionTypes: string[];
 };
 
 const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
-const SESSION_OPTS = [30, 45, 60];
-const BUFFER_OPTS = [0, 10, 15];
 const MODES: Mode[] = ["VIDEO", "AUDIO", "CHAT"];
 const MODE_LABELS: Record<Mode, string> = { VIDEO: "Video", AUDIO: "Audio", CHAT: "Chat", ANY: "Any" };
 
@@ -90,7 +86,7 @@ export default function ProAvailabilityPage() {
     const [blocks, setBlocks] = useState<AvailBlock[]>([]);
     const [daysOff, setDaysOff] = useState<DayOff[]>([]);
     const [settings, setSettings] = useState<Settings>({
-        sessionMinutes: 45, bufferMinutes: 15, acceptingPatients: true, sessionTypes: ["VIDEO"],
+        acceptingPatients: true, sessionTypes: ["VIDEO"],
     });
     const [saving, setSaving] = useState(false);
     const [saved, setSaved] = useState(false);
@@ -107,8 +103,6 @@ export default function ProAvailabilityPage() {
                     .then(r => r.ok ? r.json() : [])
                     .then((av: AvailBlock[]) => setBlocks(av));
                 setSettings({
-                    sessionMinutes: profile.sessionMinutes ?? 45,
-                    bufferMinutes: profile.bufferMinutes ?? 15,
                     acceptingPatients: profile.acceptingPatients ?? true,
                     sessionTypes: profile.sessionTypes?.length ? profile.sessionTypes : ["VIDEO"],
                 });
@@ -196,39 +190,8 @@ export default function ProAvailabilityPage() {
 
     // ── Shared: Settings card ─────────────────────────────────────────────────
     const settingsCard = (
-        <div className="card" style={{ padding: 16, display: "flex", flexDirection: "column", gap: 12 }}>
-            <div style={{ font: "700 16px 'Figtree',sans-serif", color: "#022449" }}>Session length</div>
-            <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-                {SESSION_OPTS.map(n => (
-                    <button key={n} onClick={() => setSettings(s => ({ ...s, sessionMinutes: n }))} style={{
-                        minHeight: 44, padding: "0 16px", borderRadius: 99, border: "1px solid",
-                        borderColor: settings.sessionMinutes === n ? "#4eb91e" : "#c3d1de",
-                        background: settings.sessionMinutes === n ? "#e6f4e1" : "#fff",
-                        color: settings.sessionMinutes === n ? "#0f5a08" : "#022449",
-                        font: "600 14px 'Figtree',sans-serif", cursor: "pointer", fontFamily: "inherit",
-                        display: "inline-flex", alignItems: "center",
-                    }}>
-                        {n} min
-                    </button>
-                ))}
-            </div>
-            <div style={{ font: "700 16px 'Figtree',sans-serif", color: "#022449", marginTop: 4 }}>Break between sessions</div>
-            <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-                {BUFFER_OPTS.map(n => (
-                    <button key={n} onClick={() => setSettings(s => ({ ...s, bufferMinutes: n }))} style={{
-                        minHeight: 44, padding: "0 16px", borderRadius: 99, border: "1px solid",
-                        borderColor: settings.bufferMinutes === n ? "#4eb91e" : "#c3d1de",
-                        background: settings.bufferMinutes === n ? "#e6f4e1" : "#fff",
-                        color: settings.bufferMinutes === n ? "#0f5a08" : "#022449",
-                        font: "600 14px 'Figtree',sans-serif", cursor: "pointer", fontFamily: "inherit",
-                        display: "inline-flex", alignItems: "center",
-                    }}>
-                        {n === 0 ? "None" : `${n} min`}
-                    </button>
-                ))}
-            </div>
-            {/* Accepting patients toggle */}
-            <div style={{ display: "flex", gap: 12, alignItems: "center", paddingTop: 12, borderTop: "1px solid #d9e3ec" }}>
+        <div className="card" style={{ padding: 16 }}>
+            <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
                 <Toggle on={settings.acceptingPatients} onToggle={() => setSettings(s => ({ ...s, acceptingPatients: !s.acceptingPatients }))} label="Accepting new patients" />
                 <div>
                     <div style={{ font: "600 14px 'Figtree',sans-serif", color: "#022449" }}>Accepting new patients</div>
