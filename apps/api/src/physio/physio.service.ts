@@ -164,15 +164,17 @@ export class PhysioService {
             });
         }
 
-        // Prevent same NIN being registered under a different account
-        const duplicateNin = await this.prisma.client.physioProfile.findFirst({
-            where: { ninNumber: input.ninNumber, NOT: { userId: user.id } },
-        });
-        if (duplicateNin) {
-            throw new BadRequestException({
-                code: "DUPLICATE_NIN",
-                message: "This NIN is already registered. If this is your NIN, contact support.",
+        // Prevent same NIN being registered under a different account (only when provided)
+        if (input.ninNumber) {
+            const duplicateNin = await this.prisma.client.physioProfile.findFirst({
+                where: { ninNumber: input.ninNumber, NOT: { userId: user.id } },
             });
+            if (duplicateNin) {
+                throw new BadRequestException({
+                    code: "DUPLICATE_NIN",
+                    message: "This NIN is already registered. If this is your NIN, contact support.",
+                });
+            }
         }
 
         const profile = await this.prisma.client.$transaction(async (tx) => {

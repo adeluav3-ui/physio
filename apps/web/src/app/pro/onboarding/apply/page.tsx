@@ -103,9 +103,6 @@ export default function ProfessionalApplyPage() {
         if (step === 1) {
             if (!licenceNo.trim()) return "Enter your MRTB registration number.";
             if (!licenceDocUrl) return "Upload your MRTB document.";
-            if (!certificateUrl) return "Upload your university / training certificate.";
-            if (!idNumber.trim()) return `Enter your ${ID_TYPE_LABELS[idType]}.`;
-            if (!ninDocUrl) return "Upload your ID document.";
         }
         if (step === 2) {
             if (!photoUrl) return "Upload a profile photo.";
@@ -136,10 +133,9 @@ export default function ProfessionalApplyPage() {
             discipline,
             licenceNo,
             licenceDocUrl,
-            certificateUrl,
-            idType,
-            ninNumber: idNumber,
-            ninDocUrl,
+            ...(certificateUrl ? { certificateUrl } : {}),
+            ...(idNumber.trim() ? { idType, ninNumber: idNumber } : {}),
+            ...(ninDocUrl ? { ninDocUrl } : {}),
             photoUrl,
             specialties: specialties.split(",").map(s => s.trim()).filter(Boolean),
             bio,
@@ -298,16 +294,17 @@ export default function ProfessionalApplyPage() {
                                         onChange={setLicenceDocUrl}
                                     />
                                     <FileUpload
-                                        label="University / training certificate"
+                                        label="University / training certificate (optional)"
                                         hint="PDF, JPG or PNG · max 8 MB"
                                         accept=".pdf,.jpg,.jpeg,.png,.webp"
                                         value={certificateUrl}
                                         onChange={setCertificateUrl}
                                     />
 
-                                    {/* ID type selector */}
+                                    {/* ID — optional */}
                                     <div>
-                                        <label style={{ display: "block", font: "600 13px 'Figtree',sans-serif", marginBottom: "6px" }}>Government ID type</label>
+                                        <label style={{ display: "block", font: "600 13px 'Figtree',sans-serif", marginBottom: "2px" }}>Government ID <span style={{ font: "400 13px 'Figtree',sans-serif", color: "#4f6478" }}>(optional)</span></label>
+                                        <p className="muted" style={{ font: "400 13px 'Figtree',sans-serif", margin: "0 0 8px" }}>Providing an ID speeds up verification but is not required.</p>
                                         <div className="id-type-pills">
                                             {ID_TYPES.map(t => (
                                                 <button key={t} type="button"
@@ -320,7 +317,7 @@ export default function ProfessionalApplyPage() {
                                     </div>
 
                                     <div>
-                                        <label style={{ display: "block", font: "600 13px 'Figtree',sans-serif", marginBottom: "6px" }}>{ID_TYPE_LABELS[idType]} number</label>
+                                        <label style={{ display: "block", font: "600 13px 'Figtree',sans-serif", marginBottom: "6px" }}>{ID_TYPE_LABELS[idType]} number <span style={{ font: "400 13px 'Figtree',sans-serif", color: "#4f6478" }}>(optional)</span></label>
                                         <input
                                             className="in"
                                             value={idNumber}
@@ -330,7 +327,7 @@ export default function ProfessionalApplyPage() {
                                         />
                                     </div>
                                     <FileUpload
-                                        label={`${ID_TYPE_LABELS[idType]} document`}
+                                        label={`${ID_TYPE_LABELS[idType]} document (optional)`}
                                         hint="PDF, JPG or PNG · max 8 MB"
                                         accept=".pdf,.jpg,.jpeg,.png,.webp"
                                         value={ninDocUrl}
@@ -452,10 +449,10 @@ export default function ProfessionalApplyPage() {
                                 <ReviewSection title="Credentials & identity">
                                     <ReviewRow label="MRTB number" value={licenceNo} />
                                     <ReviewRow label="MRTB document" value={licenceDocUrl} isUrl />
-                                    <ReviewRow label="University certificate" value={certificateUrl} isUrl />
-                                    <ReviewRow label="ID type" value={ID_TYPE_LABELS[idType]} />
-                                    <ReviewRow label="ID number" value={idNumber} />
-                                    <ReviewRow label="ID document" value={ninDocUrl} isUrl />
+                                    {certificateUrl && <ReviewRow label="University certificate" value={certificateUrl} isUrl />}
+                                    {idNumber.trim() && <ReviewRow label="ID type" value={ID_TYPE_LABELS[idType]} />}
+                                    {idNumber.trim() && <ReviewRow label="ID number" value={idNumber} />}
+                                    {ninDocUrl && <ReviewRow label="ID document" value={ninDocUrl} isUrl />}
                                 </ReviewSection>
 
                                 <ReviewSection title="Profile">

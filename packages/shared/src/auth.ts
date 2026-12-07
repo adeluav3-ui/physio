@@ -52,12 +52,12 @@ export const ID_TYPE_LABELS: Record<IdType, string> = {
 
 export const physioApplySchema = z.object({
     discipline: Discipline,
-    licenceNo: z.string(),
+    licenceNo: z.string().min(1),
     licenceDocUrl: z.string().url(),
-    certificateUrl: z.string().url(),
-    idType: z.enum(ID_TYPES),
-    ninNumber: z.string(),  // the ID number (NIN / licence no. / passport no. / voter card no.)
-    ninDocUrl: z.string().url(),
+    certificateUrl: z.string().url().optional(),
+    idType: z.enum(ID_TYPES).optional(),
+    ninNumber: z.string().optional(),
+    ninDocUrl: z.string().url().optional(),
     photoUrl: z.string().url(),
     specialties: z.array(z.string()),
     bio: z.string(),
