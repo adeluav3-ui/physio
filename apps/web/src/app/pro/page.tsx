@@ -1,12 +1,20 @@
-﻿import Link from "next/link";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { requireSession } from "@/lib/session";
 import { apiFetch } from "@/lib/api";
 
 type Appointment = {
-    id: string; startsAt: string; status: string;
+    id: string; startsAt: string; endsAt?: string; status: string;
     patient: { user: { name: string } };
-    mode?: string; type?: string; patientId?: string;
+    mode?: string; type?: string;
+};
+
+const MODE_LABEL: Record<string, string> = {
+    VIDEO: "Video", AUDIO: "Audio", CHAT: "Chat", HOME: "Home visit",
+};
+
+const TYPE_LABEL: Record<string, string> = {
+    ASSESSMENT: "Assessment", FOLLOW_UP: "Follow-up", FIRST_CONSULT: "First consultation",
 };
 
 function greeting() {
@@ -15,6 +23,37 @@ function greeting() {
     if (h < 17) return "Good afternoon";
     return "Good evening";
 }
+
+function fmtTime(iso: string) {
+    return new Date(iso).toLocaleTimeString("en-NG", {
+        hour: "numeric", minute: "2-digit", timeZone: "Africa/Lagos",
+    });
+}
+
+function fmtRelDate(iso: string) {
+    const days = Math.floor((Date.now() - new Date(iso).getTime()) / 86_400_000);
+    if (days === 0) return "Today";
+    if (days === 1) return "Yesterday";
+    return `${days} days ago`;
+}
+
+function minsUntil(iso: string) {
+    return Math.round((new Date(iso).getTime() - Date.now()) / 60_000);
+}
+
+function apptChip(a: Appointment): { label: string; cls: string; showJoin: boolean } {
+    const mins = minsUntil(a.startsAt);
+    if (a.status === "IN_PROGRESS") return { label: "In progress", cls: "chip ok", showJoin: true };
+    if (mins >= 0 && mins <= 30) return { label: `In ${mins} min`, cls: "chip ok", showJoin: true };
+    return { label: "Confirmed", cls: "chip", showJoin: false };
+}
+
+const IC_VIDEO = (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+        <path d="m16 13 5.223 3.482a.5.5 0 0 0 .777-.416V7.87a.5.5 0 0 0-.752-.432L16 10.5"/>
+        <rect x="2" y="6" width="14" height="12" rx="2"/>
+    </svg>
+);
 
 export default async function ProHome() {
     const user = await requireSession(["PHYSIO"]);
@@ -30,84 +69,167 @@ export default async function ProHome() {
         }
     } catch (err) {
         if ((err as { digest?: string })?.digest?.startsWith("NEXT_REDIRECT")) throw err;
-        // No application found — send to onboarding
         redirect("/pro/onboarding/apply");
     }
 
     let today: Appointment[] = [];
     let nextAppt: Appointment | null = null;
+    let unsignedNotes: Appointment[] = [];
+
     try {
         const appointments = await apiFetch<Appointment[]>("/booking/appointments");
         const now = new Date();
         today = appointments
-            .filter(a => a.status === "CONFIRMED" && new Date(a.startsAt).toDateString() === now.toDateString())
+            .filter(a => ["CONFIRMED", "IN_PROGRESS"].includes(a.status) && new Date(a.startsAt).toDateString() === now.toDateString())
             .sort((a, b) => a.startsAt.localeCompare(b.startsAt));
         nextAppt = appointments
             .filter(a => a.status === "CONFIRMED" && new Date(a.startsAt) > now)
             .sort((a, b) => a.startsAt.localeCompare(b.startsAt))[0] ?? null;
+        unsignedNotes = appointments
+            .filter(a => a.status === "COMPLETED" && a.endsAt && new Date(a.endsAt) < now)
+            .sort((a, b) => b.startsAt.localeCompare(a.startsAt))
+            .slice(0, 5);
     } catch { /* empty */ }
 
+    const noteCount = unsignedNotes.length;
     const firstName = user.name.split(" ")[0];
 
+    // ── Shared: Next session card ────────────────────────────────────────────
+    const nextSessionCard = nextAppt ? (
+        <div className="card" style={{ padding: 16, borderColor: "#9bd48a", background: "#f1faee" }}>
+            <div style={{ font: "600 13px 'Figtree',sans-serif", color: "#0f5a08", marginBottom: 4 }}>
+                Next session
+            </div>
+            <div style={{ font: "700 18px 'Figtree',sans-serif", color: "#022449", marginTop: 4 }}>
+                {nextAppt.patient.user.name} · {fmtTime(nextAppt.startsAt)}
+            </div>
+            <div style={{ font: "400 14px 'Figtree',sans-serif", color: "#4f6478", margin: "4px 0 14px" }}>
+                {nextAppt.type ? (TYPE_LABEL[nextAppt.type] ?? nextAppt.type) : "Session"}
+                {nextAppt.mode ? ` · ${MODE_LABEL[nextAppt.mode] ?? nextAppt.mode}` : ""}
+            </div>
+            <Link href={`/pro/session/${nextAppt.id}`} className="btn"
+                style={{ width: "100%", display: "flex", alignItems: "center", justifyContent: "center", gap: 8, minHeight: 48 }}>
+                {IC_VIDEO} Join session
+            </Link>
+        </div>
+    ) : (
+        <div className="card" style={{ padding: 16, borderColor: "#9bd48a", background: "#f1faee" }}>
+            <div style={{ font: "600 13px 'Figtree',sans-serif", color: "#0f5a08", marginBottom: 4 }}>Next session</div>
+            <div style={{ font: "400 14px 'Figtree',sans-serif", color: "#4f6478" }}>No upcoming sessions.</div>
+        </div>
+    );
+
+    // ── Shared: Notes to sign card ───────────────────────────────────────────
+    const notesToSignCard = noteCount > 0 ? (
+        <div className="card" style={{ padding: 16 }}>
+            <div style={{ font: "700 16px 'Figtree',sans-serif", color: "#022449", marginBottom: 4 }}>
+                Notes to sign
+            </div>
+            {unsignedNotes.slice(0, 3).map((n, i) => (
+                <div key={n.id} className="row" style={{ borderTop: i === 0 ? "none" : undefined, paddingTop: i === 0 ? 8 : 12 }}>
+                    <span style={{ flex: 1, font: "500 15px 'Figtree',sans-serif", color: "#022449" }}>
+                        {n.patient.user.name}
+                    </span>
+                    <span className="chip warn" style={{ flexShrink: 0 }}>{fmtRelDate(n.startsAt)}</span>
+                </div>
+            ))}
+            {noteCount > 3 && (
+                <div style={{ font: "400 13px 'Figtree',sans-serif", color: "#4f6478", marginTop: 8 }}>
+                    +{noteCount - 3} more — <Link href="/pro/appointments" style={{ color: "#1b7d0e" }}>view all</Link>
+                </div>
+            )}
+        </div>
+    ) : null;
+
     return (
-        <>
-            <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", gap: "12px", alignItems: "center" }}>
-                <h1 style={{ font: "700 28px 'Figtree',sans-serif", margin: 0 }}>{greeting()}, {firstName}</h1>
-                {nextAppt && (
-                    <Link href={`/pro/session/${nextAppt.id}`} className="btn">Start next session</Link>
-                )}
+        <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+
+            {/* Greeting */}
+            <div>
+                <div style={{ font: "400 14px 'Figtree',sans-serif", color: "#4f6478" }}>{greeting()}</div>
+                <h1 style={{ font: "700 22px 'Figtree',sans-serif", margin: "2px 0 0", color: "#022449" }}>
+                    {firstName}
+                </h1>
             </div>
 
-            {/* Stats row */}
-            <div className="stat-grid">
+            {/* Mobile: Next session card — hidden on desktop */}
+            <div className="md:hidden">{nextSessionCard}</div>
+
+            {/* Stats row: 3 on mobile, 4 on desktop */}
+            <div style={{ display: "flex", gap: 10 }}>
                 {[
-                    { label: "Sessions today", value: today.length },
-                    { label: "Unread messages", value: "—" },
-                    { label: "New referrals", value: "—" },
-                    { label: "Off track", value: "—" },
+                    { label: "Today",         value: String(today.length) },
+                    { label: "Notes to sign", value: String(noteCount)    },
+                    { label: "This month",    value: "—"                  },
                 ].map(s => (
-                    <div key={s.label} className="card">
-                        <div className="muted" style={{ font: "500 13px 'Figtree',sans-serif" }}>{s.label}</div>
-                        <div style={{ font: "700 30px 'Figtree',sans-serif" }}>{s.value}</div>
+                    <div key={s.label} className="card" style={{ flex: 1, minWidth: 0, padding: "14px 12px" }}>
+                        <div style={{ font: "600 12px 'Figtree',sans-serif", color: "#4f6478", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                            {s.label}
+                        </div>
+                        <div style={{ font: "700 24px 'Figtree',sans-serif", marginTop: 4, color: "#022449" }}>
+                            {s.value}
+                        </div>
                     </div>
                 ))}
+                {/* Wallet — desktop only (4th stat) */}
+                <div className="card hidden md:block" style={{ flex: 1, minWidth: 0, padding: "14px 12px" }}>
+                    <div style={{ font: "600 12px 'Figtree',sans-serif", color: "#4f6478" }}>Wallet</div>
+                    <div style={{ font: "700 24px 'Figtree',sans-serif", marginTop: 4, color: "#022449" }}>—</div>
+                </div>
             </div>
 
-            <div style={{ display: "flex", flexWrap: "wrap", gap: "20px", marginTop: "20px", alignItems: "flex-start" }}>
-                {/* Today's sessions */}
-                <div className="card" style={{ flex: "1 1 300px" }}>
-                    <h2 style={{ font: "700 18px 'Figtree',sans-serif", margin: 0 }}>Today</h2>
+            {/* Lower section: Today list + desktop right column */}
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 20, alignItems: "flex-start" }}>
+
+                {/* Today list */}
+                <div className="card" style={{ flex: "999 1 300px", padding: "4px 16px 16px" }}>
+                    <div style={{ font: "700 17px 'Figtree',sans-serif", color: "#022449", padding: "14px 0 4px" }}>
+                        Today
+                    </div>
                     {today.length === 0 ? (
-                        <div className="muted" style={{ font: "400 14px 'Figtree',sans-serif", marginTop: "12px" }}>
-                            No sessions scheduled today.{" "}
-                            <Link href="/pro/appointments" style={{ color: "#1b7d0e", textDecoration: "underline" }}>View calendar</Link>
+                        <div style={{ font: "400 14px 'Figtree',sans-serif", color: "#4f6478", padding: "8px 0 12px" }}>
+                            No sessions today.{" "}
+                            <Link href="/pro/appointments" style={{ color: "#1b7d0e", textDecoration: "underline" }}>
+                                View schedule
+                            </Link>
                         </div>
                     ) : (
-                        today.map(a => (
-                            <div key={a.id} className="row" style={{ marginTop: "10px" }}>
-                                <span style={{ width: "64px", font: "700 15px 'Figtree',sans-serif" }}>
-                                    {new Date(a.startsAt).toLocaleTimeString("en-NG", { hour: "numeric", minute: "2-digit", timeZone: "Africa/Lagos" })}
-                                </span>
-                                <div style={{ flex: 1 }}>
-                                    <div style={{ font: "600 15px 'Figtree',sans-serif" }}>{a.patient.user.name}</div>
-                                    <div className="muted" style={{ font: "400 13px 'Figtree',sans-serif" }}>
-                                        {a.mode === "VIDEO" ? "Video" : a.mode === "AUDIO" ? "Audio" : a.mode === "CHAT" ? "Chat" : a.mode}{a.type ? ` · ${a.type.toLowerCase()}` : ""}
+                        today.map(a => {
+                            const { label, cls, showJoin } = apptChip(a);
+                            return (
+                                <div key={a.id} className="row" style={{ flexWrap: "nowrap", padding: "12px 0" }}>
+                                    <div style={{ width: 52, font: "700 15px 'Figtree',sans-serif", flexShrink: 0, color: "#022449" }}>
+                                        {fmtTime(a.startsAt)}
                                     </div>
+                                    <div style={{ flex: 1, minWidth: 0 }}>
+                                        <div style={{ font: "600 15px 'Figtree',sans-serif", color: "#022449", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                                            {a.patient.user.name}
+                                        </div>
+                                        <div style={{ font: "400 13px 'Figtree',sans-serif", color: "#4f6478" }}>
+                                            {a.type ? (TYPE_LABEL[a.type] ?? a.type) : "Session"}
+                                            {a.mode ? ` · ${MODE_LABEL[a.mode] ?? a.mode}` : ""}
+                                        </div>
+                                    </div>
+                                    {showJoin ? (
+                                        <Link href={`/pro/session/${a.id}`} className="btn"
+                                            style={{ flexShrink: 0, minHeight: 44, fontSize: 13, padding: "0 14px" }}>
+                                            Join
+                                        </Link>
+                                    ) : (
+                                        <span className={cls} style={{ flexShrink: 0 }}>{label}</span>
+                                    )}
                                 </div>
-                                <Link href={`/pro/session/${a.id}`} className="btn btn2" style={{ minHeight: "36px", fontSize: "13px" }}>Join</Link>
-                            </div>
-                        ))
+                            );
+                        })
                     )}
                 </div>
 
-                {/* Needs attention placeholder */}
-                <div className="card" style={{ flex: "1 1 380px" }}>
-                    <h2 style={{ font: "700 18px 'Figtree',sans-serif", margin: 0 }}>Needs attention</h2>
-                    <div className="muted" style={{ font: "400 14px 'Figtree',sans-serif", marginTop: "12px" }}>
-                        No items require your attention right now.
-                    </div>
+                {/* Desktop right column: Next session + Notes to sign */}
+                <div className="hidden md:flex" style={{ flex: "0 0 320px", flexDirection: "column", gap: 16 }}>
+                    {nextSessionCard}
+                    {notesToSignCard}
                 </div>
             </div>
-        </>
+        </div>
     );
 }

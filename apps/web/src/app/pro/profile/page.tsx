@@ -138,17 +138,28 @@ export default function ProProfilePage() {
         return <div className="muted" style={{ font: "400 15px 'Figtree',sans-serif", padding: "20px 0" }}>Could not load profile.</div>;
     }
 
+    const initials = profile.user.name.split(" ").slice(0, 2).map((w: string) => w[0]).join("").toUpperCase();
+
     return (
         <div style={{ maxWidth: "680px" }}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "12px", marginBottom: "24px" }}>
-                <div>
-                    <h1 style={{ font: "700 24px 'Figtree',sans-serif", margin: 0 }}>My profile</h1>
-                    <p className="muted" style={{ font: "400 14px 'Figtree',sans-serif", marginTop: "4px" }}>
-                        {profile.user.name} · {profile.discipline.replace(/_/g, " ").toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase())}
-                    </p>
+            {/* Profile header card */}
+            <div className="card" style={{ display: "flex", alignItems: "center", gap: 16, padding: "16px 20px", marginBottom: 20 }}>
+                {profile.photoUrl ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={profile.photoUrl} alt={profile.user.name} style={{ width: 72, height: 72, borderRadius: 99, objectFit: "cover", flexShrink: 0 }} />
+                ) : (
+                    <div style={{ width: 72, height: 72, borderRadius: 99, background: "#e6f4e1", color: "#0f5a08", display: "flex", alignItems: "center", justifyContent: "center", font: "700 24px 'Figtree',sans-serif", flexShrink: 0 }}>
+                        {initials}
+                    </div>
+                )}
+                <div style={{ flex: 1, minWidth: 0 }}>
+                    <div style={{ font: "700 18px 'Figtree',sans-serif", color: "#022449" }}>{profile.user.name}</div>
+                    <div style={{ font: "400 14px 'Figtree',sans-serif", color: "#4f6478", marginTop: 2 }}>
+                        {profile.discipline.replace(/_/g, " ").toLowerCase().replace(/\b\w/g, (c: string) => c.toUpperCase())}
+                    </div>
                 </div>
-                <span className={`chip ${profile.licenceStatus === "VERIFIED" ? "ok" : "warn"}`}>
-                    {profile.licenceStatus === "VERIFIED" ? "Verified" : profile.licenceStatus.toLowerCase()}
+                <span className={`chip ${profile.licenceStatus === "VERIFIED" ? "ok" : "warn"}`} style={{ flexShrink: 0 }}>
+                    {profile.licenceStatus === "VERIFIED" ? "MRTB verified" : profile.licenceStatus.toLowerCase()}
                 </span>
             </div>
 
@@ -177,11 +188,12 @@ export default function ProProfilePage() {
                                 type="button"
                                 onClick={() => setDiscipline(key)}
                                 style={{
-                                    padding: "8px 14px", borderRadius: "99px", cursor: "pointer",
-                                    font: "600 13px 'Figtree',sans-serif", border: "1.5px solid",
+                                    minHeight: 44, padding: "0 16px", borderRadius: "99px", cursor: "pointer",
+                                    font: "600 14px 'Figtree',sans-serif", border: "1.5px solid",
                                     borderColor: discipline === key ? "#1b7d0e" : "#c3d1de",
                                     background: discipline === key ? "#e6f4e1" : "#fff",
                                     color: discipline === key ? "#0f5a08" : "#022449",
+                                    display: "inline-flex", alignItems: "center", fontFamily: "inherit",
                                 }}
                             >
                                 {label}
@@ -282,11 +294,12 @@ export default function ProProfilePage() {
                                 type="button"
                                 onClick={() => toggleLanguage(lang)}
                                 style={{
-                                    padding: "8px 14px", borderRadius: "99px", cursor: "pointer",
-                                    font: "600 13px 'Figtree',sans-serif", border: "1.5px solid",
+                                    minHeight: 44, padding: "0 16px", borderRadius: "99px", cursor: "pointer",
+                                    font: "600 14px 'Figtree',sans-serif", border: "1.5px solid",
                                     borderColor: languages.includes(lang) ? "#1b7d0e" : "#c3d1de",
                                     background: languages.includes(lang) ? "#e6f4e1" : "#fff",
                                     color: languages.includes(lang) ? "#0f5a08" : "#022449",
+                                    display: "inline-flex", alignItems: "center", fontFamily: "inherit",
                                 }}
                             >
                                 {lang}
@@ -305,11 +318,12 @@ export default function ProProfilePage() {
                                 type="button"
                                 onClick={() => toggleSessionType(t)}
                                 style={{
-                                    padding: "8px 14px", borderRadius: "99px", cursor: "pointer",
-                                    font: "600 13px 'Figtree',sans-serif", border: "1.5px solid",
+                                    minHeight: 44, padding: "0 16px", borderRadius: "99px", cursor: "pointer",
+                                    font: "600 14px 'Figtree',sans-serif", border: "1.5px solid",
                                     borderColor: sessionTypes.includes(t) ? "#1b7d0e" : "#c3d1de",
                                     background: sessionTypes.includes(t) ? "#e6f4e1" : "#fff",
                                     color: sessionTypes.includes(t) ? "#0f5a08" : "#022449",
+                                    display: "inline-flex", alignItems: "center", fontFamily: "inherit",
                                 }}
                             >
                                 {SESSION_TYPE_LABELS[t]}
@@ -366,13 +380,29 @@ export default function ProProfilePage() {
                     </div>
                 )}
 
+                {/* Desktop: left-aligned save button */}
                 <button
                     type="button"
                     disabled={saving}
                     onClick={save}
-                    className="btn"
+                    className="btn hidden md:inline-flex"
                     style={{ alignSelf: "flex-start", minWidth: "140px" }}
                 >
+                    {saving ? "Saving…" : "Save changes"}
+                </button>
+            </div>
+
+            {/* Mobile: sticky full-width save button */}
+            <div className="md:hidden" style={{
+                position: "sticky", bottom: 0,
+                background: "#fff", borderTop: "1px solid #d9e3ec",
+                padding: "12px 16px",
+                paddingBottom: "calc(12px + env(safe-area-inset-bottom))",
+                marginLeft: -16, marginRight: -16,
+                zIndex: 10,
+            }}>
+                <button type="button" disabled={saving} onClick={save} className="btn"
+                    style={{ width: "100%", minHeight: 48, opacity: saving ? 0.7 : 1 }}>
                     {saving ? "Saving…" : "Save changes"}
                 </button>
             </div>

@@ -2,8 +2,6 @@
 
 import { useEffect, useState } from "react";
 
-// ── Types ────────────────────────────────────────────────────────────────────
-
 type AvailBlock = { weekday: number; startMinute: number; endMinute: number; mode: Mode };
 type Mode = "VIDEO" | "AUDIO" | "CHAT" | "ANY";
 type DayOff = { id: string; date: string; reason: string | null };
@@ -16,218 +14,171 @@ type Settings = {
 
 const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 const SESSION_OPTS = [30, 45, 60];
-const BUFFER_OPTS = [0, 5, 15];
-const MODE_LABELS: Record<Mode, string> = { VIDEO: "Video", AUDIO: "Audio", CHAT: "Chat", ANY: "Any mode" };
+const BUFFER_OPTS = [0, 10, 15];
+const MODES: Mode[] = ["VIDEO", "AUDIO", "CHAT"];
+const MODE_LABELS: Record<Mode, string> = { VIDEO: "Video", AUDIO: "Audio", CHAT: "Chat", ANY: "Any" };
 
 function minutesToTime(m: number) {
     const h = Math.floor(m / 60);
     const min = m % 60;
-    const ampm = h < 12 ? "am" : "pm";
-    const h12 = h % 12 === 0 ? 12 : h % 12;
-    return `${h12}:${String(min).padStart(2, "0")} ${ampm}`;
+    return `${String(h).padStart(2, "0")}:${String(min).padStart(2, "0")}`;
 }
 
 function timeToMinutes(t: string): number {
-    const [time, ampm] = t.split(" ");
-    const [hStr, mStr] = (time ?? "").split(":");
-    let h = parseInt(hStr ?? "0", 10);
-    const min = parseInt(mStr ?? "0", 10);
-    if (ampm === "pm" && h !== 12) h += 12;
-    if (ampm === "am" && h === 12) h = 0;
-    return h * 60 + min;
+    const [hStr, mStr] = t.split(":");
+    return parseInt(hStr ?? "0", 10) * 60 + parseInt(mStr ?? "0", 10);
 }
 
 const TIME_OPTIONS: string[] = [];
 for (let h = 6; h <= 22; h++) {
     for (const min of [0, 30]) {
         if (h === 22 && min === 30) continue;
-        const ampm = h < 12 ? "am" : "pm";
-        const h12 = h % 12 === 0 ? 12 : h % 12;
-        TIME_OPTIONS.push(`${h12}:${String(min).padStart(2, "0")} ${ampm}`);
+        TIME_OPTIONS.push(minutesToTime(h * 60 + min));
     }
 }
 
-// ── Styles (matching Availability.dc.html) ────────────────────────────────────
+// ── Toggle button ─────────────────────────────────────────────────────────────
+function Toggle({ on, onToggle, label }: { on: boolean; onToggle: () => void; label: string }) {
+    return (
+        <button
+            onClick={onToggle}
+            aria-label={label}
+            style={{
+                width: 48, height: 28, borderRadius: 99, flexShrink: 0,
+                background: on ? "#1b7d0e" : "#c3d1de",
+                position: "relative", cursor: "pointer", border: 0,
+                transition: "background .15s",
+            }}
+        >
+            <span style={{
+                position: "absolute", top: 3,
+                left: on ? 23 : 3, width: 22, height: 22,
+                borderRadius: 99, background: "#fff",
+                transition: "left .15s",
+            }} />
+        </button>
+    );
+}
 
-const S = {
-    shell: { display: "flex", flexDirection: "column" as const, minHeight: "100dvh", background: "#f4f8fb", color: "#022449" },
-    strip: { height: "5px", background: "linear-gradient(90deg,#4eb91e 0%,#0eaf90 50%,#076889 100%)", flexShrink: 0 },
-    body: { display: "flex", flex: 1, minHeight: 0 },
-    aside: { width: "240px", flexShrink: 0, background: "#fff", borderRight: "1px solid #d9e3ec", padding: "20px 16px", display: "flex", flexDirection: "column" as const },
-    main: { flex: 1, minWidth: 0, padding: "28px", overflowY: "auto" as const },
-    nav: (active: boolean): React.CSSProperties => ({
-        display: "block", padding: "10px 12px", borderRadius: "10px",
-        font: "500 15px 'Figtree',sans-serif", color: active ? "#0f5a08" : "#022449",
-        background: active ? "#e6f4e1" : "transparent", fontWeight: active ? 600 : 500,
-        textDecoration: "none", marginBottom: "2px",
-    }),
-    btn: { display: "inline-flex", alignItems: "center", justifyContent: "center", minHeight: "42px", padding: "0 18px", borderRadius: "10px", background: "#1b7d0e", color: "#fff", font: "600 14px 'Figtree',sans-serif", border: "0", cursor: "pointer" } as React.CSSProperties,
-    btn2: { display: "inline-flex", alignItems: "center", justifyContent: "center", minHeight: "36px", padding: "0 12px", borderRadius: "10px", background: "#fff", color: "#022449", font: "600 13px 'Figtree',sans-serif", border: "1px solid #c3d1de", cursor: "pointer" } as React.CSSProperties,
-    card: { background: "#fff", border: "1px solid #d9e3ec", borderRadius: "14px", padding: "20px" },
-    chip: (colour?: "warn" | "ok"): React.CSSProperties => ({
-        display: "inline-flex", alignItems: "center", gap: "6px",
-        padding: "4px 10px", borderRadius: "99px", font: "600 12px 'Figtree',sans-serif",
-        background: colour === "warn" ? "#fdf1d8" : colour === "ok" ? "#e3f4e8" : "#e3f1f6",
-        color: colour === "warn" ? "#7a4f00" : colour === "ok" ? "#1d5c34" : "#07506b",
-    }),
-    tog: (on: boolean): React.CSSProperties => ({
-        width: "44px", height: "26px", borderRadius: "99px", flexShrink: 0,
-        background: on ? "#1b7d0e" : "#b4c4d3", position: "relative", cursor: "pointer", border: 0,
-        transition: "background .15s",
-    }),
-    togThumb: (on: boolean): React.CSSProperties => ({
-        position: "absolute", left: on ? "21px" : "3px", top: "3px",
-        width: "20px", height: "20px", borderRadius: "50%", background: "#fff",
-        transition: "left .15s",
-    }),
-    timeSelect: { display: "inline-flex", alignItems: "center", minHeight: "40px", padding: "0 10px", border: "1px solid #b4c4d3", borderRadius: "10px", font: "600 14px 'Figtree',sans-serif", background: "#fff", cursor: "pointer" } as React.CSSProperties,
-    seg: { display: "inline-flex", border: "1px solid #c3d1de", borderRadius: "10px", overflow: "hidden" },
-    segItem: (on: boolean): React.CSSProperties => ({
-        padding: "10px 16px", font: "600 14px 'Figtree',sans-serif", cursor: "pointer",
-        background: on ? "#1b7d0e" : "#fff", color: on ? "#fff" : "#022449", border: 0,
-    }),
-    slot: (off: boolean): React.CSSProperties => ({
-        padding: "8px 12px", borderRadius: "10px", border: `1px solid ${off ? "#d9e3ec" : "#1b7d0e"}`,
-        color: off ? "#7d93a8" : "#0f5a08", font: "600 13px 'Figtree',sans-serif",
-        background: off ? "#eef3f8" : "#fff", textDecoration: off ? "line-through" : "none",
-    }),
+// ── Mode pill ─────────────────────────────────────────────────────────────────
+function ModePill({ mode, active, onClick }: { mode: Mode; active: boolean; onClick: () => void }) {
+    return (
+        <button onClick={onClick} style={{
+            minHeight: 44, padding: "0 16px", borderRadius: 99, border: "1px solid",
+            borderColor: active ? "#4eb91e" : "#c3d1de",
+            background: active ? "#e6f4e1" : "#fff",
+            color: active ? "#0f5a08" : "#022449",
+            font: "600 14px 'Figtree',sans-serif",
+            cursor: "pointer", fontFamily: "inherit",
+            display: "inline-flex", alignItems: "center",
+        }}>
+            {MODE_LABELS[mode]}
+        </button>
+    );
+}
+
+// ── Select ────────────────────────────────────────────────────────────────────
+const selectStyle: React.CSSProperties = {
+    flex: 1, minWidth: 120, minHeight: 48, border: "1px solid #b4c4d3",
+    borderRadius: 10, background: "#fff", padding: "0 10px",
+    font: "500 16px 'Figtree',sans-serif", color: "#022449",
+    appearance: "none" as const, cursor: "pointer",
 };
 
-// ── Component ────────────────────────────────────────────────────────────────
-
+// ── Main component ────────────────────────────────────────────────────────────
 export default function ProAvailabilityPage() {
     const [blocks, setBlocks] = useState<AvailBlock[]>([]);
     const [daysOff, setDaysOff] = useState<DayOff[]>([]);
-    const [settings, setSettings] = useState<Settings>({ sessionMinutes: 45, bufferMinutes: 15, acceptingPatients: true, sessionTypes: ["VIDEO"] });
-    const [proName, setProName] = useState("Your name");
-    const [discipline, setDiscipline] = useState("");
+    const [settings, setSettings] = useState<Settings>({
+        sessionMinutes: 45, bufferMinutes: 15, acceptingPatients: true, sessionTypes: ["VIDEO"],
+    });
     const [saving, setSaving] = useState(false);
     const [saved, setSaved] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [addDayOffDate, setAddDayOffDate] = useState("");
-    const [previewDay, setPreviewDay] = useState(1); // Monday
 
     useEffect(() => {
         Promise.all([
-            fetch("/api/proxy/physios/me").then((r) => r.ok ? r.json() : null),
-            fetch("/api/proxy/booking/days-off").then((r) => r.ok ? r.json() : []),
+            fetch("/api/proxy/physios/me").then(r => r.ok ? r.json() : null),
+            fetch("/api/proxy/booking/days-off").then(r => r.ok ? r.json() : []),
         ]).then(([profile, dOff]) => {
             if (profile) {
-                // Existing availability blocks come from /booking/availability/:physioId
                 fetch(`/api/proxy/booking/availability/${profile.userId}`)
-                    .then((r) => r.ok ? r.json() : [])
+                    .then(r => r.ok ? r.json() : [])
                     .then((av: AvailBlock[]) => setBlocks(av));
-
                 setSettings({
                     sessionMinutes: profile.sessionMinutes ?? 45,
                     bufferMinutes: profile.bufferMinutes ?? 15,
                     acceptingPatients: profile.acceptingPatients ?? true,
                     sessionTypes: profile.sessionTypes?.length ? profile.sessionTypes : ["VIDEO"],
                 });
-                setProName(profile.user?.name ?? "Your name");
-                setDiscipline(profile.discipline ?? "");
             }
             setDaysOff(dOff);
-        }).catch(() => { });
+        }).catch(() => {});
     }, []);
 
-    // ── Derived: slot preview ─────────────────────────────────────────────────
-
-    function previewSlots() {
-        const step = settings.sessionMinutes + settings.bufferMinutes;
-        const dayBlocks = blocks.filter((b) => b.weekday === previewDay);
-        const slots: { time: string; busy: boolean }[] = [];
-        for (const b of dayBlocks) {
-            for (let m = b.startMinute; m + settings.sessionMinutes <= b.endMinute; m += step) {
-                slots.push({ time: minutesToTime(m), busy: false });
-            }
-        }
-        // mark first slot as "busy" for illustration if more than 1 slot
-        if (slots.length > 1) slots[0]!.busy = true;
-        return slots;
-    }
-
-    // ── Day block helpers ─────────────────────────────────────────────────────
-
-    function dayBlocks(weekday: number) {
-        return blocks.filter((b) => b.weekday === weekday);
-    }
+    function dayBlocks(weekday: number) { return blocks.filter(b => b.weekday === weekday); }
 
     function toggleDay(weekday: number) {
         const has = dayBlocks(weekday).length > 0;
         if (has) {
-            setBlocks((prev) => prev.filter((b) => b.weekday !== weekday));
+            setBlocks(prev => prev.filter(b => b.weekday !== weekday));
         } else {
-            setBlocks((prev) => [
-                ...prev,
-                { weekday, startMinute: 9 * 60, endMinute: 17 * 60, mode: "VIDEO" as Mode },
-            ]);
+            setBlocks(prev => [...prev, { weekday, startMinute: 9 * 60, endMinute: 17 * 60, mode: "VIDEO" }]);
         }
     }
 
     function updateBlock(weekday: number, idx: number, patch: Partial<AvailBlock>) {
-        setBlocks((prev) => {
-            const all = prev.filter((b) => b.weekday === weekday);
+        setBlocks(prev => {
+            const all = prev.filter(b => b.weekday === weekday);
             const updated = { ...all[idx]!, ...patch };
-            return prev.map((b) => {
+            return prev.map(b => {
                 if (b.weekday !== weekday) return b;
-                const i = prev.filter((x) => x.weekday === weekday).indexOf(b);
+                const i = prev.filter(x => x.weekday === weekday).indexOf(b);
                 return i === idx ? updated : b;
             });
         });
     }
 
     function addBlock(weekday: number) {
-        setBlocks((prev) => [
-            ...prev,
-            { weekday, startMinute: 18 * 60, endMinute: 21 * 60, mode: "VIDEO" as Mode },
-        ]);
+        setBlocks(prev => [...prev, { weekday, startMinute: 18 * 60, endMinute: 21 * 60, mode: "VIDEO" }]);
     }
 
     function removeBlock(weekday: number, idx: number) {
-        setBlocks((prev) => {
-            const all = prev.filter((b) => b.weekday === weekday);
-            const toRemove = all[idx];
-            return prev.filter((b) => b !== toRemove);
+        setBlocks(prev => {
+            const toRemove = prev.filter(b => b.weekday === weekday)[idx];
+            return prev.filter(b => b !== toRemove);
         });
     }
-
-    // ── Days off ──────────────────────────────────────────────────────────────
 
     async function handleAddDayOff() {
         if (!addDayOffDate) return;
         const res = await fetch("/api/proxy/booking/days-off", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
+            method: "POST", headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ date: addDayOffDate }),
         });
         if (res.ok) {
             const d: DayOff = await res.json();
-            setDaysOff((prev) => [...prev, d]);
+            setDaysOff(prev => [...prev, d]);
             setAddDayOffDate("");
         }
     }
 
     async function handleRemoveDayOff(id: string) {
         await fetch(`/api/proxy/booking/days-off/${id}`, { method: "DELETE" });
-        setDaysOff((prev) => prev.filter((d) => d.id !== id));
+        setDaysOff(prev => prev.filter(d => d.id !== id));
     }
 
-    // ── Save ──────────────────────────────────────────────────────────────────
-
     async function handleSave() {
-        setSaving(true);
-        setError(null);
+        setSaving(true); setError(null);
         try {
             const [r1, r2] = await Promise.all([
                 fetch("/api/proxy/booking/availability", {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
+                    method: "POST", headers: { "Content-Type": "application/json" },
                     body: JSON.stringify({ slots: blocks }),
                 }),
                 fetch("/api/proxy/physios/me/settings", {
-                    method: "PATCH",
-                    headers: { "Content-Type": "application/json" },
+                    method: "PATCH", headers: { "Content-Type": "application/json" },
                     body: JSON.stringify(settings),
                 }),
             ]);
@@ -235,8 +186,7 @@ export default function ProAvailabilityPage() {
                 const b = await (r1.ok ? r2 : r1).json().catch(() => ({}));
                 throw new Error((b as { message?: string }).message ?? "Save failed");
             }
-            setSaved(true);
-            setTimeout(() => setSaved(false), 2500);
+            setSaved(true); setTimeout(() => setSaved(false), 2500);
         } catch (err) {
             setError((err as Error).message);
         } finally {
@@ -244,225 +194,193 @@ export default function ProAvailabilityPage() {
         }
     }
 
-    // ── Render ────────────────────────────────────────────────────────────────
+    // ── Shared: Settings card ─────────────────────────────────────────────────
+    const settingsCard = (
+        <div className="card" style={{ padding: 16, display: "flex", flexDirection: "column", gap: 12 }}>
+            <div style={{ font: "700 16px 'Figtree',sans-serif", color: "#022449" }}>Session length</div>
+            <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                {SESSION_OPTS.map(n => (
+                    <button key={n} onClick={() => setSettings(s => ({ ...s, sessionMinutes: n }))} style={{
+                        minHeight: 44, padding: "0 16px", borderRadius: 99, border: "1px solid",
+                        borderColor: settings.sessionMinutes === n ? "#4eb91e" : "#c3d1de",
+                        background: settings.sessionMinutes === n ? "#e6f4e1" : "#fff",
+                        color: settings.sessionMinutes === n ? "#0f5a08" : "#022449",
+                        font: "600 14px 'Figtree',sans-serif", cursor: "pointer", fontFamily: "inherit",
+                        display: "inline-flex", alignItems: "center",
+                    }}>
+                        {n} min
+                    </button>
+                ))}
+            </div>
+            <div style={{ font: "700 16px 'Figtree',sans-serif", color: "#022449", marginTop: 4 }}>Break between sessions</div>
+            <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                {BUFFER_OPTS.map(n => (
+                    <button key={n} onClick={() => setSettings(s => ({ ...s, bufferMinutes: n }))} style={{
+                        minHeight: 44, padding: "0 16px", borderRadius: 99, border: "1px solid",
+                        borderColor: settings.bufferMinutes === n ? "#4eb91e" : "#c3d1de",
+                        background: settings.bufferMinutes === n ? "#e6f4e1" : "#fff",
+                        color: settings.bufferMinutes === n ? "#0f5a08" : "#022449",
+                        font: "600 14px 'Figtree',sans-serif", cursor: "pointer", fontFamily: "inherit",
+                        display: "inline-flex", alignItems: "center",
+                    }}>
+                        {n === 0 ? "None" : `${n} min`}
+                    </button>
+                ))}
+            </div>
+            {/* Accepting patients toggle */}
+            <div style={{ display: "flex", gap: 12, alignItems: "center", paddingTop: 12, borderTop: "1px solid #d9e3ec" }}>
+                <Toggle on={settings.acceptingPatients} onToggle={() => setSettings(s => ({ ...s, acceptingPatients: !s.acceptingPatients }))} label="Accepting new patients" />
+                <div>
+                    <div style={{ font: "600 14px 'Figtree',sans-serif", color: "#022449" }}>Accepting new patients</div>
+                    <div style={{ font: "400 12px 'Figtree',sans-serif", color: "#4f6478" }}>Turn off to pause bookings</div>
+                </div>
+            </div>
+        </div>
+    );
 
-    const slots = previewSlots();
+    // ── Shared: Days off card ─────────────────────────────────────────────────
+    const daysOffCard = (
+        <div className="card" style={{ padding: 16 }}>
+            <div style={{ font: "700 16px 'Figtree',sans-serif", color: "#022449", marginBottom: 8 }}>Days off</div>
+            {daysOff.length === 0 && (
+                <div style={{ font: "400 14px 'Figtree',sans-serif", color: "#4f6478", marginBottom: 8 }}>No days off added.</div>
+            )}
+            {daysOff.map(d => (
+                <div key={d.id} className="row" style={{ paddingLeft: 0 }}>
+                    <span style={{ flex: 1, font: "500 15px 'Figtree',sans-serif", color: "#022449" }}>
+                        {new Date(d.date).toLocaleDateString("en-NG", { weekday: "short", day: "numeric", month: "short" })}
+                    </span>
+                    <button onClick={() => handleRemoveDayOff(d.id)} className="btn2"
+                        style={{ minHeight: 44, minWidth: 64, fontSize: 13, padding: "0 12px" }}>
+                        Remove
+                    </button>
+                </div>
+            ))}
+            <div style={{ display: "flex", gap: 10, alignItems: "center", marginTop: 10 }}>
+                <input type="date" value={addDayOffDate} onChange={e => setAddDayOffDate(e.target.value)}
+                    style={{ flex: 1, minHeight: 48, border: "1px solid #b4c4d3", borderRadius: 10, padding: "0 12px", font: "400 15px 'Figtree',sans-serif", color: "#022449", background: "#fff" }} />
+                <button onClick={handleAddDayOff} disabled={!addDayOffDate} className="btn2"
+                    style={{ minHeight: 48, padding: "0 16px", opacity: addDayOffDate ? 1 : 0.5 }}>
+                    + Add a day off
+                </button>
+            </div>
+        </div>
+    );
+
+    // ── Day cards ─────────────────────────────────────────────────────────────
+    const dayCards = DAYS.map((dayName, weekday) => {
+        const on = dayBlocks(weekday).length > 0;
+        const bs = dayBlocks(weekday);
+        return (
+            <div key={weekday} className="card" style={{ padding: "14px 16px", display: "flex", flexDirection: "column", gap: 12 }}>
+                {/* Day name + toggle */}
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                    <span style={{ font: "700 17px 'Figtree',sans-serif", color: "#022449" }}>{dayName}</span>
+                    <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                        <span style={{ font: "600 13px 'Figtree',sans-serif", color: "#4f6478" }}>
+                            {on ? "Working" : "Day off"}
+                        </span>
+                        <Toggle on={on} onToggle={() => toggleDay(weekday)} label={`Toggle ${dayName}`} />
+                    </div>
+                </div>
+                {/* Working: show time blocks */}
+                {on && bs.map((b, idx) => (
+                    <div key={idx} style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+                        {/* Start / End selects */}
+                        <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
+                            <div style={{ display: "flex", flexDirection: "column", gap: 6, flex: 1, minWidth: 120 }}>
+                                <label style={{ font: "600 13px 'Figtree',sans-serif", color: "#4f6478" }}>Start</label>
+                                <select value={minutesToTime(b.startMinute)} onChange={e => updateBlock(weekday, idx, { startMinute: timeToMinutes(e.target.value) })} style={selectStyle}>
+                                    {TIME_OPTIONS.map(t => <option key={t}>{t}</option>)}
+                                </select>
+                            </div>
+                            <div style={{ display: "flex", flexDirection: "column", gap: 6, flex: 1, minWidth: 120 }}>
+                                <label style={{ font: "600 13px 'Figtree',sans-serif", color: "#4f6478" }}>End</label>
+                                <select value={minutesToTime(b.endMinute)} onChange={e => updateBlock(weekday, idx, { endMinute: timeToMinutes(e.target.value) })} style={selectStyle}>
+                                    {TIME_OPTIONS.map(t => <option key={t}>{t}</option>)}
+                                </select>
+                            </div>
+                        </div>
+                        {/* Mode pills */}
+                        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                            {MODES.map(m => (
+                                <ModePill key={m} mode={m} active={b.mode === m}
+                                    onClick={() => updateBlock(weekday, idx, { mode: m })} />
+                            ))}
+                            {bs.length > 1 && (
+                                <button onClick={() => removeBlock(weekday, idx)} style={{
+                                    minHeight: 44, padding: "0 14px", borderRadius: 10,
+                                    border: "1px solid #e3b4b4", background: "#fff", color: "#9b1c1c",
+                                    font: "600 13px 'Figtree',sans-serif", cursor: "pointer", fontFamily: "inherit",
+                                }}>
+                                    Remove
+                                </button>
+                            )}
+                        </div>
+                    </div>
+                ))}
+                {/* Add another time */}
+                {on && (
+                    <button onClick={() => addBlock(weekday)} className="btn2"
+                        style={{ alignSelf: "flex-start", minHeight: 40, fontSize: 13, padding: "0 14px" }}>
+                        + Add time
+                    </button>
+                )}
+            </div>
+        );
+    });
 
     return (
-        <div>
-                    <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", gap: "12px", alignItems: "center" }}>
-                        <div>
-                            <h1 style={{ font: "700 28px 'Figtree',sans-serif", margin: 0 }}>Availability</h1>
-                            <p style={{ font: "400 15px 'Figtree',sans-serif", color: "#4f6478", marginTop: "2px" }}>
-                                Patients can book only the times you set here. All times are West Africa Time.
-                            </p>
-                        </div>
-                        <button style={{ ...S.btn, opacity: saving ? 0.7 : 1 }} onClick={handleSave} disabled={saving}>
-                            {saving ? "Saving…" : saved ? "Saved" : "Save changes"}
-                        </button>
-                    </div>
+        <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+            {/* Header */}
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 12 }}>
+                <h1 style={{ font: "700 24px 'Figtree',sans-serif", margin: 0, color: "#022449" }}>Availability</h1>
+                {/* Desktop: save button in header */}
+                <button className="btn hidden md:inline-flex" onClick={handleSave} disabled={saving}
+                    style={{ opacity: saving ? 0.7 : 1 }}>
+                    {saving ? "Saving…" : saved ? "Saved ✓" : "Save availability"}
+                </button>
+            </div>
 
-                    {error && (
-                        <div style={{ marginTop: "12px", padding: "10px 14px", background: "#fef2f2", border: "1px solid #fca5a5", borderRadius: "10px", color: "#b91c1c", font: "14px 'Figtree',sans-serif" }}>
-                            {error}
-                        </div>
-                    )}
+            {error && (
+                <div style={{ padding: "10px 14px", background: "#fef2f2", border: "1px solid #fca5a5", borderRadius: 10, color: "#b91c1c", font: "14px 'Figtree',sans-serif" }}>
+                    {error}
+                </div>
+            )}
 
-                    <div style={{ display: "flex", flexWrap: "wrap", gap: "20px", marginTop: "20px", alignItems: "flex-start" }}>
+            {/* Mobile: settings card first */}
+            <div className="md:hidden">{settingsCard}</div>
 
-                        {/* Left column */}
-                        <div style={{ flex: "2 1 520px", display: "grid", gap: "20px" }}>
+            {/* Main layout */}
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 20, alignItems: "flex-start" }}>
+                {/* Day cards column */}
+                <div style={{ flex: "1 1 320px", display: "flex", flexDirection: "column", gap: 12 }}>
+                    {dayCards}
+                    {/* Mobile: days-off card after days */}
+                    <div className="md:hidden">{daysOffCard}</div>
+                </div>
 
-                            {/* Weekly hours */}
-                            <div style={S.card}>
-                                <h2 style={{ font: "700 18px 'Figtree',sans-serif", margin: 0 }}>Weekly hours</h2>
-                                {DAYS.map((dayName, weekday) => {
-                                    const on = dayBlocks(weekday).length > 0;
-                                    const bs = dayBlocks(weekday);
-                                    return (
-                                        <div key={weekday} style={{ display: "flex", flexDirection: "column", gap: "8px", padding: "14px 0", borderTop: "1px solid #e4ebf2" }}>
-                                            <div style={{ display: "flex", gap: "16px", alignItems: "center" }}>
-                                                <button
-                                                    style={S.tog(on)}
-                                                    onClick={() => toggleDay(weekday)}
-                                                    aria-label={`Toggle ${dayName}`}
-                                                >
-                                                    <span style={S.togThumb(on)} />
-                                                </button>
-                                                <span style={{ width: "100px", font: `600 15px 'Figtree',sans-serif`, color: on ? "#022449" : "#4f6478" }}>
-                                                    {dayName}
-                                                </span>
-                                                {!on && <span style={{ color: "#4f6478", font: "400 14px 'Figtree',sans-serif" }}>Not available</span>}
-                                                {on && bs.length === 0 && <span style={{ color: "#4f6478", font: "400 14px 'Figtree',sans-serif" }}>Not available</span>}
-                                            </div>
-                                            {bs.map((b, idx) => (
-                                                <div key={idx} style={{ display: "flex", gap: "10px", alignItems: "center", paddingLeft: "60px", flexWrap: "wrap" }}>
-                                                    <select
-                                                        value={minutesToTime(b.startMinute)}
-                                                        onChange={(e) => updateBlock(weekday, idx, { startMinute: timeToMinutes(e.target.value) })}
-                                                        style={S.timeSelect}
-                                                    >
-                                                        {TIME_OPTIONS.map((t) => <option key={t}>{t}</option>)}
-                                                    </select>
-                                                    <span style={{ color: "#4f6478", font: "400 14px 'Figtree',sans-serif" }}>to</span>
-                                                    <select
-                                                        value={minutesToTime(b.endMinute)}
-                                                        onChange={(e) => updateBlock(weekday, idx, { endMinute: timeToMinutes(e.target.value) })}
-                                                        style={S.timeSelect}
-                                                    >
-                                                        {TIME_OPTIONS.map((t) => <option key={t}>{t}</option>)}
-                                                    </select>
-                                                    <select
-                                                        value={b.mode}
-                                                        onChange={(e) => updateBlock(weekday, idx, { mode: e.target.value as Mode })}
-                                                        style={{ ...S.timeSelect, minWidth: "90px" }}
-                                                    >
-                                                        {(["VIDEO", "AUDIO", "CHAT", "ANY"] as Mode[]).map((m) => (
-                                                            <option key={m} value={m}>{MODE_LABELS[m]}</option>
-                                                        ))}
-                                                    </select>
-                                                    {bs.length > 1 && (
-                                                        <button onClick={() => removeBlock(weekday, idx)} style={{ ...S.btn2, minHeight: "36px", color: "#b91c1c" }}>Remove</button>
-                                                    )}
-                                                    {idx === bs.length - 1 && (
-                                                        <button onClick={() => addBlock(weekday)} style={S.btn2}>Add another time</button>
-                                                    )}
-                                                </div>
-                                            ))}
-                                        </div>
-                                    );
-                                })}
-                            </div>
+                {/* Desktop: right column — settings + days off */}
+                <div className="hidden md:flex" style={{ flex: "0 0 300px", flexDirection: "column", gap: 16 }}>
+                    {settingsCard}
+                    {daysOffCard}
+                </div>
+            </div>
 
-                            {/* Days off */}
-                            <div style={S.card}>
-                                <h2 style={{ font: "700 18px 'Figtree',sans-serif", margin: 0 }}>Days off</h2>
-                                <p style={{ font: "400 14px 'Figtree',sans-serif", color: "#4f6478", marginTop: "2px" }}>
-                                    Booked sessions on these days are not removed. You will be asked to move them.
-                                </p>
-                                <div style={{ display: "flex", flexWrap: "wrap", gap: "8px", marginTop: "12px", alignItems: "center" }}>
-                                    {daysOff.map((d) => (
-                                        <span key={d.id} style={S.chip("warn")}>
-                                            {new Date(d.date).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" })}
-                                            <button
-                                                onClick={() => handleRemoveDayOff(d.id)}
-                                                style={{ background: "none", border: 0, color: "#7a4f00", cursor: "pointer", padding: "0 2px", fontSize: "14px", lineHeight: 1 }}
-                                                aria-label="Remove day off"
-                                            >×</button>
-                                        </span>
-                                    ))}
-                                    <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
-                                        <input
-                                            type="date"
-                                            value={addDayOffDate}
-                                            onChange={(e) => setAddDayOffDate(e.target.value)}
-                                            style={{ ...S.timeSelect, font: "400 13px 'Figtree',sans-serif" }}
-                                        />
-                                        <button onClick={handleAddDayOff} disabled={!addDayOffDate} style={{ ...S.btn2, opacity: addDayOffDate ? 1 : 0.5 }}>Add</button>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-
-                        {/* Right column */}
-                        <div style={{ flex: "1 1 320px", display: "grid", gap: "20px" }}>
-
-                            {/* Session settings */}
-                            <div style={S.card}>
-                                <h2 style={{ font: "700 18px 'Figtree',sans-serif", margin: 0 }}>Session settings</h2>
-
-                                <div style={{ font: "600 13px 'Figtree',sans-serif", marginTop: "14px", marginBottom: "6px" }}>Session length</div>
-                                <div style={S.seg}>
-                                    {SESSION_OPTS.map((n) => (
-                                        <button key={n} style={S.segItem(settings.sessionMinutes === n)} onClick={() => setSettings((s) => ({ ...s, sessionMinutes: n }))}>
-                                            {n} min
-                                        </button>
-                                    ))}
-                                </div>
-
-                                <div style={{ font: "600 13px 'Figtree',sans-serif", marginTop: "14px", marginBottom: "6px" }}>Break between sessions</div>
-                                <div style={S.seg}>
-                                    {BUFFER_OPTS.map((n) => (
-                                        <button key={n} style={S.segItem(settings.bufferMinutes === n)} onClick={() => setSettings((s) => ({ ...s, bufferMinutes: n }))}>
-                                            {n === 0 ? "None" : `${n} min`}
-                                        </button>
-                                    ))}
-                                </div>
-
-                                <div style={{ font: "600 13px 'Figtree',sans-serif", marginTop: "14px", marginBottom: "6px" }}>Session types you offer</div>
-                                <div style={{ display: "flex", flexWrap: "wrap", gap: "8px" }}>
-                                    {(["VIDEO", "AUDIO", "CHAT"] as Mode[]).map((m) => {
-                                        const on = settings.sessionTypes.includes(m);
-                                        return (
-                                            <button
-                                                key={m}
-                                                style={{ ...S.chip(on ? "ok" : undefined), cursor: "pointer", border: 0 }}
-                                                onClick={() =>
-                                                    setSettings((s) => ({
-                                                        ...s,
-                                                        sessionTypes: on
-                                                            ? s.sessionTypes.filter((x) => x !== m)
-                                                            : [...s.sessionTypes, m],
-                                                    }))
-                                                }
-                                            >
-                                                {MODE_LABELS[m]}
-                                            </button>
-                                        );
-                                    })}
-                                </div>
-
-                                <div style={{ display: "flex", gap: "12px", alignItems: "center", marginTop: "16px", paddingTop: "14px", borderTop: "1px solid #e4ebf2" }}>
-                                    <button
-                                        style={S.tog(settings.acceptingPatients)}
-                                        onClick={() => setSettings((s) => ({ ...s, acceptingPatients: !s.acceptingPatients }))}
-                                        aria-label="Toggle accepting patients"
-                                    >
-                                        <span style={S.togThumb(settings.acceptingPatients)} />
-                                    </button>
-                                    <div>
-                                        <div style={{ font: "600 14px 'Figtree',sans-serif" }}>Accepting new patients</div>
-                                        <div style={{ font: "400 12px 'Figtree',sans-serif", color: "#4f6478" }}>Turn off to pause. Current patients can still book.</div>
-                                    </div>
-                                </div>
-                            </div>
-
-                            {/* Preview */}
-                            <div style={S.card}>
-                                <h2 style={{ font: "700 18px 'Figtree',sans-serif", margin: 0 }}>What patients will see</h2>
-                                <div style={{ display: "flex", gap: "6px", flexWrap: "wrap", marginTop: "8px" }}>
-                                    {DAYS.map((d, i) => (
-                                        <button
-                                            key={i}
-                                            onClick={() => setPreviewDay(i)}
-                                            style={{
-                                                padding: "4px 10px", borderRadius: "99px", font: "600 12px 'Figtree',sans-serif",
-                                                background: previewDay === i ? "#1b7d0e" : "#eef3f8",
-                                                color: previewDay === i ? "#fff" : "#022449", border: 0, cursor: "pointer",
-                                            }}
-                                        >
-                                            {d.slice(0, 3)}
-                                        </button>
-                                    ))}
-                                </div>
-                                <p style={{ font: "400 14px 'Figtree',sans-serif", color: "#4f6478", marginTop: "8px" }}>
-                                    {DAYS[previewDay]}, {settings.sessionMinutes} minute sessions
-                                </p>
-                                {slots.length === 0 ? (
-                                    <p style={{ font: "400 13px 'Figtree',sans-serif", color: "#7d93a8", marginTop: "10px" }}>Not available this day.</p>
-                                ) : (
-                                    <div style={{ display: "flex", flexWrap: "wrap", gap: "8px", marginTop: "12px" }}>
-                                        {slots.map((s, i) => (
-                                            <span key={i} style={S.slot(s.busy)}>{s.time}</span>
-                                        ))}
-                                    </div>
-                                )}
-                                <p style={{ font: "400 12px/1.5 'Figtree',sans-serif", color: "#4f6478", marginTop: "10px" }}>
-                                    Crossed out times are already booked or held for a patient who is paying.
-                                </p>
-                            </div>
-                        </div>
-                    </div>
+            {/* Mobile: sticky save button */}
+            <div className="md:hidden" style={{
+                position: "sticky", bottom: 0,
+                background: "#fff", borderTop: "1px solid #d9e3ec",
+                padding: "12px 16px",
+                paddingBottom: "calc(12px + env(safe-area-inset-bottom))",
+                marginLeft: -16, marginRight: -16,
+                zIndex: 10,
+            }}>
+                <button className="btn" onClick={handleSave} disabled={saving}
+                    style={{ width: "100%", minHeight: 48, opacity: saving ? 0.7 : 1 }}>
+                    {saving ? "Saving…" : saved ? "Saved ✓" : "Save availability"}
+                </button>
+            </div>
         </div>
     );
 }

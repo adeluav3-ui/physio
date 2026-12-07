@@ -76,7 +76,7 @@ export default async function PatientDashboard() {
     const pct = today.total > 0 ? Math.round((today.doneToday / today.total) * 100) : 0;
 
     return (
-        <div style={{ padding: "24px 20px", fontFamily: "'Figtree', system-ui, sans-serif", color: NAV, maxWidth: 480, margin: "0 auto", display: "flex", flexDirection: "column", gap: 14 }}>
+        <div style={{ padding: "16px", fontFamily: "'Figtree', system-ui, sans-serif", color: NAV, display: "flex", flexDirection: "column", gap: 14 }}>
             {/* Header */}
             <div>
                 <div style={{ font: "500 14px 'Figtree', sans-serif", color: MUTED }}>{greeting}</div>
@@ -155,9 +155,9 @@ export default async function PatientDashboard() {
 
             {/* Next session card — always shown when there is one; "no upcoming" only shown to new patients without a specialist yet */}
             {nextAppointment ? (
-                <div style={{ background: NAV, border: `1px solid ${NAV}`, borderRadius: 16, padding: 16, color: "#fff" }}>
-                    <div style={{ font: "600 13px 'Figtree', sans-serif", color: "#9fc1e0" }}>Next session</div>
-                    <div style={{ font: "700 20px 'Figtree', sans-serif", marginTop: 4 }}>
+                <div style={{ background: "#f1faee", border: "1px solid #9bd48a", borderRadius: 16, padding: 16, display: "flex", flexDirection: "column", gap: 10 }}>
+                    <div style={{ font: "600 13px 'Figtree', sans-serif", color: "#0f5a08" }}>Your next session</div>
+                    <div style={{ font: "700 18px 'Figtree', sans-serif", color: NAV }}>
                         {new Date(nextAppointment.startsAt).toLocaleString("en-NG", {
                             weekday: "long",
                             hour: "2-digit",
@@ -165,23 +165,18 @@ export default async function PatientDashboard() {
                             timeZone: "Africa/Lagos",
                         })}
                     </div>
-                    <div style={{ font: "400 15px 'Figtree', sans-serif", marginTop: 2, color: "#c9d9ec" }}>
+                    <div style={{ font: "400 14px 'Figtree', sans-serif", color: MUTED }}>
                         with {nextAppointment.physio.user.name}
                     </div>
                     <Link
-                        href={`/app/appointments/${nextAppointment.id}`}
-                        style={{ display: "flex", alignItems: "center", justifyContent: "center", minHeight: 46, borderRadius: 12, background: "#fff", color: NAV, font: "600 16px 'Figtree', sans-serif", textDecoration: "none", marginTop: 14 }}
+                        href={`/app/session/${nextAppointment.id}`}
+                        style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 8, minHeight: 48, borderRadius: 10, background: GREEN, color: "#fff", font: "600 15px 'Figtree', sans-serif", textDecoration: "none" }}
                     >
-                        View appointment
-                    </Link>
-                </div>
-            ) : specialists.length === 0 ? (
-                <div style={{ background: "#fff", border: `1px solid ${BORDER}`, borderRadius: 16, padding: 16 }}>
-                    <p style={{ font: "400 15px 'Figtree', sans-serif", color: MUTED, margin: 0 }}>
-                        No upcoming appointments.
-                    </p>
-                    <Link href="/app/intake/complaint" style={{ display: "block", marginTop: 12, font: "600 14px 'Figtree', sans-serif", color: GREEN }}>
-                        Start intake
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+                            <path d="m16 13 5.223 3.482a.5.5 0 0 0 .777-.416V7.87a.5.5 0 0 0-.752-.432L16 10.5"/>
+                            <rect x="2" y="6" width="14" height="12" rx="2"/>
+                        </svg>
+                        Join session
                     </Link>
                 </div>
             ) : null}
@@ -226,15 +221,26 @@ export default async function PatientDashboard() {
                 </div>
             )}
 
-            {/* Find a professional */}
-            <div style={{ background: "#fff", border: `1px solid ${BORDER}`, borderRadius: 16, padding: 16 }}>
-                <p style={{ font: "600 15px 'Figtree', sans-serif", margin: 0 }}>Find a professional</p>
-                <p style={{ font: "400 14px 'Figtree', sans-serif", color: MUTED, margin: "4px 0 12px" }}>
-                    Browse verified physiotherapists, OTs, speech therapists and more.
-                </p>
-                <Link href="/app/physios" style={{ font: "600 14px 'Figtree', sans-serif", color: GREEN }}>
-                    Browse professionals
-                </Link>
+            {/* Find a specialist — two cards, stacked on mobile, side-by-side on desktop */}
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 14 }}>
+                <div style={{ flex: "1 1 280px", background: "#fff", border: `1px solid ${BORDER}`, borderRadius: 16, padding: 16, display: "flex", flexDirection: "column", gap: 12 }}>
+                    <div style={{ font: "700 17px 'Figtree', sans-serif", color: NAV }}>Find your specialist</div>
+                    <div style={{ font: "400 14px 'Figtree', sans-serif", color: MUTED, lineHeight: 1.4 }}>
+                        Answer a few questions and we will match you to the right specialist.
+                    </div>
+                    <Link href="/app/triage" style={{ display: "flex", alignItems: "center", justifyContent: "center", minHeight: 48, borderRadius: 10, background: GREEN, color: "#fff", font: "600 15px 'Figtree', sans-serif", textDecoration: "none" }}>
+                        Help me choose
+                    </Link>
+                </div>
+                <div style={{ flex: "1 1 280px", background: "#fff", border: `1px solid ${BORDER}`, borderRadius: 16, padding: 16, display: "flex", flexDirection: "column", gap: 12 }}>
+                    <div style={{ font: "700 17px 'Figtree', sans-serif", color: NAV }}>Browse everyone</div>
+                    <div style={{ font: "400 14px 'Figtree', sans-serif", color: MUTED, lineHeight: 1.4 }}>
+                        Filter by discipline, language and availability.
+                    </div>
+                    <Link href="/app/physios" style={{ display: "flex", alignItems: "center", justifyContent: "center", minHeight: 48, borderRadius: 10, background: "#fff", border: `1px solid ${BORDER}`, color: NAV, font: "600 15px 'Figtree', sans-serif", textDecoration: "none" }}>
+                        Browse specialists
+                    </Link>
+                </div>
             </div>
         </div>
     );

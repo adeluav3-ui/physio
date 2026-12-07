@@ -74,7 +74,8 @@ type DiagnosticEntry = {
 
 type NoteFields = { subjective: string; objective: string; assessment: string; plan: string };
 type PlanItem = { exerciseId: string; name: string; sets: number; reps: number; frequency: string };
-type Tab = "notes" | "exercises" | "plan" | "refer";
+type DesktopTab = "notes" | "exercises" | "plan" | "refer";
+type MobileTab = "patient" | "note" | "plan" | "chat";
 
 const NAV = "#022449";
 const GREEN = "#1b7d0e";
@@ -82,6 +83,17 @@ const BLUE = "#076889";
 const GROUND = "#f4f8fb";
 const MUTED = "#4f6478";
 const BORDER = "#d9e3ec";
+
+function useWindowWidth() {
+    const [width, setWidth] = useState(1280);
+    useEffect(() => {
+        setWidth(window.innerWidth);
+        const handler = () => setWidth(window.innerWidth);
+        window.addEventListener("resize", handler);
+        return () => window.removeEventListener("resize", handler);
+    }, []);
+    return width;
+}
 
 type Attachment = { url: string; type: "image" | "video"; name: string };
 type ChatMsg = { id: string; senderId: string; body: string; attachments: Attachment[]; sentAt: string; sender: { name: string; role: string } };
@@ -209,7 +221,7 @@ const ProChatPanel = React.memo(function ProChatPanel({ threadId, myId }: { thre
     const canSend = (body.trim().length > 0 || pendingAtts.length > 0) && !sending && !uploading;
 
     return (
-        <div style={{ flex: 1, borderRadius: 18, background: "#fff", border: `1px solid ${BORDER}`, position: "relative", overflow: "hidden", minHeight: 0, display: "flex", flexDirection: "column" }}>
+        <div style={{ flex: 1, background: "#fff", position: "relative", overflow: "hidden", minHeight: 0, display: "flex", flexDirection: "column" }}>
             <div
                 ref={scrollRef}
                 onScroll={onScroll}
@@ -248,7 +260,7 @@ const ProChatPanel = React.memo(function ProChatPanel({ threadId, myId }: { thre
                                     </div>
                                 )}
                                 {m.body.trim() && (
-                                    <div style={{ background: isMine ? NAV : "#fff", color: isMine ? "#fff" : NAV, borderRadius: radius, padding: "9px 13px", font: "400 14px/1.45 'Figtree',sans-serif", whiteSpace: "pre-wrap", wordBreak: "break-word", boxShadow: isMine ? "none" : "0 1px 2px rgba(0,0,0,0.06)", border: isMine ? "none" : `1px solid ${BORDER}`, opacity: isOptimistic ? 0.6 : 1 }}>
+                                    <div style={{ background: isMine ? NAV : "#fff", color: isMine ? "#fff" : NAV, borderRadius: radius, padding: "9px 13px", font: "400 15px/1.45 'Figtree',sans-serif", whiteSpace: "pre-wrap", wordBreak: "break-word", boxShadow: isMine ? "none" : "0 1px 2px rgba(0,0,0,0.06)", border: isMine ? "none" : `1px solid ${BORDER}`, opacity: isOptimistic ? 0.6 : 1 }}>
                                         {m.body}
                                     </div>
                                 )}
@@ -260,7 +272,6 @@ const ProChatPanel = React.memo(function ProChatPanel({ threadId, myId }: { thre
                     );
                 })}
             </div>
-            {/* Pending attachment previews */}
             {pendingAtts.length > 0 && (
                 <div style={{ padding: "8px 14px", background: "#f8fafc", borderTop: `1px solid ${BORDER}`, display: "flex", gap: 8, overflowX: "auto" }}>
                     {pendingAtts.map((a, i) => (
@@ -277,47 +288,58 @@ const ProChatPanel = React.memo(function ProChatPanel({ threadId, myId }: { thre
             {sendError && (
                 <div style={{ padding: "6px 16px", background: "#fef2f2", font: "400 13px 'Figtree',sans-serif", color: "#b91c1c" }}>{sendError}</div>
             )}
-            <div style={{ background: "#fff", borderTop: `1px solid ${BORDER}`, padding: "10px 14px", display: "flex", alignItems: "flex-end", gap: 8 }}>
-                <input ref={fileInputRef} type="file" accept="image/*,video/*" style={{ position: "absolute", opacity: 0, width: 0, height: 0, pointerEvents: "none" }} onChange={pickFile} />
-                <button
-                    onClick={() => fileInputRef.current?.click()}
-                    disabled={uploading}
-                    aria-label="Attach image or video"
-                    style={{ width: 36, height: 36, borderRadius: "50%", border: `1.5px solid ${BORDER}`, background: uploading ? "#eef3f8" : "#fff", color: uploading ? MUTED : NAV, cursor: uploading ? "default" : "pointer", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}
-                >
-                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                        <rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/>
-                    </svg>
-                </button>
-                <textarea
-                    ref={textareaRef}
-                    value={body}
-                    onChange={handleBodyChange}
-                    onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); void send(); } }}
-                    placeholder="Message patient…"
-                    rows={1}
-                    style={{ flex: 1, border: `1.5px solid ${BORDER}`, borderRadius: 20, padding: "9px 14px", font: "400 14px 'Figtree',sans-serif", color: NAV, resize: "none", outline: "none", lineHeight: 1.4, maxHeight: 120, overflow: "auto", fontFamily: "inherit", transition: "border-color 0.15s" }}
-                    onFocus={(e) => { e.currentTarget.style.borderColor = GREEN; }}
-                    onBlur={(e) => { e.currentTarget.style.borderColor = BORDER; }}
-                />
-                <button
-                    onClick={() => void send()}
-                    disabled={!canSend}
-                    aria-label="Send"
-                    style={{ width: 40, height: 40, borderRadius: "50%", border: "none", background: canSend ? GREEN : "#c8d8e8", color: "#fff", cursor: canSend ? "pointer" : "default", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0, transition: "background 0.15s" }}
-                >
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                        <line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/>
-                    </svg>
-                </button>
+            <div style={{ background: "#fff", borderTop: `1px solid ${BORDER}`, padding: "10px 14px 14px", display: "flex", flexDirection: "column", gap: 8 }}>
+                {/* Quick actions */}
+                <div style={{ display: "flex", gap: 8, overflowX: "auto" }}>
+                    <button style={{ display: "inline-flex", alignItems: "center", whiteSpace: "nowrap", minHeight: 40, padding: "0 14px", borderRadius: 99, border: `1px solid ${BORDER}`, background: "#fff", color: NAV, font: "600 13px 'Figtree',sans-serif", cursor: "pointer" }}>
+                        Send exercise to try
+                    </button>
+                    <button style={{ display: "inline-flex", alignItems: "center", whiteSpace: "nowrap", minHeight: 40, padding: "0 14px", borderRadius: 99, border: `1px solid ${BORDER}`, background: "#fff", color: NAV, font: "600 13px 'Figtree',sans-serif", cursor: "pointer" }}>
+                        Quick replies
+                    </button>
+                </div>
+                <div style={{ display: "flex", alignItems: "flex-end", gap: 8 }}>
+                    <input ref={fileInputRef} type="file" accept="image/*,video/*" style={{ position: "absolute", opacity: 0, width: 0, height: 0, pointerEvents: "none" }} onChange={pickFile} />
+                    <button
+                        onClick={() => fileInputRef.current?.click()}
+                        disabled={uploading}
+                        aria-label="Attach image or video"
+                        style={{ width: 40, height: 40, borderRadius: "50%", border: `1.5px solid ${BORDER}`, background: uploading ? "#eef3f8" : "#fff", color: uploading ? MUTED : NAV, cursor: uploading ? "default" : "pointer", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}
+                    >
+                        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                            <rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/>
+                        </svg>
+                    </button>
+                    <textarea
+                        ref={textareaRef}
+                        value={body}
+                        onChange={handleBodyChange}
+                        onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); void send(); } }}
+                        placeholder="Type a message…"
+                        rows={1}
+                        style={{ flex: 1, border: `1.5px solid ${BORDER}`, borderRadius: 20, padding: "10px 14px", font: "400 16px 'Figtree',sans-serif", color: NAV, resize: "none", outline: "none", lineHeight: 1.4, maxHeight: 120, overflow: "auto", fontFamily: "inherit", transition: "border-color 0.15s" }}
+                        onFocus={(e) => { e.currentTarget.style.borderColor = GREEN; }}
+                        onBlur={(e) => { e.currentTarget.style.borderColor = BORDER; }}
+                    />
+                    <button
+                        onClick={() => void send()}
+                        disabled={!canSend}
+                        aria-label="Send"
+                        style={{ width: 44, height: 44, borderRadius: "50%", border: "none", background: canSend ? GREEN : "#c8d8e8", color: "#fff", cursor: canSend ? "pointer" : "default", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0, transition: "background 0.15s" }}
+                    >
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                            <line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/>
+                        </svg>
+                    </button>
+                </div>
             </div>
 
             {lightbox && (
                 <div onClick={() => setLightbox(null)} style={{ position: "fixed", inset: 0, zIndex: 200, background: "rgba(0,0,0,0.92)", display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }}>
                     <button onClick={() => setLightbox(null)} style={{ position: "absolute", top: 16, right: 16, width: 36, height: 36, borderRadius: "50%", background: "rgba(255,255,255,0.15)", color: "#fff", border: "none", cursor: "pointer", font: "400 22px sans-serif", display: "flex", alignItems: "center", justifyContent: "center" }} aria-label="Close">×</button>
                     {lightbox.type === "image"
-                        ? <img src={lightbox.src} alt="" onClick={(e) => e.stopPropagation()} style={{ maxWidth: "100%", maxHeight: "90vh", objectFit: "contain", borderRadius: 8 }} />
-                        : <video src={lightbox.src} controls autoPlay playsInline onClick={(e) => e.stopPropagation()} style={{ maxWidth: "100%", maxHeight: "90vh", borderRadius: 8, outline: "none" }} />
+                        ? <img src={lightbox.src} alt="" onClick={(e) => e.stopPropagation()} style={{ maxWidth: "100%", maxHeight: "90dvh", objectFit: "contain", borderRadius: 8 }} />
+                        : <video src={lightbox.src} controls autoPlay playsInline onClick={(e) => e.stopPropagation()} style={{ maxWidth: "100%", maxHeight: "90dvh", borderRadius: 8, outline: "none" }} />
                     }
                 </div>
             )}
@@ -325,14 +347,10 @@ const ProChatPanel = React.memo(function ProChatPanel({ threadId, myId }: { thre
     );
 });
 
-function chip(label: string, bg: string, color: string) {
-    return { label, bg, color };
-}
-
 function triageChip(level: string | null | undefined) {
-    if (level === "IN_PERSON_REQUIRED") return chip("Urgent", "#fce4e4", "#7f1d1d");
-    if (level === "FLAG") return chip("Caution", "#fdf1d8", "#7a4f00");
-    return chip("OK", "#e3f4e8", "#1d5c34");
+    if (level === "IN_PERSON_REQUIRED") return { label: "Urgent", bg: "#fce4e4", color: "#7f1d1d" };
+    if (level === "FLAG") return { label: "Caution", bg: "#fdf1d8", color: "#7a4f00" };
+    return { label: "OK", bg: "#e3f4e8", color: "#1d5c34" };
 }
 
 function calcAge(dob: string | null | undefined): string {
@@ -347,9 +365,37 @@ function fmtDuration(a: SessionData): string {
     return `${mins} min`;
 }
 
+const IC_MIC = (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="M12 19v3"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><rect x="9" y="2" width="6" height="13" rx="3"/>
+    </svg>
+);
+const IC_MIC_OFF = (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <line x1="2" y1="2" x2="22" y2="22"/><path d="M18.89 13.23A7.12 7.12 0 0 0 19 12v-2"/><path d="M5 10v2a7 7 0 0 0 12 5"/><path d="M15 9.34V5a3 3 0 0 0-5.68-1.33"/><path d="M9 9v3a3 3 0 0 0 5.12 2.12"/><line x1="12" y1="19" x2="12" y2="22"/>
+    </svg>
+);
+const IC_CAM = (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="m16 13 5.223 3.482a.5.5 0 0 0 .777-.416V7.87a.5.5 0 0 0-.752-.432L16 10.5"/><rect x="2" y="6" width="14" height="12" rx="2"/>
+    </svg>
+);
+const IC_SHARE = (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="m9 10 3-3 3 3"/><path d="M12 13V7"/><rect width="20" height="14" x="2" y="3" rx="2"/><path d="M12 17v4"/><path d="M8 21h8"/>
+    </svg>
+);
+const IC_EX = (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="m6.5 6.5 11 11"/><path d="m21 21-1-1"/><path d="m3 3 1 1"/><path d="m18 22 4-4"/><path d="m2 6 4-4"/><path d="m3 10 7-7"/><path d="m14 21 7-7"/>
+    </svg>
+);
+
 export default function PhysioSessionPage() {
     const router = useRouter();
     const params = useParams<{ id: string }>();
+    const windowWidth = useWindowWidth();
+    const isMobile = windowWidth < 1024;
 
     const [join, setJoin] = useState<JoinData | null>(null);
     const [session, setSession] = useState<SessionData | null>(null);
@@ -358,7 +404,8 @@ export default function PhysioSessionPage() {
     const [myId, setMyId] = useState<string | null>(null);
     const [micOn, setMicOn] = useState(true);
     const [cameraOn, setCameraOn] = useState(true);
-    const [activeTab, setActiveTab] = useState<Tab>("notes");
+    const [desktopTab, setDesktopTab] = useState<DesktopTab>("notes");
+    const [mobileTab, setMobileTab] = useState<MobileTab>("patient");
     const [timeLeft, setTimeLeft] = useState("--:--");
     const [note, setNote] = useState<NoteFields>({ subjective: "", objective: "", assessment: "", plan: "" });
     const [noteStatus, setNoteStatus] = useState<"idle" | "saving" | "saved">("idle");
@@ -384,6 +431,7 @@ export default function PhysioSessionPage() {
     const [planSent, setPlanSent] = useState(false);
     const [planError, setPlanError] = useState<string | null>(null);
     const [previewEx, setPreviewEx] = useState<Exercise | null>(null);
+    const [showExerciseLibrary, setShowExerciseLibrary] = useState(false);
     const saveTimer = useRef<ReturnType<typeof setTimeout>>();
 
     const filteredEx = useMemo(() => exercises.filter((ex) => {
@@ -394,7 +442,6 @@ export default function PhysioSessionPage() {
     }), [exercises, exSearch, exRegion]);
     const regions = useMemo(() => Array.from(new Set(exercises.map((e) => e.region))).slice(0, 6), [exercises]);
 
-    // Join + load session data in parallel; also fetch current user id
     useEffect(() => {
         const id = params.id;
         fetch("/api/proxy/auth/me", { credentials: "include" })
@@ -414,12 +461,12 @@ export default function PhysioSessionPage() {
             .then(([j, s]) => {
                 setJoin(j);
                 if (j.mode === "AUDIO") setCameraOn(false);
+                if (j.mode === "CHAT") setMobileTab("chat");
                 if (s) setSession(s);
             })
             .catch((e) => setError((e as Error).message));
     }, [params.id]);
 
-    // Load existing note after join
     useEffect(() => {
         if (!join) return;
         fetch(`/api/proxy/sessions/${params.id}/notes`)
@@ -437,9 +484,8 @@ export default function PhysioSessionPage() {
             .catch(() => {});
     }, [join, params.id]);
 
-    // Load exercises on first open of exercises tab
     useEffect(() => {
-        if (activeTab !== "exercises" || exercisesLoaded) return;
+        if ((desktopTab !== "exercises" && !showExerciseLibrary) || exercisesLoaded) return;
         fetch("/api/proxy/programs/exercises")
             .then((r) => (r.ok ? (r.json() as Promise<Exercise[]>) : []))
             .then((data) => {
@@ -447,9 +493,8 @@ export default function PhysioSessionPage() {
                 setExercisesLoaded(true);
             })
             .catch(() => { setExercisesLoaded(true); });
-    }, [activeTab, exercisesLoaded]);
+    }, [desktopTab, exercisesLoaded, showExerciseLibrary]);
 
-    // Countdown timer
     useEffect(() => {
         if (!join?.appointment?.endsAt) return;
         const endsAt = new Date(join.appointment.endsAt).getTime();
@@ -465,7 +510,6 @@ export default function PhysioSessionPage() {
         return () => clearInterval(id);
     }, [join?.appointment?.endsAt]);
 
-    // Note autosave
     const saveNote = useCallback((n: NoteFields) => {
         setNoteStatus("saving");
         fetch("/api/proxy/sessions/notes", {
@@ -477,7 +521,6 @@ export default function PhysioSessionPage() {
             .catch(() => setNoteStatus("idle"));
     }, [params.id]);
 
-    // Poll diagnostic results every 5 seconds (video/audio only, not chat)
     useEffect(() => {
         if (!join || join.mode === "CHAT") return;
         const id = params.id;
@@ -562,11 +605,11 @@ export default function PhysioSessionPage() {
 
     if (error) {
         return (
-            <div style={{ display: "flex", minHeight: "100vh", alignItems: "center", justifyContent: "center", padding: 24, textAlign: "center", fontFamily: "'Figtree', system-ui, sans-serif" }}>
+            <div style={{ display: "flex", minHeight: "100dvh", alignItems: "center", justifyContent: "center", padding: 24, textAlign: "center", fontFamily: "'Figtree', system-ui, sans-serif" }}>
                 <div>
                     <p style={{ fontSize: 17, fontWeight: 600, color: NAV }}>Can't join right now</p>
-                    <p style={{ marginTop: 8, fontSize: 14, color: MUTED }}>{error}</p>
-                    <button onClick={() => router.push("/pro")} style={{ marginTop: 24, color: BLUE, textDecoration: "underline", background: "none", border: "none", cursor: "pointer", fontSize: 14 }}>Go back</button>
+                    <p style={{ marginTop: 8, fontSize: 15, color: MUTED }}>{error}</p>
+                    <button onClick={() => router.push("/pro")} style={{ marginTop: 24, color: BLUE, textDecoration: "underline", background: "none", border: "none", cursor: "pointer", fontSize: 15 }}>Go back</button>
                 </div>
             </div>
         );
@@ -574,8 +617,8 @@ export default function PhysioSessionPage() {
 
     if (!join) {
         return (
-            <div style={{ display: "flex", minHeight: "100vh", alignItems: "center", justifyContent: "center", fontFamily: "'Figtree', system-ui, sans-serif" }}>
-                <p style={{ fontSize: 14, color: MUTED }}>Joining session…</p>
+            <div style={{ display: "flex", minHeight: "100dvh", alignItems: "center", justifyContent: "center", fontFamily: "'Figtree', system-ui, sans-serif" }}>
+                <p style={{ fontSize: 15, color: MUTED }}>Joining session…</p>
             </div>
         );
     }
@@ -587,58 +630,468 @@ export default function PhysioSessionPage() {
     const modeLabels: Record<string, string> = { VIDEO: "Video", AUDIO: "Audio", CHAT: "Chat", HOME: "Home visit" };
     const modeName = session ? (modeLabels[session.mode] ?? session.mode) : (join.mode === "AUDIO" ? "Audio" : join.mode === "CHAT" ? "Chat" : "Video");
 
-    const roundBtn: React.CSSProperties = {
-        minWidth: 64,
-        height: 48,
-        padding: "0 14px",
-        borderRadius: 24,
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        background: "#fff",
-        color: NAV,
-        border: `1px solid #c3d1de`,
-        font: "600 13px 'Figtree', sans-serif",
-        cursor: "pointer",
-    };
+    // ── EXERCISE PREVIEW MODAL (shared mobile + desktop) ──────────────────────
+    const exercisePreviewModal = previewEx && (
+        <div
+            onClick={() => setPreviewEx(null)}
+            style={{ position: "fixed", inset: 0, zIndex: 100, background: "rgba(2,36,73,0.72)", backdropFilter: "blur(4px)", display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }}
+        >
+            <div
+                onClick={(e) => e.stopPropagation()}
+                style={{ background: "#fff", borderRadius: 18, padding: 24, width: "100%", maxWidth: 480, boxShadow: "0 24px 64px rgba(2,36,73,0.3)", display: "flex", flexDirection: "column", gap: 16 }}
+            >
+                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+                    <div>
+                        <div style={{ font: "700 17px 'Figtree', sans-serif", color: NAV }}>{previewEx.name}</div>
+                        <div style={{ font: "400 13px 'Figtree', sans-serif", color: MUTED, marginTop: 2 }}>{previewEx.region} · Difficulty {previewEx.difficulty}/5</div>
+                    </div>
+                    <button onClick={() => setPreviewEx(null)} style={{ background: "none", border: "none", cursor: "pointer", color: MUTED, font: "400 24px sans-serif", lineHeight: 1, padding: "0 4px" }} aria-label="Close preview">×</button>
+                </div>
+                {previewEx.poseKey ? (
+                    <ExerciseViewer csvId={previewEx.poseKey} poseOverride={previewEx.poseData ?? undefined} />
+                ) : previewEx.videoUrl ? (
+                    <div style={{ aspectRatio: "4/3", borderRadius: 12, overflow: "hidden", background: "#000" }}>
+                        <iframe src={`https://www.youtube.com/embed/${previewEx.videoUrl}?autoplay=1`} allow="autoplay; encrypted-media" allowFullScreen style={{ width: "100%", height: "100%", border: "none" }} />
+                    </div>
+                ) : (
+                    <div style={{ aspectRatio: "4/3", borderRadius: 12, background: "#f0f4f8", display: "flex", alignItems: "center", justifyContent: "center" }}>
+                        <span style={{ font: "400 14px 'Figtree', sans-serif", color: MUTED }}>No animation available</span>
+                    </div>
+                )}
+                {previewEx.cues && (
+                    <div style={{ background: "#f4f8fb", borderRadius: 10, padding: "10px 14px" }}>
+                        <div style={{ font: "600 11px 'Figtree', sans-serif", color: MUTED, textTransform: "uppercase", letterSpacing: "0.04em", marginBottom: 4 }}>Cues</div>
+                        <p style={{ font: "400 13px/1.5 'Figtree', sans-serif", color: NAV, margin: 0 }}>{previewEx.cues}</p>
+                    </div>
+                )}
+                <div style={{ display: "flex", gap: 10 }}>
+                    <button
+                        onClick={() => { void sendDiagnosticExercise(previewEx.id); setPreviewEx(null); }}
+                        disabled={diagnostics.some((d) => d.exerciseId === previewEx.id)}
+                        style={{ flex: 1, minHeight: 48, borderRadius: 10, border: 0, background: diagnostics.some((d) => d.exerciseId === previewEx.id) ? "#e3f4e8" : GREEN, color: diagnostics.some((d) => d.exerciseId === previewEx.id) ? "#1d5c34" : "#fff", font: "600 15px 'Figtree', sans-serif", cursor: "pointer" }}
+                    >
+                        {diagnostics.some((d) => d.exerciseId === previewEx.id) ? "Already sent ✓" : "Send to patient to try"}
+                    </button>
+                    <button
+                        onClick={() => {
+                            const inPlan = planItems.some(p => p.exerciseId === previewEx.id);
+                            if (!inPlan) setPlanItems(prev => [...prev, { exerciseId: previewEx.id, name: previewEx.name, sets: 3, reps: 10, frequency: "DAILY" }]);
+                            setPreviewEx(null);
+                        }}
+                        style={{ minHeight: 48, padding: "0 18px", borderRadius: 10, border: `1px solid ${BORDER}`, background: planItems.some(p => p.exerciseId === previewEx.id) ? "#e6f4e1" : "#fff", color: planItems.some(p => p.exerciseId === previewEx.id) ? "#0f5a08" : NAV, font: "600 15px 'Figtree', sans-serif", cursor: "pointer" }}
+                    >
+                        {planItems.some(p => p.exerciseId === previewEx.id) ? "In plan ✓" : "Add to plan"}
+                    </button>
+                </div>
+            </div>
+        </div>
+    );
 
-    const tabStyle = (t: Tab): React.CSSProperties => ({
+    // ── EXERCISE LIBRARY BOTTOM SHEET (mobile) ────────────────────────────────
+    const exerciseLibrarySheet = showExerciseLibrary && (
+        <div style={{ position: "fixed", inset: 0, zIndex: 80, display: "flex", flexDirection: "column", justifyContent: "flex-end" }}>
+            <div onClick={() => setShowExerciseLibrary(false)} style={{ flex: 1, background: "rgba(2,36,73,0.4)" }} />
+            <div style={{ background: "#fff", borderRadius: "20px 20px 0 0", maxHeight: "75dvh", display: "flex", flexDirection: "column", overflow: "hidden" }}>
+                {/* Drag handle */}
+                <div style={{ display: "flex", justifyContent: "center", padding: "12px 0 4px" }}>
+                    <div style={{ width: 36, height: 4, borderRadius: 99, background: "#c3d1de" }} />
+                </div>
+                <div style={{ padding: "0 16px 10px", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+                    <div style={{ font: "700 17px 'Figtree', sans-serif", color: NAV }}>Add exercise</div>
+                    <button onClick={() => setShowExerciseLibrary(false)} aria-label="Close" style={{ width: 36, height: 36, borderRadius: "50%", border: `1px solid ${BORDER}`, background: "#fff", color: MUTED, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", font: "400 20px sans-serif" }}>×</button>
+                </div>
+                {/* Search */}
+                <div style={{ padding: "0 16px 10px" }}>
+                    <input
+                        aria-label="Search exercises"
+                        value={exSearch}
+                        onChange={(e) => setExSearch(e.target.value)}
+                        placeholder="Search exercises…"
+                        style={{ boxSizing: "border-box", width: "100%", minHeight: 48, border: `1px solid #b4c4d3`, borderRadius: 10, padding: "0 14px", font: "400 16px 'Figtree', sans-serif", color: NAV, outline: "none" }}
+                    />
+                </div>
+                {/* Region chips */}
+                <div style={{ display: "flex", gap: 8, overflowX: "auto", padding: "0 16px 10px" }}>
+                    <button
+                        onClick={() => setExRegion("")}
+                        style={{ display: "inline-flex", alignItems: "center", whiteSpace: "nowrap", minHeight: 44, padding: "0 16px", borderRadius: 99, border: `1px solid ${!exRegion ? "#4eb91e" : BORDER}`, background: !exRegion ? "#e6f4e1" : "#fff", color: !exRegion ? "#0f5a08" : NAV, font: "600 15px 'Figtree', sans-serif", cursor: "pointer" }}>
+                        All
+                    </button>
+                    {regions.map((r) => (
+                        <button key={r}
+                            onClick={() => setExRegion(exRegion === r ? "" : r)}
+                            style={{ display: "inline-flex", alignItems: "center", whiteSpace: "nowrap", minHeight: 44, padding: "0 16px", borderRadius: 99, border: `1px solid ${exRegion === r ? "#4eb91e" : BORDER}`, background: exRegion === r ? "#e6f4e1" : "#fff", color: exRegion === r ? "#0f5a08" : NAV, font: "600 15px 'Figtree', sans-serif", cursor: "pointer" }}>
+                            {r}
+                        </button>
+                    ))}
+                </div>
+                {/* Exercise list */}
+                <div style={{ flex: 1, overflowY: "auto", padding: "0 16px 24px" }}>
+                    {!exercisesLoaded && <p style={{ font: "400 15px 'Figtree', sans-serif", color: MUTED, padding: "16px 0" }}>Loading exercises…</p>}
+                    {exercisesLoaded && filteredEx.length === 0 && <p style={{ font: "400 15px 'Figtree', sans-serif", color: MUTED, padding: "16px 0" }}>No exercises match.</p>}
+                    {filteredEx.map((ex, idx) => {
+                        const inPlan = planItems.some(p => p.exerciseId === ex.id);
+                        return (
+                            <div key={ex.id} style={{ display: "flex", gap: 12, alignItems: "center", padding: "12px 0", borderTop: idx === 0 ? "none" : `1px solid ${BORDER}` }}>
+                                <div style={{ width: 56, height: 56, borderRadius: 10, background: "#e3f1f6", display: "flex", alignItems: "center", justifyContent: "center", color: "#07506b", flexShrink: 0, overflow: "hidden" }}>
+                                    {ex.poseKey ? <ExerciseViewer csvId={ex.poseKey} poseOverride={ex.poseData ?? undefined} /> : IC_EX}
+                                </div>
+                                <div style={{ flex: 1, minWidth: 0 }}>
+                                    <div style={{ font: "600 15px 'Figtree', sans-serif", color: NAV }}>{ex.name}</div>
+                                    <div style={{ font: "400 13px 'Figtree', sans-serif", color: MUTED }}>{ex.region}</div>
+                                </div>
+                                <div style={{ display: "flex", gap: 8, flexShrink: 0 }}>
+                                    <button
+                                        onClick={() => setPreviewEx(ex)}
+                                        style={{ minHeight: 44, padding: "0 12px", borderRadius: 10, border: `1px solid ${BORDER}`, background: "#fff", color: NAV, font: "600 14px 'Figtree', sans-serif", cursor: "pointer" }}>
+                                        Preview
+                                    </button>
+                                    <button
+                                        onClick={() => {
+                                            if (!inPlan) setPlanItems(prev => [...prev, { exerciseId: ex.id, name: ex.name, sets: 3, reps: 10, frequency: "DAILY" }]);
+                                            else setPlanItems(prev => prev.filter(p => p.exerciseId !== ex.id));
+                                        }}
+                                        style={{ minHeight: 44, padding: "0 12px", borderRadius: 10, border: 0, background: inPlan ? "#e3f4e8" : GREEN, color: inPlan ? "#1d5c34" : "#fff", font: "600 14px 'Figtree', sans-serif", cursor: "pointer" }}>
+                                        {inPlan ? "✓" : "Add"}
+                                    </button>
+                                </div>
+            </div>
+                        );
+                    })}
+                </div>
+            </div>
+        </div>
+    );
+
+    // ══════════════════════════════════════════════════════════════════════════
+    // MOBILE LAYOUT
+    // ══════════════════════════════════════════════════════════════════════════
+    if (isMobile) {
+        const mobileTabs: { key: MobileTab; label: string }[] = join.mode === "CHAT"
+            ? [{ key: "chat", label: "Chat" }, { key: "patient", label: "Patient" }, { key: "note", label: "Note" }, { key: "plan", label: "Plan" }]
+            : [{ key: "patient", label: "Patient" }, { key: "note", label: "Note" }, { key: "plan", label: "Plan" }, { key: "chat", label: "Chat" }];
+
+        const ctlBtn = (active: boolean, danger = false): React.CSSProperties => ({
+            width: 44, height: 44, borderRadius: "50%", border: 0,
+            background: danger && active ? "#b91c1c" : active ? "#1b7d0e" : "#0b3a6b",
+            color: "#fff", display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer", flexShrink: 0,
+        });
+
+        return (
+            <div style={{ position: "fixed", inset: 0, display: "flex", flexDirection: "column", fontFamily: "'Figtree', system-ui, sans-serif", background: GROUND, color: NAV, overflow: "hidden" }}>
+                {/* Brand strip */}
+                <div style={{ height: 5, background: "linear-gradient(90deg,#4eb91e 0%,#0eaf90 50%,#076889 100%)", flexShrink: 0 }} />
+
+                {/* Header */}
+                <header style={{ background: "#fff", borderBottom: `1px solid ${BORDER}`, padding: "12px 16px", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, flexShrink: 0 }}>
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                        <div style={{ display: "flex", alignItems: "center", gap: 8, minWidth: 0 }}>
+                            <span style={{ font: "700 17px 'Figtree', sans-serif", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                                {patient?.user?.name ?? "Patient"}
+                            </span>
+                            <span style={{ display: "inline-flex", alignItems: "center", padding: "3px 10px", borderRadius: 99, background: "#e3f1f6", color: "#07506b", font: "600 12px 'Figtree', sans-serif", flexShrink: 0 }}>
+                                {modeName}
+                            </span>
+                        </div>
+                        <div style={{ display: "flex", alignItems: "center", gap: 6, color: MUTED, font: "600 14px 'Figtree', sans-serif", marginTop: 2 }}>
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                                <circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>
+                            </svg>
+                            <span style={{ color: NAV, fontVariantNumeric: "tabular-nums" }}>{timeLeft}</span> left
+                        </div>
+                    </div>
+                    <button
+                        onClick={onEnd}
+                        disabled={ending}
+                        style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 6, minHeight: 44, padding: "0 14px", borderRadius: 10, border: "1px solid #e3b4b4", background: "#fff", color: "#9b1c1c", font: "600 15px 'Figtree', sans-serif", cursor: ending ? "not-allowed" : "pointer", flexShrink: 0 }}
+                    >
+                        {ending ? "Ending…" : "End session"}
+                    </button>
+                </header>
+
+                {/* Media area */}
+                {join.mode === "VIDEO" && (
+                    <div style={{ height: 219, background: NAV, position: "relative", flexShrink: 0, overflow: "hidden" }}>
+                        <div style={{ position: "absolute", inset: 0 }}>
+                            <DailyCallFrame url={join.roomUrl} token={join.token} micOn={micOn} cameraOn={cameraOn} screenShareOn={screenShareOn} onScreenShareStop={() => setScreenShareOn(false)} chatOpen={chatOpen} onUnreadMessage={() => setUnreadCount((c) => c + 1)} />
+                        </div>
+                        <div style={{ position: "absolute", left: 12, top: 12, background: "rgba(11,58,107,0.9)", color: "#fff", borderRadius: 99, padding: "3px 10px", font: "600 12px 'Figtree', sans-serif", pointerEvents: "none" }}>
+                            {patient?.user?.name ?? "Patient"}
+                        </div>
+                        <div style={{ position: "absolute", right: 12, top: 12, width: 84, height: 60, borderRadius: 10, background: "#07506b", border: "1px solid #3d6a97", color: "#fff", font: "600 12px 'Figtree', sans-serif", display: "flex", alignItems: "flex-end", padding: 6, pointerEvents: "none" }}>
+                            You
+                        </div>
+                        <div style={{ position: "absolute", left: 0, right: 0, bottom: 12, display: "flex", justifyContent: "center", gap: 12, zIndex: 2 }}>
+                            <button onClick={() => setMicOn((v) => !v)} aria-label={micOn ? "Mute microphone" : "Unmute microphone"} style={ctlBtn(!micOn, true)}>
+                                {micOn ? IC_MIC : IC_MIC_OFF}
+                            </button>
+                            <button onClick={() => setCameraOn((v) => !v)} aria-label={cameraOn ? "Turn camera off" : "Turn camera on"} style={ctlBtn(!cameraOn, true)}>
+                                {IC_CAM}
+                            </button>
+                            <button onClick={() => setScreenShareOn((v) => !v)} aria-label="Share screen" style={ctlBtn(screenShareOn)}>
+                                {IC_SHARE}
+                            </button>
+                        </div>
+                    </div>
+                )}
+
+                {join.mode === "AUDIO" && (
+                    <div style={{ height: 300, background: NAV, flexShrink: 0, overflow: "hidden" }}>
+                        <AudioCallFrame url={join.roomUrl} token={join.token} micOn={micOn} chatOpen={false} onUnreadMessage={() => setUnreadCount((c) => c + 1)} remoteName={patient?.user?.name ?? "Patient"} />
+                    </div>
+                )}
+
+                {/* Tab nav */}
+                <nav style={{ display: "flex", background: "#fff", borderBottom: `1px solid ${BORDER}`, flexShrink: 0 }} aria-label="Session panels">
+                    {mobileTabs.map((t) => (
+                        <button
+                            key={t.key}
+                            onClick={() => { setMobileTab(t.key); if (t.key === "chat") setUnreadCount(0); }}
+                            style={{ flex: 1, minHeight: 52, border: 0, background: "#fff", font: "600 15px 'Figtree', sans-serif", borderBottom: `3px solid ${mobileTab === t.key ? "#4eb91e" : "transparent"}`, color: mobileTab === t.key ? "#0f5a08" : MUTED, cursor: "pointer" }}
+                        >
+                            {t.label}{t.key === "chat" && unreadCount > 0 && mobileTab !== "chat" ? ` (${unreadCount})` : ""}
+                        </button>
+                    ))}
+                </nav>
+
+                {/* Tab content */}
+                <div style={{ flex: 1, overflow: "hidden", display: "flex", flexDirection: "column", minHeight: 0 }}>
+
+                    {/* Patient tab */}
+                    {mobileTab === "patient" && (
+                        <div style={{ flex: 1, overflowY: "auto", padding: 16, display: "flex", flexDirection: "column", gap: 12 }}>
+                            {intake ? (
+                                <>
+                                    <div style={{ background: "#fff", border: `1px solid ${BORDER}`, borderRadius: 16, padding: "14px 16px", display: "flex", flexDirection: "column", gap: 6 }}>
+                                        <div style={{ font: "600 13px 'Figtree', sans-serif", color: MUTED }}>Reason for visit</div>
+                                        <div style={{ fontSize: 16, lineHeight: 1.45 }}>{intake.complaint}</div>
+                                    </div>
+                                    {(intake.triage?.level === "FLAG" || intake.triage?.level === "IN_PERSON_REQUIRED") && (
+                                        <div style={{ background: "#fdf1d8", border: "1px solid #ecd9a8", borderRadius: 16, padding: "14px 16px", display: "flex", gap: 12, color: "#7a4f00" }}>
+                                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ flexShrink: 0, marginTop: 1 }}>
+                                                <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/>
+                                            </svg>
+                                            <div style={{ fontSize: 15, lineHeight: 1.4 }}>
+                                                <b>Flag from intake</b>
+                                                {intake.triage?.level === "IN_PERSON_REQUIRED" && <><br />In-person care may be needed.</>}
+                                            </div>
+                                        </div>
+                                    )}
+                                    <div style={{ background: "#fff", border: `1px solid ${BORDER}`, borderRadius: 16, padding: "14px 16px", display: "flex", flexDirection: "column", gap: 0 }}>
+                                        {patient && (
+                                            <div style={{ marginBottom: 10 }}>
+                                                <div style={{ font: "700 16px 'Figtree', sans-serif" }}>{patient.user.name}</div>
+                                                <div style={{ font: "400 14px 'Figtree', sans-serif", color: MUTED }}>
+                                                    {calcAge(patient.dob ?? null)}{patient.sex ? ` · ${patient.sex}` : ""}{patient.location ? ` · ${patient.location}` : ""}
+                                                </div>
+                                            </div>
+                                        )}
+                                        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "8px 0", borderTop: `1px solid ${BORDER}` }}>
+                                            <span style={{ color: MUTED, font: "400 15px 'Figtree', sans-serif" }}>Pain score</span>
+                                            <b style={{ font: "600 15px 'Figtree', sans-serif" }}>{intake.painScore} / 10</b>
+                                        </div>
+                                        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "8px 0", borderTop: `1px solid ${BORDER}` }}>
+                                            <span style={{ color: MUTED, font: "400 15px 'Figtree', sans-serif" }}>Body region</span>
+                                            <b style={{ font: "600 15px 'Figtree', sans-serif" }}>{intake.bodyRegion}</b>
+                                        </div>
+                                    </div>
+                                </>
+                            ) : (
+                                <div style={{ background: "#fff", border: `1px solid ${BORDER}`, borderRadius: 16, padding: "14px 16px", color: MUTED, font: "400 15px 'Figtree', sans-serif" }}>
+                                    No intake form completed yet.
+                                </div>
+                            )}
+                            <a
+                                href={session ? `/pro/patients/${session.patientId}` : "#"}
+                                style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", minHeight: 48, padding: "0 18px", borderRadius: 10, border: `1px solid ${BORDER}`, background: "#fff", color: NAV, font: "600 15px 'Figtree', sans-serif", textDecoration: "none" }}
+                            >
+                                Open full record
+                            </a>
+                        </div>
+                    )}
+
+                    {/* Note tab — S, O, A only; P and sign live on /note page */}
+                    {mobileTab === "note" && (
+                        <div style={{ flex: 1, overflowY: "auto", padding: 16, display: "flex", flexDirection: "column", gap: 12 }}>
+                            {(["subjective", "objective", "assessment"] as const).map((field) => (
+                                <div key={field} style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+                                    <label style={{ font: "600 13px 'Figtree', sans-serif", color: MUTED }} htmlFor={`note-${field}`}>
+                                        {field === "subjective" ? "S · Subjective" : field === "objective" ? "O · Objective" : "A · Assessment"}
+                                    </label>
+                                    <textarea
+                                        id={`note-${field}`}
+                                        value={note[field]}
+                                        onChange={(e) => updateNote(field, e.target.value)}
+                                        placeholder={
+                                            field === "subjective" ? "Patient's report, symptoms" :
+                                            field === "objective" ? "Observed movement, tests" :
+                                            "Diagnosis and reasoning"
+                                        }
+                                        style={{ boxSizing: "border-box", width: "100%", minHeight: 108, border: "1px solid #b4c4d3", borderRadius: 10, padding: 12, font: "400 16px/1.45 'Figtree', sans-serif", color: NAV, resize: "none", outline: "none" }}
+                                    />
+                                </div>
+                            ))}
+                            <div style={{ font: "400 13px 'Figtree', sans-serif", color: noteStatus === "saved" ? GREEN : noteStatus === "saving" ? BLUE : MUTED }}>
+                                {noteStatus === "saved" ? "Saved just now" : noteStatus === "saving" ? "Saving…" : "Changes save automatically"}
+                            </div>
+                            <a
+                                href={`/pro/session/${params.id}/note`}
+                                style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", minHeight: 48, padding: "0 18px", borderRadius: 10, border: `1px solid ${BORDER}`, background: "#fff", color: NAV, font: "600 15px 'Figtree', sans-serif", textDecoration: "none" }}
+                            >
+                                Add P · Plan and sign note →
+                            </a>
+                        </div>
+                    )}
+
+                    {/* Plan tab */}
+                    {mobileTab === "plan" && (
+                        <div style={{ flex: 1, overflow: "hidden", display: "flex", flexDirection: "column", minHeight: 0 }}>
+                            <div style={{ flex: 1, overflowY: "auto", padding: 16, display: "flex", flexDirection: "column", gap: 12 }}>
+                                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                                    <div style={{ font: "700 17px 'Figtree', sans-serif" }}>Exercise plan</div>
+                                    {planItems.length > 0 && (
+                                        <span style={{ padding: "3px 10px", borderRadius: 99, background: "#e3f1f6", color: "#07506b", font: "600 12px 'Figtree', sans-serif" }}>
+                                            {planItems.length} · draft
+                                        </span>
+                                    )}
+                                </div>
+
+                                {planItems.length > 0 && (
+                                    <div style={{ background: "#fff", border: `1px solid ${BORDER}`, borderRadius: 16, padding: "4px 16px" }}>
+                                        {planItems.map((item, idx) => (
+                                            <div key={item.exerciseId} style={{ display: "flex", alignItems: "center", gap: 12, padding: "12px 0", borderTop: idx === 0 ? "none" : `1px solid ${BORDER}` }}>
+                                                <div style={{ width: 56, height: 56, borderRadius: 10, background: "#e3f1f6", display: "flex", alignItems: "center", justifyContent: "center", color: "#07506b", flexShrink: 0 }}>
+                                                    {IC_EX}
+                                                </div>
+                                                <div style={{ flex: 1, minWidth: 0 }}>
+                                                    <div style={{ font: "600 16px 'Figtree', sans-serif" }}>{item.name}</div>
+                                                    <div style={{ font: "400 14px 'Figtree', sans-serif", color: MUTED }}>
+                                                        {item.sets} sets × {item.reps} reps
+                                                    </div>
+                                                </div>
+                                                <button
+                                                    onClick={() => {
+                                                        const ex = exercises.find(e => e.id === item.exerciseId);
+                                                        if (ex) setPreviewEx(ex);
+                                                    }}
+                                                    style={{ minHeight: 44, padding: "0 12px", borderRadius: 10, border: `1px solid ${BORDER}`, background: "#fff", color: NAV, font: "600 14px 'Figtree', sans-serif", cursor: "pointer" }}>
+                                                    Preview
+                                                </button>
+                                            </div>
+                                        ))}
+                                    </div>
+                                )}
+
+                                {planItems.length === 0 && (
+                                    <div style={{ background: "#fff", border: `1px solid ${BORDER}`, borderRadius: 16, padding: "16px", color: MUTED, font: "400 15px 'Figtree', sans-serif", textAlign: "center" }}>
+                                        No exercises added yet. Tap below to add.
+                                    </div>
+                                )}
+
+                                <button
+                                    onClick={() => setShowExerciseLibrary(true)}
+                                    style={{ width: "100%", minHeight: 48, borderRadius: 10, border: `1.5px dashed ${BORDER}`, background: "#fff", color: NAV, font: "600 15px 'Figtree', sans-serif", cursor: "pointer" }}>
+                                    + Add exercise
+                                </button>
+
+                                {planError && (
+                                    <div style={{ font: "400 13px 'Figtree', sans-serif", color: "#b91c1c", padding: "8px 12px", background: "#fee2e2", borderRadius: 8 }}>{planError}</div>
+                                )}
+                                {planSent && (
+                                    <div style={{ font: "400 13px 'Figtree', sans-serif", color: "#1d5c34", padding: "8px 12px", background: "#e3f4e8", borderRadius: 8 }}>Plan sent to patient.</div>
+                                )}
+                            </div>
+
+                            {/* Sticky plan actions */}
+                            <div style={{ background: "#fff", borderTop: `1px solid ${BORDER}`, padding: "12px 16px", paddingBottom: "calc(12px + env(safe-area-inset-bottom))", display: "flex", gap: 10, flexShrink: 0 }}>
+                                <button
+                                    style={{ flex: 1, minHeight: 48, borderRadius: 10, border: `1px solid ${BORDER}`, background: "#fff", color: NAV, font: "600 15px 'Figtree', sans-serif", cursor: "pointer" }}>
+                                    Preview as patient
+                                </button>
+                                <button
+                                    onClick={sendPlan}
+                                    disabled={planItems.length === 0 || sendingPlan || planSent}
+                                    style={{ flex: 1, minHeight: 48, borderRadius: 10, border: 0, background: planItems.length === 0 || planSent ? "#9db8a0" : GREEN, color: "#fff", font: "600 15px 'Figtree', sans-serif", cursor: planItems.length === 0 || planSent ? "not-allowed" : "pointer" }}>
+                                    {sendingPlan ? "Sending…" : planSent ? "Plan sent ✓" : "Send plan"}
+                                </button>
+                            </div>
+                        </div>
+                    )}
+
+                    {/* Chat tab */}
+                    {mobileTab === "chat" && join.mode === "CHAT" && (
+                        <ProChatPanel threadId={join.threadId} myId={myId} />
+                    )}
+                    {mobileTab === "chat" && join.mode !== "CHAT" && (
+                        <div style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: 24, gap: 12 }}>
+                            <p style={{ font: "500 15px 'Figtree', sans-serif", color: NAV, margin: 0, textAlign: "center" }}>In-call chat</p>
+                            <p style={{ font: "400 14px 'Figtree', sans-serif", color: MUTED, margin: 0, textAlign: "center" }}>Use the chat controls in the video call above.</p>
+                            <button
+                                onClick={() => setChatOpen((v) => !v)}
+                                style={{ minHeight: 44, padding: "0 20px", borderRadius: 10, border: `1px solid ${BORDER}`, background: chatOpen ? "#e6f4e1" : "#fff", color: chatOpen ? "#0f5a08" : NAV, font: "600 15px 'Figtree', sans-serif", cursor: "pointer" }}>
+                                {chatOpen ? "Chat open in call" : "Open in-call chat"}
+                            </button>
+                        </div>
+                    )}
+                </div>
+
+                {exerciseLibrarySheet}
+                {exercisePreviewModal}
+            </div>
+        );
+    }
+
+    // ══════════════════════════════════════════════════════════════════════════
+    // DESKTOP LAYOUT
+    // ══════════════════════════════════════════════════════════════════════════
+    const deskTabStyle = (t: DesktopTab): React.CSSProperties => ({
         flex: 1,
         textAlign: "center",
         padding: "12px 4px",
         font: "600 14px 'Figtree', sans-serif",
-        color: activeTab === t ? GREEN : MUTED,
+        color: desktopTab === t ? GREEN : MUTED,
         background: "none",
         border: "none",
-        borderBottom: activeTab === t ? `3px solid ${GREEN}` : "3px solid transparent",
+        borderBottom: desktopTab === t ? `3px solid ${GREEN}` : "3px solid transparent",
         cursor: "pointer",
     });
 
+    const roundBtn: React.CSSProperties = {
+        minWidth: 64, height: 48, padding: "0 14px", borderRadius: 24,
+        display: "flex", alignItems: "center", justifyContent: "center",
+        background: "#fff", color: NAV, border: "1px solid #c3d1de",
+        font: "600 13px 'Figtree', sans-serif", cursor: "pointer",
+    };
+
     return (
         <div style={{ position: "fixed", inset: 0, display: "flex", flexDirection: "column", fontFamily: "'Figtree', system-ui, sans-serif", background: GROUND, color: NAV, overflow: "hidden" }}>
-            {/* Rainbow stripe */}
+            {/* Brand strip */}
             <div style={{ height: 5, background: "linear-gradient(90deg,#4eb91e 0%,#0eaf90 50%,#076889 100%)", flexShrink: 0 }} />
 
-            {/* Header */}
+            {/* Desktop header */}
             <div style={{ height: 64, flexShrink: 0, background: "#fff", borderBottom: `1px solid ${BORDER}`, display: "flex", alignItems: "center", gap: 16, padding: "0 20px" }}>
+                <button onClick={() => router.push("/pro")} style={{ background: "none", border: "none", cursor: "pointer", color: MUTED, display: "flex", alignItems: "center", gap: 4, font: "400 14px 'Figtree', sans-serif" }} aria-label="Back to dashboard">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+                    Back
+                </button>
                 <div>
-                    <div style={{ font: "700 16px 'Figtree', sans-serif" }}>Session with {patient?.user?.name ?? "Patient"}</div>
+                    <div style={{ font: "700 16px 'Figtree', sans-serif" }}>{patient?.user?.name ?? "Patient"}</div>
                     <div style={{ font: "400 13px 'Figtree', sans-serif", color: MUTED }}>
                         {typeName} · {modeName}{session ? ` · ${fmtDuration(session)}` : ""}
                     </div>
                 </div>
-                <span style={{ display: "inline-block", padding: "4px 10px", borderRadius: 99, font: "600 12px 'Figtree', sans-serif", background: "#e3f4e8", color: "#1d5c34", marginLeft: 8 }}>
+                <span style={{ display: "inline-block", padding: "4px 10px", borderRadius: 99, font: "600 12px 'Figtree', sans-serif", background: "#e3f4e8", color: "#1d5c34", marginLeft: 4 }}>
                     Connected
                 </span>
                 <div style={{ marginLeft: "auto", display: "flex", alignItems: "center", gap: 14 }}>
                     <div style={{ textAlign: "right" }}>
                         <div style={{ font: "600 11px 'Figtree', sans-serif", color: MUTED, textTransform: "uppercase", letterSpacing: "0.04em" }}>Time left</div>
-                        <div style={{ font: "700 20px 'Figtree', sans-serif" }}>{timeLeft}</div>
+                        <div style={{ font: "700 20px 'Figtree', sans-serif", fontVariantNumeric: "tabular-nums" }}>{timeLeft}</div>
                     </div>
                     <button
                         onClick={onEnd}
                         disabled={ending}
-                        style={{ display: "inline-flex", alignItems: "center", minHeight: 40, padding: "0 16px", borderRadius: 10, background: ending ? "#999" : "#b42318", color: "#fff", font: "600 14px 'Figtree', sans-serif", border: 0, cursor: ending ? "not-allowed" : "pointer" }}
+                        style={{ display: "inline-flex", alignItems: "center", minHeight: 44, padding: "0 16px", borderRadius: 10, background: ending ? "#999" : "#b42318", color: "#fff", font: "600 14px 'Figtree', sans-serif", border: 0, cursor: ending ? "not-allowed" : "pointer" }}
                     >
                         {ending ? "Ending…" : "End session"}
                     </button>
@@ -648,10 +1101,12 @@ export default function PhysioSessionPage() {
             {/* 3-pane body */}
             <div style={{ flex: 1, display: "flex", gap: 16, padding: 16, minHeight: 0, overflow: "hidden" }}>
 
-                {/* ── Left: patient summary ── */}
-                <aside style={{ flex: "0 0 300px", background: "#fff", border: `1px solid ${BORDER}`, borderRadius: 14, padding: "18px", overflowY: "auto", display: "flex", flexDirection: "column", gap: 0 }}>
+                {/* Left: patient panel (290px) */}
+                <aside style={{ flex: "0 0 290px", background: "#fff", border: `1px solid ${BORDER}`, borderRadius: 14, padding: 18, overflowY: "auto", display: "flex", flexDirection: "column", gap: 0 }}>
                     <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
-                        <div style={{ width: 48, height: 48, borderRadius: "50%", background: "#cfe3ee", flexShrink: 0 }} />
+                        <div style={{ width: 48, height: 48, borderRadius: "50%", background: "#cfe3ee", flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", font: "700 16px 'Figtree',sans-serif", color: "#07506b" }}>
+                            {(patient?.user?.name ?? "P").split(" ").map(w => w[0]).slice(0, 2).join("").toUpperCase()}
+                        </div>
                         <div>
                             <div style={{ font: "700 17px 'Figtree', sans-serif" }}>{patient?.user?.name ?? "Patient"}</div>
                             <div style={{ font: "400 13px 'Figtree', sans-serif", color: MUTED }}>
@@ -662,17 +1117,20 @@ export default function PhysioSessionPage() {
 
                     {intake && (
                         <>
+                            {(intake.triage?.level === "FLAG" || intake.triage?.level === "IN_PERSON_REQUIRED") && (
+                                <div style={{ marginTop: 14, background: "#fdf1d8", border: "1px solid #ecd9a8", borderRadius: 10, padding: "10px 12px", display: "flex", gap: 8, color: "#7a4f00" }}>
+                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ flexShrink: 0, marginTop: 2 }}>
+                                        <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/>
+                                    </svg>
+                                    <div style={{ font: "600 13px 'Figtree', sans-serif" }}>Flag from intake</div>
+                                </div>
+                            )}
                             <div style={{ font: "600 12px 'Figtree', sans-serif", color: MUTED, letterSpacing: "0.04em", textTransform: "uppercase", marginTop: 20 }}>Reason for visit</div>
                             <p style={{ font: "500 15px/1.4 'Figtree', sans-serif", marginTop: 4 }}>{intake.complaint}</p>
-
                             <div style={{ font: "600 12px 'Figtree', sans-serif", color: MUTED, letterSpacing: "0.04em", textTransform: "uppercase", marginTop: 18 }}>Safety check</div>
                             <div style={{ marginTop: 6 }}>
                                 <span style={{ display: "inline-block", padding: "4px 10px", borderRadius: 99, font: "600 12px 'Figtree', sans-serif", background: tc.bg, color: tc.color }}>{tc.label}</span>
-                                {intake.triage?.level === "FLAG" && <span style={{ font: "400 13px 'Figtree', sans-serif", color: MUTED, marginLeft: 6 }}>Review carefully</span>}
-                                {intake.triage?.level === "IN_PERSON_REQUIRED" && <span style={{ font: "400 13px 'Figtree', sans-serif", color: "#7f1d1d", marginLeft: 6 }}>Refer urgently</span>}
-                                {(!intake.triage?.level || intake.triage.level === "GREEN") && <span style={{ font: "400 13px 'Figtree', sans-serif", color: MUTED, marginLeft: 6 }}>No red flags</span>}
                             </div>
-
                             <div style={{ font: "600 12px 'Figtree', sans-serif", color: MUTED, letterSpacing: "0.04em", textTransform: "uppercase", marginTop: 18 }}>Intake answers</div>
                             <div style={{ display: "grid", gap: 8, marginTop: 6, font: "400 14px 'Figtree', sans-serif" }}>
                                 <div style={{ display: "flex", justifyContent: "space-between" }}>
@@ -687,13 +1145,18 @@ export default function PhysioSessionPage() {
                         </>
                     )}
 
-                    <div style={{ font: "600 12px 'Figtree', sans-serif", color: MUTED, letterSpacing: "0.04em", textTransform: "uppercase", marginTop: 18 }}>Note status</div>
+                    <div style={{ font: "600 12px 'Figtree', sans-serif", color: MUTED, letterSpacing: "0.04em", textTransform: "uppercase", marginTop: 18 }}>Note</div>
                     <div style={{ marginTop: 6, font: "400 13px 'Figtree', sans-serif", color: noteStatus === "saved" ? GREEN : noteStatus === "saving" ? BLUE : MUTED }}>
                         {noteStatus === "saved" ? "Saved just now" : noteStatus === "saving" ? "Saving…" : "Not yet saved"}
                     </div>
+                    {session && (
+                        <a href={`/pro/patients/${session.patientId}`} style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", marginTop: 14, minHeight: 40, padding: "0 14px", borderRadius: 10, border: `1px solid ${BORDER}`, background: "#fff", color: NAV, font: "600 13px 'Figtree', sans-serif", textDecoration: "none" }}>
+                            Open full record
+                        </a>
+                    )}
                 </aside>
 
-                {/* ── Center: video / audio / chat ── */}
+                {/* Center: video / audio / chat */}
                 <main style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 12 }}>
                     {join.mode === "CHAT" ? (
                         <ProChatPanel threadId={join.threadId} myId={myId} />
@@ -706,38 +1169,20 @@ export default function PhysioSessionPage() {
                                 }
                             </div>
                             <div style={{ display: "flex", justifyContent: "center", gap: 10, flexShrink: 0, paddingBottom: 4 }}>
-                                <button
-                                    onClick={() => setMicOn((v) => !v)}
-                                    style={{ ...roundBtn, ...(!micOn ? { background: "#fee2e2", color: "#b91c1c", borderColor: "#b91c1c" } : {}) }}
-                                >
+                                <button onClick={() => setMicOn((v) => !v)} style={{ ...roundBtn, ...(!micOn ? { background: "#fee2e2", color: "#b91c1c", borderColor: "#b91c1c" } : {}) }}>
                                     {micOn ? "Mute" : "Unmute"}
                                 </button>
                                 {join.mode !== "AUDIO" && (
                                     <>
-                                        <button
-                                            onClick={() => setCameraOn((v) => !v)}
-                                            style={{ ...roundBtn, ...(!cameraOn ? { background: "#fee2e2", color: "#b91c1c", borderColor: "#b91c1c" } : {}) }}
-                                        >
+                                        <button onClick={() => setCameraOn((v) => !v)} style={{ ...roundBtn, ...(!cameraOn ? { background: "#fee2e2", color: "#b91c1c", borderColor: "#b91c1c" } : {}) }}>
                                             {cameraOn ? "Camera" : "No camera"}
                                         </button>
-                                        <button
-                                            onClick={() => setCameraOn(false)}
-                                            style={{ ...roundBtn, ...(!cameraOn ? { background: "#e6f4e1", borderColor: GREEN, color: "#0f5a08" } : {}) }}
-                                        >
-                                            Audio only
-                                        </button>
-                                        <button
-                                            onClick={() => setScreenShareOn((v) => !v)}
-                                            style={{ ...roundBtn, ...(screenShareOn ? { background: "#e6f4e1", borderColor: GREEN, color: "#0f5a08" } : {}) }}
-                                        >
+                                        <button onClick={() => setScreenShareOn((v) => !v)} style={{ ...roundBtn, ...(screenShareOn ? { background: "#e6f4e1", borderColor: GREEN, color: "#0f5a08" } : {}) }}>
                                             {screenShareOn ? "Stop share" : "Share screen"}
                                         </button>
                                     </>
                                 )}
-                                <button
-                                    onClick={() => { setChatOpen((v) => !v); setUnreadCount(0); }}
-                                    style={{ ...roundBtn, ...(chatOpen ? { background: "#e6f4e1", borderColor: GREEN, color: "#0f5a08" } : {}), position: "relative" }}
-                                >
+                                <button onClick={() => { setChatOpen((v) => !v); setUnreadCount(0); }} style={{ ...roundBtn, ...(chatOpen ? { background: "#e6f4e1", borderColor: GREEN, color: "#0f5a08" } : {}), position: "relative" }}>
                                     Chat{unreadCount > 0 && !chatOpen ? ` (${unreadCount})` : ""}
                                 </button>
                             </div>
@@ -745,22 +1190,21 @@ export default function PhysioSessionPage() {
                     )}
                 </main>
 
-                {/* ── Right: tabs ── */}
-                <aside style={{ flex: "0 0 400px", background: "#fff", border: `1px solid ${BORDER}`, borderRadius: 14, display: "flex", flexDirection: "column", overflow: "hidden" }}>
-                    {/* Tab bar */}
+                {/* Right: Note / Exercises / Plan / Refer (380px) */}
+                <aside style={{ flex: "0 0 380px", background: "#fff", border: `1px solid ${BORDER}`, borderRadius: 14, display: "flex", flexDirection: "column", overflow: "hidden" }}>
                     <div style={{ display: "flex", borderBottom: `1px solid ${BORDER}`, padding: "0 8px", flexShrink: 0 }}>
-                        {(["notes", "exercises", "plan", "refer"] as Tab[]).map((t) => (
-                            <button key={t} onClick={() => setActiveTab(t)} style={tabStyle(t)}>
-                                {t.charAt(0).toUpperCase() + t.slice(1)}
+                        {(["notes", "exercises", "plan", "refer"] as DesktopTab[]).map((t) => (
+                            <button key={t} onClick={() => setDesktopTab(t)} style={deskTabStyle(t)}>
+                                {t === "notes" ? "Note" : t === "exercises" ? "Exercises" : t === "plan" ? "Plan" : "Refer"}
                                 {t === "plan" && planItems.length > 0 ? ` (${planItems.length})` : ""}
                             </button>
                         ))}
                     </div>
 
-                    {/* Tab content */}
                     <div style={{ flex: 1, overflow: "hidden", display: "flex", flexDirection: "column" }}>
+
                         {/* Notes tab */}
-                        {activeTab === "notes" && (
+                        {desktopTab === "notes" && (
                             <div style={{ padding: 16, flex: 1, overflowY: "auto", display: "flex", flexDirection: "column", gap: 12 }}>
                                 {(["subjective", "objective", "assessment", "plan"] as Array<keyof NoteFields>).map((field) => (
                                     <div key={field}>
@@ -777,7 +1221,7 @@ export default function PhysioSessionPage() {
                                                 field === "assessment" ? "Diagnosis and reasoning" :
                                                 "Treatment plan, next steps"
                                             }
-                                            style={{ display: "block", width: "100%", border: `1px solid #b4c4d3`, borderRadius: 10, padding: "10px 12px", font: "15px/1.5 'Figtree', sans-serif", background: "#fff", color: NAV, resize: "vertical", minHeight: 72 }}
+                                            style={{ display: "block", width: "100%", border: "1px solid #b4c4d3", borderRadius: 10, padding: "10px 12px", font: "15px/1.5 'Figtree', sans-serif", background: "#fff", color: NAV, resize: "vertical", minHeight: 72, boxSizing: "border-box" }}
                                         />
                                     </div>
                                 ))}
@@ -788,106 +1232,45 @@ export default function PhysioSessionPage() {
                         )}
 
                         {/* Exercises tab */}
-                        {activeTab === "exercises" && (
+                        {desktopTab === "exercises" && (
                             <div style={{ padding: 16, flex: 1, display: "flex", flexDirection: "column", gap: 0, minHeight: 0 }}>
                                 <input
                                     aria-label="Search exercises"
                                     value={exSearch}
                                     onChange={(e) => setExSearch(e.target.value)}
                                     placeholder="Search by body area, condition or goal"
-                                    style={{ display: "block", width: "100%", minHeight: 42, border: `1px solid #b4c4d3`, borderRadius: 10, padding: "0 12px", font: "14px 'Figtree', sans-serif", color: NAV }}
+                                    style={{ display: "block", width: "100%", minHeight: 42, border: "1px solid #b4c4d3", borderRadius: 10, padding: "0 12px", font: "14px 'Figtree', sans-serif", color: NAV, boxSizing: "border-box" }}
                                 />
                                 <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 10 }}>
-                                    <button
-                                        onClick={() => setExRegion("")}
-                                        style={{ padding: "4px 10px", borderRadius: 99, font: "600 12px 'Figtree', sans-serif", background: !exRegion ? "#e6f4e1" : "#e3f1f6", color: !exRegion ? "#0f5a08" : "#07506b", border: "none", cursor: "pointer" }}
-                                    >
-                                        All
-                                    </button>
+                                    <button onClick={() => setExRegion("")} style={{ padding: "4px 10px", borderRadius: 99, font: "600 12px 'Figtree', sans-serif", background: !exRegion ? "#e6f4e1" : "#e3f1f6", color: !exRegion ? "#0f5a08" : "#07506b", border: "none", cursor: "pointer" }}>All</button>
                                     {regions.map((r) => (
-                                        <button
-                                            key={r}
-                                            onClick={() => setExRegion(exRegion === r ? "" : r)}
-                                            style={{ padding: "4px 10px", borderRadius: 99, font: "600 12px 'Figtree', sans-serif", background: exRegion === r ? "#e6f4e1" : "#e3f1f6", color: exRegion === r ? "#0f5a08" : "#07506b", border: "none", cursor: "pointer" }}
-                                        >
-                                            {r}
-                                        </button>
+                                        <button key={r} onClick={() => setExRegion(exRegion === r ? "" : r)} style={{ padding: "4px 10px", borderRadius: 99, font: "600 12px 'Figtree', sans-serif", background: exRegion === r ? "#e6f4e1" : "#e3f1f6", color: exRegion === r ? "#0f5a08" : "#07506b", border: "none", cursor: "pointer" }}>{r}</button>
                                     ))}
                                 </div>
                                 <div style={{ flex: 1, overflowY: "auto", marginTop: 6 }}>
-                                    {!exercisesLoaded && (
-                                        <p style={{ font: "400 14px 'Figtree', sans-serif", color: MUTED, padding: "16px 0" }}>Loading exercises…</p>
-                                    )}
-                                    {exercisesLoaded && filteredEx.length === 0 && (
-                                        <p style={{ font: "400 14px 'Figtree', sans-serif", color: MUTED, padding: "16px 0" }}>No exercises match.</p>
-                                    )}
+                                    {!exercisesLoaded && <p style={{ font: "400 14px 'Figtree', sans-serif", color: MUTED, padding: "16px 0" }}>Loading exercises…</p>}
+                                    {exercisesLoaded && filteredEx.length === 0 && <p style={{ font: "400 14px 'Figtree', sans-serif", color: MUTED, padding: "16px 0" }}>No exercises match.</p>}
                                     {filteredEx.map((ex) => {
                                         const alreadySent = diagnostics.some((d) => d.exerciseId === ex.id);
                                         const isSending = sendingDx === ex.id;
-                                        const ytId = ex.videoUrl && ex.videoUrl.length === 11 && !ex.videoUrl.includes("/") ? ex.videoUrl : null;
-                                        const imgSrc = ytId
-                                            ? `https://img.youtube.com/vi/${ytId}/mqdefault.jpg`
-                                            : (ex.videoUrl?.startsWith("http") ? ex.videoUrl : null);
                                         return (
-                                            <div key={ex.id} style={{ display: "flex", gap: 12, alignItems: "center", padding: "12px 0", borderTop: `1px solid #e4ebf2` }}>
+                                            <div key={ex.id} style={{ display: "flex", gap: 12, alignItems: "center", padding: "12px 0", borderTop: "1px solid #e4ebf2" }}>
                                                 <div style={{ width: 80, height: 60, borderRadius: 8, background: "#cdddea", flexShrink: 0, overflow: "hidden" }}>
-                                                    {ex.poseKey ? (
-                                                        <ExerciseViewer
-                                                            csvId={ex.poseKey}
-                                                            poseOverride={ex.poseData ?? undefined}
-                                                        />
-                                                    ) : imgSrc ? (
-                                                        <img src={imgSrc} alt={ex.name} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
-                                                    ) : null}
+                                                    {ex.poseKey ? <ExerciseViewer csvId={ex.poseKey} poseOverride={ex.poseData ?? undefined} /> : null}
                                                 </div>
                                                 <div style={{ flex: 1, minWidth: 0 }}>
                                                     <div style={{ font: "600 14px 'Figtree', sans-serif" }}>{ex.name}</div>
-                                                    <span style={{ display: "inline-flex", alignItems: "center", gap: 6, padding: "4px 10px", borderRadius: 8, background: "#eef3f8", font: "600 12px 'Figtree', sans-serif", marginTop: 2 }}>
-                                                        {ex.region}
-                                                    </span>
+                                                    <span style={{ display: "inline-flex", alignItems: "center", padding: "4px 10px", borderRadius: 8, background: "#eef3f8", font: "600 12px 'Figtree', sans-serif", marginTop: 2 }}>{ex.region}</span>
                                                 </div>
                                                 <div style={{ display: "flex", gap: 6, flexShrink: 0 }}>
-                                                    <button
-                                                        onClick={() => setPreviewEx(ex)}
-                                                        title="Preview animation"
-                                                        style={{
-                                                            display: "inline-flex", alignItems: "center", justifyContent: "center",
-                                                            minHeight: 34, padding: "0 12px", borderRadius: 10,
-                                                            background: "#f0f4f8", color: MUTED,
-                                                            border: `1px solid #c3d1de`,
-                                                            font: "600 13px 'Figtree', sans-serif",
-                                                            cursor: "pointer",
-                                                        }}
-                                                    >
-                                                        Preview
-                                                    </button>
-                                                    <button
-                                                        onClick={() => sendDiagnosticExercise(ex.id)}
-                                                        disabled={isSending || alreadySent}
-                                                        title="Send to patient for testing during this session"
-                                                        style={{
-                                                            display: "inline-flex", alignItems: "center", justifyContent: "center",
-                                                            minHeight: 34, padding: "0 12px", borderRadius: 10,
-                                                            background: alreadySent ? "#e3f4e8" : isSending ? "#eaf1f8" : "#fff",
-                                                            color: alreadySent ? "#1d5c34" : NAV,
-                                                            border: `1px solid ${alreadySent ? "#a3d9b1" : "#c3d1de"}`,
-                                                            font: "600 13px 'Figtree', sans-serif",
-                                                            cursor: (isSending || alreadySent) ? "default" : "pointer",
-                                                        }}
-                                                    >
-                                                        {alreadySent ? "Sent ✓" : isSending ? "…" : "Send"}
+                                                    <button onClick={() => setPreviewEx(ex)} style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", minHeight: 34, padding: "0 12px", borderRadius: 10, background: "#f0f4f8", color: MUTED, border: "1px solid #c3d1de", font: "600 13px 'Figtree', sans-serif", cursor: "pointer" }}>Preview</button>
+                                                    <button onClick={() => sendDiagnosticExercise(ex.id)} disabled={isSending || alreadySent} style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", minHeight: 34, padding: "0 12px", borderRadius: 10, background: alreadySent ? "#e3f4e8" : isSending ? "#eaf1f8" : "#fff", color: alreadySent ? "#1d5c34" : NAV, border: `1px solid ${alreadySent ? "#a3d9b1" : "#c3d1de"}`, font: "600 13px 'Figtree', sans-serif", cursor: (isSending || alreadySent) ? "default" : "pointer" }}>
+                                                        {alreadySent ? "Sent ✓" : isSending ? "…" : "Send to try"}
                                                     </button>
                                                     {(() => {
                                                         const inPlan = planItems.some((p) => p.exerciseId === ex.id);
                                                         return (
-                                                            <button
-                                                                onClick={() => setPlanItems((prev) =>
-                                                                    inPlan
-                                                                        ? prev.filter((p) => p.exerciseId !== ex.id)
-                                                                        : [...prev, { exerciseId: ex.id, name: ex.name, sets: 3, reps: 10, frequency: "DAILY" }]
-                                                                )}
-                                                                style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", minHeight: 34, padding: "0 12px", borderRadius: 10, background: inPlan ? "#e3f4e8" : GREEN, color: inPlan ? "#1d5c34" : "#fff", border: inPlan ? "1px solid #a3d9b1" : 0, font: "600 13px 'Figtree', sans-serif", cursor: "pointer" }}
-                                                            >
+                                                            <button onClick={() => setPlanItems((prev) => inPlan ? prev.filter((p) => p.exerciseId !== ex.id) : [...prev, { exerciseId: ex.id, name: ex.name, sets: 3, reps: 10, frequency: "DAILY" }])} style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", minHeight: 34, padding: "0 12px", borderRadius: 10, background: inPlan ? "#e3f4e8" : GREEN, color: inPlan ? "#1d5c34" : "#fff", border: inPlan ? "1px solid #a3d9b1" : 0, font: "600 13px 'Figtree', sans-serif", cursor: "pointer" }}>
                                                                 {inPlan ? "✓ Added" : "Add"}
                                                             </button>
                                                         );
@@ -897,22 +1280,16 @@ export default function PhysioSessionPage() {
                                         );
                                     })}
                                 </div>
-                                {/* Diagnostic results */}
                                 {diagnostics.length > 0 && (
                                     <div style={{ flexShrink: 0, borderTop: `1px solid ${BORDER}`, paddingTop: 12, display: "flex", flexDirection: "column", gap: 8 }}>
-                                        <div style={{ font: "600 12px 'Figtree', sans-serif", color: MUTED, textTransform: "uppercase", letterSpacing: "0.04em" }}>
-                                            Sent for testing ({diagnostics.length})
-                                        </div>
+                                        <div style={{ font: "600 12px 'Figtree', sans-serif", color: MUTED, textTransform: "uppercase", letterSpacing: "0.04em" }}>Sent for testing ({diagnostics.length})</div>
                                         {diagnostics.map((d) => (
                                             <div key={d.id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "8px 10px", borderRadius: 8, background: d.feedbackAt ? "#e3f4e8" : "#f4f8fb", border: `1px solid ${d.feedbackAt ? "#a3d9b1" : BORDER}` }}>
                                                 <div style={{ font: "600 13px 'Figtree', sans-serif" }}>{d.exercise.name}</div>
                                                 {d.feedbackAt ? (
                                                     <div style={{ display: "flex", alignItems: "center", gap: 8, font: "400 12px 'Figtree', sans-serif" }}>
-                                                        <span style={{ padding: "2px 8px", borderRadius: 99, background: d.feel === "painful" ? "#fce4e4" : d.feel === "easy" ? "#e3f4e8" : "#fdf1d8", color: d.feel === "painful" ? "#7f1d1d" : d.feel === "easy" ? "#1d5c34" : "#7a4f00", fontWeight: 600 }}>
-                                                            {d.feel ?? "—"}
-                                                        </span>
+                                                        <span style={{ padding: "2px 8px", borderRadius: 99, background: d.feel === "painful" ? "#fce4e4" : d.feel === "easy" ? "#e3f4e8" : "#fdf1d8", color: d.feel === "painful" ? "#7f1d1d" : d.feel === "easy" ? "#1d5c34" : "#7a4f00", fontWeight: 600 }}>{d.feel ?? "—"}</span>
                                                         {d.painScore !== null && <span style={{ color: MUTED }}>Pain {d.painScore}/10</span>}
-                                                        {d.feedbackNote && <span style={{ color: MUTED, maxWidth: 100, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{d.feedbackNote}</span>}
                                                     </div>
                                                 ) : (
                                                     <span style={{ font: "400 12px 'Figtree', sans-serif", color: MUTED }}>Waiting…</span>
@@ -921,33 +1298,11 @@ export default function PhysioSessionPage() {
                                         ))}
                                     </div>
                                 )}
-
-                                <div style={{ flexShrink: 0, borderTop: `1px solid ${BORDER}`, paddingTop: 12, display: "flex", flexDirection: "column", gap: 8 }}>
-                                    {planError && (
-                                        <div style={{ font: "400 12px 'Figtree', sans-serif", color: "#b91c1c", padding: "6px 10px", background: "#fee2e2", borderRadius: 8 }}>{planError}</div>
-                                    )}
-                                    {planSent && (
-                                        <div style={{ font: "400 12px 'Figtree', sans-serif", color: "#1d5c34", padding: "6px 10px", background: "#e3f4e8", borderRadius: 8 }}>Plan sent to patient.</div>
-                                    )}
-                                    <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                                        <div style={{ flex: 1 }}>
-                                            <div style={{ font: "600 14px 'Figtree', sans-serif" }}>{planItems.length} in the plan</div>
-                                            <div style={{ font: "400 12px 'Figtree', sans-serif", color: MUTED }}>Edit sets/reps in the Plan tab</div>
-                                        </div>
-                                        <button
-                                            onClick={sendPlan}
-                                            disabled={planItems.length === 0 || sendingPlan || planSent}
-                                            style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", minHeight: 40, padding: "0 16px", borderRadius: 10, background: planItems.length === 0 || planSent ? "#9db8a0" : GREEN, color: "#fff", font: "600 14px 'Figtree', sans-serif", border: 0, cursor: planItems.length === 0 || planSent ? "not-allowed" : "pointer" }}
-                                        >
-                                            {sendingPlan ? "Sending…" : planSent ? "Sent ✓" : "Send plan to patient"}
-                                        </button>
-                                    </div>
-                                </div>
                             </div>
                         )}
 
                         {/* Plan tab */}
-                        {activeTab === "plan" && (
+                        {desktopTab === "plan" && (
                             <div style={{ padding: 16, flex: 1, overflowY: "auto", display: "flex", flexDirection: "column", gap: 10 }}>
                                 {planItems.length === 0 ? (
                                     <div style={{ textAlign: "center", paddingTop: 32 }}>
@@ -958,34 +1313,18 @@ export default function PhysioSessionPage() {
                                     <div key={item.exerciseId} style={{ background: "#f4f8fb", border: `1px solid #d9e3ec`, borderRadius: 10, padding: "10px 12px" }}>
                                         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
                                             <span style={{ font: "600 14px 'Figtree', sans-serif", color: NAV }}>{item.name}</span>
-                                            <button
-                                                onClick={() => setPlanItems((prev) => prev.filter((p) => p.exerciseId !== item.exerciseId))}
-                                                style={{ background: "none", border: "none", color: "#b91c1c", font: "600 12px 'Figtree', sans-serif", cursor: "pointer" }}
-                                            >
-                                                Remove
-                                            </button>
+                                            <button onClick={() => setPlanItems((prev) => prev.filter((p) => p.exerciseId !== item.exerciseId))} style={{ background: "none", border: "none", color: "#b91c1c", font: "600 12px 'Figtree', sans-serif", cursor: "pointer" }}>Remove</button>
                                         </div>
                                         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 6 }}>
                                             {(["sets", "reps"] as const).map((field) => (
                                                 <div key={field}>
                                                     <label style={{ display: "block", font: "600 11px 'Figtree', sans-serif", color: MUTED, textTransform: "uppercase", marginBottom: 2 }}>{field}</label>
-                                                    <input
-                                                        type="number"
-                                                        min={1}
-                                                        max={field === "sets" ? 10 : 100}
-                                                        value={item[field]}
-                                                        onChange={(e) => setPlanItems((prev) => prev.map((p) => p.exerciseId === item.exerciseId ? { ...p, [field]: Math.max(1, Number(e.target.value)) } : p))}
-                                                        style={{ width: "100%", border: "1px solid #c3d1de", borderRadius: 8, padding: "5px 8px", font: "14px 'Figtree', sans-serif", color: NAV }}
-                                                    />
+                                                    <input type="number" min={1} max={field === "sets" ? 10 : 100} value={item[field]} onChange={(e) => setPlanItems((prev) => prev.map((p) => p.exerciseId === item.exerciseId ? { ...p, [field]: Math.max(1, Number(e.target.value)) } : p))} style={{ width: "100%", border: "1px solid #c3d1de", borderRadius: 8, padding: "5px 8px", font: "14px 'Figtree', sans-serif", color: NAV, boxSizing: "border-box" }} />
                                                 </div>
                                             ))}
                                             <div>
                                                 <label style={{ display: "block", font: "600 11px 'Figtree', sans-serif", color: MUTED, textTransform: "uppercase", marginBottom: 2 }}>Freq</label>
-                                                <select
-                                                    value={item.frequency}
-                                                    onChange={(e) => setPlanItems((prev) => prev.map((p) => p.exerciseId === item.exerciseId ? { ...p, frequency: e.target.value } : p))}
-                                                    style={{ width: "100%", border: "1px solid #c3d1de", borderRadius: 8, padding: "5px 8px", font: "13px 'Figtree', sans-serif", color: NAV }}
-                                                >
+                                                <select value={item.frequency} onChange={(e) => setPlanItems((prev) => prev.map((p) => p.exerciseId === item.exerciseId ? { ...p, frequency: e.target.value } : p))} style={{ width: "100%", border: "1px solid #c3d1de", borderRadius: 8, padding: "5px 8px", font: "13px 'Figtree', sans-serif", color: NAV }}>
                                                     <option value="DAILY">Daily</option>
                                                     <option value="TWICE_DAILY">2× daily</option>
                                                     <option value="ALTERNATE_DAYS">Alt days</option>
@@ -996,118 +1335,60 @@ export default function PhysioSessionPage() {
                                         </div>
                                     </div>
                                 ))}
+                                {planItems.length > 0 && (
+                                    <div style={{ borderTop: `1px solid ${BORDER}`, paddingTop: 12, display: "flex", gap: 8 }}>
+                                        {planError && <div style={{ font: "400 12px 'Figtree', sans-serif", color: "#b91c1c", padding: "6px 10px", background: "#fee2e2", borderRadius: 8 }}>{planError}</div>}
+                                        {planSent && <div style={{ font: "400 12px 'Figtree', sans-serif", color: "#1d5c34", padding: "6px 10px", background: "#e3f4e8", borderRadius: 8 }}>Plan sent.</div>}
+                                        <button onClick={sendPlan} disabled={sendingPlan || planSent} style={{ flex: 1, minHeight: 44, borderRadius: 10, border: 0, background: planSent ? "#9db8a0" : GREEN, color: "#fff", font: "600 14px 'Figtree', sans-serif", cursor: planSent ? "not-allowed" : "pointer" }}>
+                                            {sendingPlan ? "Sending…" : planSent ? "Sent ✓" : "Send plan to patient"}
+                                        </button>
+                                    </div>
+                                )}
                             </div>
                         )}
 
                         {/* Refer tab */}
-                        {activeTab === "refer" && (
+                        {desktopTab === "refer" && (
                             <div style={{ padding: 16, flex: 1, overflowY: "auto", display: "flex", flexDirection: "column", gap: 12 }}>
                                 {referSent ? (
                                     <div style={{ background: "#e3f4e8", border: "1px solid #a3d9b1", borderRadius: 12, padding: 16 }}>
                                         <p style={{ font: "600 14px 'Figtree', sans-serif", color: "#1d5c34", margin: 0 }}>Referral sent</p>
-                                        <p style={{ font: "400 13px 'Figtree', sans-serif", color: "#1d5c34", margin: "4px 0 0" }}>
-                                            The patient will be notified and must consent before their information is shared.
-                                        </p>
-                                        <button
-                                            onClick={() => { setReferSent(false); setReferReason(""); setReferError(null); }}
-                                            style={{ marginTop: 10, font: "600 13px 'Figtree', sans-serif", color: GREEN, background: "none", border: "none", cursor: "pointer", padding: 0 }}
-                                        >
-                                            Send another referral
-                                        </button>
+                                        <p style={{ font: "400 13px 'Figtree', sans-serif", color: "#1d5c34", margin: "4px 0 0" }}>The patient must consent before their information is shared.</p>
+                                        <button onClick={() => { setReferSent(false); setReferReason(""); setReferError(null); }} style={{ marginTop: 10, font: "600 13px 'Figtree', sans-serif", color: GREEN, background: "none", border: "none", cursor: "pointer", padding: 0 }}>Send another</button>
                                     </div>
                                 ) : (
                                     <>
                                         <p style={{ font: "600 14px 'Figtree', sans-serif", color: NAV, margin: 0 }}>Refer to specialist</p>
-
-                                        {/* Discipline */}
                                         <div>
                                             <div style={{ font: "600 12px 'Figtree', sans-serif", color: MUTED, marginBottom: 6 }}>Discipline</div>
                                             <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
-                                                {([
-                                                    ["PHYSIOTHERAPY", "Physio"],
-                                                    ["OCCUPATIONAL_THERAPY", "OT"],
-                                                    ["SPEECH_THERAPY", "Speech"],
-                                                    ["PROSTHETICS", "Prosthetics"],
-                                                    ["ORTHOTICS", "Orthotics"],
-                                                ] as [string, string][]).map(([val, label]) => (
-                                                    <button
-                                                        key={val}
-                                                        onClick={() => setReferDiscipline(val)}
-                                                        style={{
-                                                            padding: "5px 10px",
-                                                            borderRadius: 8,
-                                                            border: referDiscipline === val ? `1.5px solid ${GREEN}` : "1.5px solid #c3d1de",
-                                                            background: referDiscipline === val ? "#e6f4e1" : "#fff",
-                                                            font: "600 12px 'Figtree', sans-serif",
-                                                            color: referDiscipline === val ? "#0f5a08" : NAV,
-                                                            cursor: "pointer",
-                                                        }}
-                                                    >
-                                                        {label}
-                                                    </button>
+                                                {([["PHYSIOTHERAPY", "Physio"], ["OCCUPATIONAL_THERAPY", "OT"], ["SPEECH_THERAPY", "Speech"], ["PROSTHETICS", "Prosthetics"], ["ORTHOTICS", "Orthotics"]] as [string, string][]).map(([val, label]) => (
+                                                    <button key={val} onClick={() => setReferDiscipline(val)} style={{ padding: "5px 10px", borderRadius: 8, border: referDiscipline === val ? `1.5px solid ${GREEN}` : "1.5px solid #c3d1de", background: referDiscipline === val ? "#e6f4e1" : "#fff", font: "600 12px 'Figtree', sans-serif", color: referDiscipline === val ? "#0f5a08" : NAV, cursor: "pointer" }}>{label}</button>
                                                 ))}
                                             </div>
                                         </div>
-
-                                        {/* Urgency */}
                                         <div>
                                             <div style={{ font: "600 12px 'Figtree', sans-serif", color: MUTED, marginBottom: 6 }}>Urgency</div>
                                             <div style={{ display: "flex", gap: 6 }}>
                                                 {(["ROUTINE", "SOON", "URGENT"] as const).map((u) => (
-                                                    <button
-                                                        key={u}
-                                                        onClick={() => setReferUrgency(u)}
-                                                        style={{
-                                                            padding: "5px 10px",
-                                                            borderRadius: 8,
-                                                            border: referUrgency === u ? `1.5px solid ${u === "URGENT" ? "#b91c1c" : GREEN}` : "1.5px solid #c3d1de",
-                                                            background: referUrgency === u ? (u === "URGENT" ? "#fce4e4" : "#e6f4e1") : "#fff",
-                                                            font: "600 12px 'Figtree', sans-serif",
-                                                            color: referUrgency === u ? (u === "URGENT" ? "#7f1d1d" : "#0f5a08") : NAV,
-                                                            cursor: "pointer",
-                                                        }}
-                                                    >
-                                                        {u}
-                                                    </button>
+                                                    <button key={u} onClick={() => setReferUrgency(u)} style={{ padding: "5px 10px", borderRadius: 8, border: referUrgency === u ? `1.5px solid ${u === "URGENT" ? "#b91c1c" : GREEN}` : "1.5px solid #c3d1de", background: referUrgency === u ? (u === "URGENT" ? "#fce4e4" : "#e6f4e1") : "#fff", font: "600 12px 'Figtree', sans-serif", color: referUrgency === u ? (u === "URGENT" ? "#7f1d1d" : "#0f5a08") : NAV, cursor: "pointer" }}>{u}</button>
                                                 ))}
                                             </div>
                                         </div>
-
-                                        {/* Reason */}
                                         <div>
                                             <div style={{ font: "600 12px 'Figtree', sans-serif", color: MUTED, marginBottom: 6 }}>Reason *</div>
-                                            <textarea
-                                                value={referReason}
-                                                onChange={(e) => setReferReason(e.target.value)}
-                                                rows={4}
-                                                placeholder="Clinical reason for referral (min 10 characters)"
-                                                style={{ display: "block", width: "100%", border: "1px solid #b4c4d3", borderRadius: 10, padding: "8px 10px", font: "13px/1.4 'Figtree', sans-serif", color: NAV, background: "#fff", resize: "vertical" }}
-                                            />
+                                            <textarea value={referReason} onChange={(e) => setReferReason(e.target.value)} rows={4} placeholder="Clinical reason (min 10 characters)" style={{ display: "block", width: "100%", border: "1px solid #b4c4d3", borderRadius: 10, padding: "8px 10px", font: "13px/1.4 'Figtree', sans-serif", color: NAV, background: "#fff", resize: "vertical", boxSizing: "border-box" }} />
                                         </div>
-
-                                        {/* Share toggles */}
                                         <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
                                             <div style={{ font: "600 12px 'Figtree', sans-serif", color: MUTED }}>Share with specialist (patient must consent)</div>
-                                            {[
-                                                { key: "note", label: "Assessment note", checked: referShareNote, set: setReferShareNote },
-                                                { key: "plan", label: "Exercise plan", checked: referSharePlan, set: setReferSharePlan },
-                                            ].map(({ key, label, checked, set }) => (
+                                            {[{ key: "note", label: "Assessment note", checked: referShareNote, set: setReferShareNote }, { key: "plan", label: "Exercise plan", checked: referSharePlan, set: setReferSharePlan }].map(({ key, label, checked, set }) => (
                                                 <label key={key} style={{ display: "flex", alignItems: "center", gap: 8, cursor: "pointer" }}>
-                                                    <input
-                                                        type="checkbox"
-                                                        checked={checked}
-                                                        onChange={(e) => set(e.target.checked)}
-                                                        style={{ width: 16, height: 16, accentColor: GREEN }}
-                                                    />
+                                                    <input type="checkbox" checked={checked} onChange={(e) => set(e.target.checked)} style={{ width: 16, height: 16, accentColor: GREEN }} />
                                                     <span style={{ font: "400 13px 'Figtree', sans-serif", color: NAV }}>{label}</span>
                                                 </label>
                                             ))}
                                         </div>
-
-                                        {referError && (
-                                            <p style={{ font: "400 13px 'Figtree', sans-serif", color: "#b91c1c", margin: 0 }}>{referError}</p>
-                                        )}
-
+                                        {referError && <p style={{ font: "400 13px 'Figtree', sans-serif", color: "#b91c1c", margin: 0 }}>{referError}</p>}
                                         <button
                                             disabled={referReason.trim().length < 10 || referSending || !session}
                                             onClick={async () => {
@@ -1115,22 +1396,8 @@ export default function PhysioSessionPage() {
                                                 setReferSending(true);
                                                 setReferError(null);
                                                 try {
-                                                    const res = await fetch("/api/proxy/referrals", {
-                                                        method: "POST",
-                                                        headers: { "Content-Type": "application/json" },
-                                                        body: JSON.stringify({
-                                                            patientId: session.patientId,
-                                                            toDiscipline: referDiscipline,
-                                                            reason: referReason,
-                                                            urgency: referUrgency,
-                                                            shareAssessmentNote: referShareNote,
-                                                            sharePlan: referSharePlan,
-                                                        }),
-                                                    });
-                                                    if (!res.ok) {
-                                                        const b = await res.json().catch(() => ({}));
-                                                        throw new Error((b as { message?: string }).message ?? "Failed to send referral");
-                                                    }
+                                                    const res = await fetch("/api/proxy/referrals", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ patientId: session.patientId, toDiscipline: referDiscipline, reason: referReason, urgency: referUrgency, shareAssessmentNote: referShareNote, sharePlan: referSharePlan }) });
+                                                    if (!res.ok) { const b = await res.json().catch(() => ({})); throw new Error((b as { message?: string }).message ?? "Failed"); }
                                                     setReferSent(true);
                                                 } catch (e) {
                                                     setReferError((e as Error).message);
@@ -1138,19 +1405,7 @@ export default function PhysioSessionPage() {
                                                     setReferSending(false);
                                                 }
                                             }}
-                                            style={{
-                                                display: "flex",
-                                                alignItems: "center",
-                                                justifyContent: "center",
-                                                width: "100%",
-                                                minHeight: 44,
-                                                borderRadius: 10,
-                                                background: referReason.trim().length >= 10 && !referSending ? GREEN : "#9db8a0",
-                                                color: "#fff",
-                                                font: "600 14px 'Figtree', sans-serif",
-                                                border: 0,
-                                                cursor: referReason.trim().length >= 10 && !referSending ? "pointer" : "not-allowed",
-                                            }}
+                                            style={{ display: "flex", alignItems: "center", justifyContent: "center", width: "100%", minHeight: 44, borderRadius: 10, background: referReason.trim().length >= 10 && !referSending ? GREEN : "#9db8a0", color: "#fff", font: "600 14px 'Figtree', sans-serif", border: 0, cursor: referReason.trim().length >= 10 && !referSending ? "pointer" : "not-allowed" }}
                                         >
                                             {referSending ? "Sending…" : "Send referral"}
                                         </button>
@@ -1162,92 +1417,7 @@ export default function PhysioSessionPage() {
                 </aside>
             </div>
 
-            {/* Exercise preview modal */}
-            {previewEx && (
-                <div
-                    onClick={() => setPreviewEx(null)}
-                    style={{
-                        position: "fixed", inset: 0, zIndex: 100,
-                        background: "rgba(2,36,73,0.72)", backdropFilter: "blur(4px)",
-                        display: "flex", alignItems: "center", justifyContent: "center",
-                        padding: 24,
-                    }}
-                >
-                    <div
-                        onClick={(e) => e.stopPropagation()}
-                        style={{
-                            background: "#fff", borderRadius: 18, padding: 24,
-                            width: "100%", maxWidth: 480,
-                            boxShadow: "0 24px 64px rgba(2,36,73,0.3)",
-                            display: "flex", flexDirection: "column", gap: 16,
-                        }}
-                    >
-                        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-                            <div>
-                                <div style={{ font: "700 17px 'Figtree', sans-serif", color: NAV }}>{previewEx.name}</div>
-                                <div style={{ font: "400 13px 'Figtree', sans-serif", color: MUTED, marginTop: 2 }}>
-                                    {previewEx.region} · Difficulty {previewEx.difficulty}/5
-                                </div>
-                            </div>
-                            <button
-                                onClick={() => setPreviewEx(null)}
-                                style={{ background: "none", border: "none", cursor: "pointer", color: MUTED, font: "400 22px sans-serif", lineHeight: 1, padding: "0 4px" }}
-                                aria-label="Close preview"
-                            >
-                                ×
-                            </button>
-                        </div>
-
-                        {previewEx.poseKey ? (
-                            <ExerciseViewer
-                                csvId={previewEx.poseKey}
-                                poseOverride={previewEx.poseData ?? undefined}
-                            />
-                        ) : previewEx.videoUrl ? (
-                            <div style={{ aspectRatio: "4/3", borderRadius: 12, overflow: "hidden", background: "#000" }}>
-                                <iframe
-                                    src={`https://www.youtube.com/embed/${previewEx.videoUrl}?autoplay=1`}
-                                    allow="autoplay; encrypted-media"
-                                    allowFullScreen
-                                    style={{ width: "100%", height: "100%", border: "none" }}
-                                />
-                            </div>
-                        ) : (
-                            <div style={{ aspectRatio: "4/3", borderRadius: 12, background: "#f0f4f8", display: "flex", alignItems: "center", justifyContent: "center" }}>
-                                <span style={{ font: "400 14px 'Figtree', sans-serif", color: MUTED }}>No animation available</span>
-                            </div>
-                        )}
-
-                        {previewEx.cues && (
-                            <div style={{ background: "#f4f8fb", borderRadius: 10, padding: "10px 14px" }}>
-                                <div style={{ font: "600 11px 'Figtree', sans-serif", color: MUTED, textTransform: "uppercase", letterSpacing: "0.04em", marginBottom: 4 }}>Cues</div>
-                                <p style={{ font: "400 13px/1.5 'Figtree', sans-serif", color: NAV, margin: 0 }}>{previewEx.cues}</p>
-                            </div>
-                        )}
-
-                        <div style={{ display: "flex", gap: 10 }}>
-                            <button
-                                onClick={() => { void sendDiagnosticExercise(previewEx.id); setPreviewEx(null); }}
-                                disabled={diagnostics.some((d) => d.exerciseId === previewEx.id)}
-                                style={{
-                                    flex: 1, minHeight: 44, borderRadius: 10, border: 0,
-                                    background: diagnostics.some((d) => d.exerciseId === previewEx.id) ? "#e3f4e8" : GREEN,
-                                    color: diagnostics.some((d) => d.exerciseId === previewEx.id) ? "#1d5c34" : "#fff",
-                                    font: "600 14px 'Figtree', sans-serif", cursor: "pointer",
-                                }}
-                            >
-                                {diagnostics.some((d) => d.exerciseId === previewEx.id) ? "Already sent ✓" : "Send to patient"}
-                            </button>
-                            <button
-                                onClick={() => setPreviewEx(null)}
-                                style={{ minHeight: 44, padding: "0 20px", borderRadius: 10, border: `1px solid ${BORDER}`, background: "#fff", color: NAV, font: "600 14px 'Figtree', sans-serif", cursor: "pointer" }}
-                            >
-                                Close
-                            </button>
-                        </div>
-                    </div>
-                </div>
-            )}
+            {exercisePreviewModal}
         </div>
     );
 }

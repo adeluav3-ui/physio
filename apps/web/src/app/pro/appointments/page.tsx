@@ -4,74 +4,173 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 
 type Appointment = {
-    id: string;
-    startsAt: string;
-    endsAt: string;
-    status: string;
-    mode: string;
-    type: string;
+    id: string; startsAt: string; endsAt: string; status: string;
+    mode: string; type: string;
     patient: { user: { name: string } };
+    noteSigned?: boolean;
 };
 
+type ModeFilter = "ALL" | "VIDEO" | "AUDIO" | "CHAT";
+
 const MODE_LABEL: Record<string, string> = {
-    VIDEO: "Video",
-    CHAT: "Chat",
-    HOME: "Home visit",
-    ANY: "Any",
+    VIDEO: "Video", AUDIO: "Audio", CHAT: "Chat", HOME: "Home visit", ANY: "Any",
 };
 
 const TYPE_LABEL: Record<string, string> = {
-    ASSESSMENT: "Assessment",
-    FOLLOW_UP: "Follow-up",
+    ASSESSMENT: "Assessment", FOLLOW_UP: "Follow-up", FIRST_CONSULT: "First consultation",
 };
 
-function fmt(iso: string) {
-    return new Date(iso).toLocaleDateString("en-NG", {
-        weekday: "short", day: "numeric", month: "short", year: "numeric",
-    });
-}
+const FILTERS: { key: ModeFilter; label: string }[] = [
+    { key: "ALL", label: "All" },
+    { key: "VIDEO", label: "Video" },
+    { key: "AUDIO", label: "Audio" },
+    { key: "CHAT", label: "Chat" },
+];
+
 function fmtTime(iso: string) {
-    return new Date(iso).toLocaleTimeString("en-NG", { hour: "2-digit", minute: "2-digit" });
+    return new Date(iso).toLocaleTimeString("en-NG", { hour: "numeric", minute: "2-digit" });
 }
 
-function ApptCard({ a }: { a: Appointment }) {
-    const sessionLive = new Date(a.endsAt) > new Date();
-    const canStart = (a.status === "CONFIRMED" || a.status === "IN_PROGRESS") && sessionLive;
+function fmtDate(iso: string) {
+    return new Date(iso).toLocaleDateString("en-NG", { weekday: "short", day: "numeric", month: "short" });
+}
+
+function minsUntil(iso: string) {
+    return Math.round((new Date(iso).getTime() - Date.now()) / 60_000);
+}
+
+function initials(name: string) {
+    return name.split(" ").slice(0, 2).map(w => w[0]).join("").toUpperCase();
+}
+
+type ApptStatusInfo = {
+    chipLabel: string; chipCls: string; btnLabel: string; btnHref: string; isJoin: boolean;
+};
+
+function getStatus(a: Appointment, isToday: boolean): ApptStatusInfo {
+    const isLive = new Date(a.endsAt) > new Date();
+    const mins = minsUntil(a.startsAt);
+    const active = (a.status === "CONFIRMED" || a.status === "IN_PROGRESS") && isLive;
+
+    if (a.status === "IN_PROGRESS")
+        return { chipLabel: "In progress", chipCls: "chip ok", btnLabel: "Join", btnHref: `/pro/session/${a.id}`, isJoin: true };
+    if (active && mins >= 0 && mins <= 30 && isToday)
+        return { chipLabel: `In ${mins} min`, chipCls: "chip ok", btnLabel: "Join", btnHref: `/pro/session/${a.id}`, isJoin: true };
+    if (active)
+        return { chipLabel: "Confirmed", chipCls: "chip", btnLabel: "Open", btnHref: `/pro/session/${a.id}`, isJoin: false };
+    if (a.status === "PENDING")
+        return { chipLabel: "Pending", chipCls: "chip warn", btnLabel: "Open", btnHref: `/pro/session/${a.id}`, isJoin: false };
+    // Past — check note
+    if (!isLive && a.noteSigned === true)
+        return { chipLabel: "Note signed", chipCls: "chip ok", btnLabel: "Open", btnHref: `/pro/session/${a.id}`, isJoin: false };
+    if (!isLive && (a.status === "CONFIRMED" || a.status === "IN_PROGRESS"))
+        return { chipLabel: "Note to sign", chipCls: "chip warn", btnLabel: "Write note", btnHref: `/pro/session/${a.id}/note`, isJoin: false };
+    if (a.status === "COMPLETED")
+        return { chipLabel: a.noteSigned === false ? "Note to sign" : "Note signed", chipCls: a.noteSigned === false ? "chip warn" : "chip ok", btnLabel: a.noteSigned === false ? "Write note" : "Open", btnHref: a.noteSigned === false ? `/pro/session/${a.id}/note` : `/pro/session/${a.id}`, isJoin: false };
+
+    return { chipLabel: a.status, chipCls: "chip", btnLabel: "Open", btnHref: `/pro/session/${a.id}`, isJoin: false };
+}
+
+function MobileCard({ a, isToday }: { a: Appointment; isToday: boolean }) {
+    const { chipLabel, chipCls, btnLabel, btnHref, isJoin } = getStatus(a, isToday);
+    const timeStr = isToday
+        ? `${fmtTime(a.startsAt)}–${fmtTime(a.endsAt)}`
+        : `${fmtDate(a.startsAt)} · ${fmtTime(a.startsAt)}`;
+
     return (
-        <div className="card" style={{ display: "flex", alignItems: "center", gap: "14px", padding: "14px 20px" }}>
+        <div className="card" style={{ padding: "14px 16px", display: "flex", alignItems: "center", gap: 12 }}>
             <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ font: "600 15px 'Figtree',sans-serif" }}>{a.patient.user.name}</div>
-                <div className="muted" style={{ font: "400 13px 'Figtree',sans-serif", marginTop: "2px" }}>
-                    {fmt(a.startsAt)} · {fmtTime(a.startsAt)}–{fmtTime(a.endsAt)}
+                <div style={{ font: "700 16px/1.25 'Figtree',sans-serif", overflowWrap: "anywhere", color: "#022449" }}>
+                    {a.patient.user.name}
                 </div>
-                <div className="muted" style={{ font: "400 12px 'Figtree',sans-serif", marginTop: "1px" }}>
+                <div style={{ font: "400 14px 'Figtree',sans-serif", color: "#4f6478", marginTop: 2 }}>
                     {TYPE_LABEL[a.type] ?? a.type} · {MODE_LABEL[a.mode] ?? a.mode}
                 </div>
+                <div style={{ font: "600 14px 'Figtree',sans-serif", color: "#022449", marginTop: 2 }}>
+                    {timeStr}
+                </div>
             </div>
-            {canStart && (
-                <Link href={`/pro/session/${a.id}`} className="btn" style={{ flexShrink: 0, font: "600 13px 'Figtree',sans-serif", padding: "8px 14px" }}>
-                    Open
+            <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 6, flexShrink: 0 }}>
+                <span className={chipCls}>{chipLabel}</span>
+                <Link href={btnHref} className={isJoin ? "btn" : "btn2"}
+                    style={{ minHeight: 44, minWidth: 80, fontSize: 13, padding: "0 14px", textAlign: "center", display: "inline-flex", alignItems: "center", justifyContent: "center" }}>
+                    {btnLabel}
                 </Link>
-            )}
+            </div>
         </div>
     );
 }
 
-function Section({ title, items, empty }: { title: string; items: Appointment[]; empty?: string }) {
+function DesktopRow({ a, isToday }: { a: Appointment; isToday: boolean }) {
+    const { chipLabel, chipCls, btnLabel, btnHref, isJoin } = getStatus(a, isToday);
+    const timeStr = isToday
+        ? `${fmtTime(a.startsAt)}–${fmtTime(a.endsAt)}`
+        : `${fmtDate(a.startsAt)} · ${fmtTime(a.startsAt)}`;
+
     return (
-        <div style={{ marginBottom: "24px" }}>
-            <div style={{ font: "600 13px 'Figtree',sans-serif", letterSpacing: "0.06em", textTransform: "uppercase", color: "var(--muted)", marginBottom: "10px" }}>
-                {title} <span style={{ font: "500 12px 'Figtree',sans-serif", letterSpacing: 0 }}>({items.length})</span>
+        <div className="row" style={{ flexWrap: "nowrap" }}>
+            {/* Avatar */}
+            <div style={{ width: 44, height: 44, borderRadius: 99, background: "#e6f4e1", color: "#0f5a08", display: "flex", alignItems: "center", justifyContent: "center", font: "700 15px 'Figtree',sans-serif", flexShrink: 0 }}>
+                {initials(a.patient.user.name)}
             </div>
-            {items.length === 0 ? (
-                <div className="card" style={{ padding: "14px 20px" }}>
-                    <span className="muted" style={{ font: "400 14px 'Figtree',sans-serif" }}>{empty ?? "None"}</span>
+            {/* Name + meta */}
+            <div style={{ flex: 1, minWidth: 0 }}>
+                <div style={{ font: "600 15px 'Figtree',sans-serif", color: "#022449", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                    {a.patient.user.name}
                 </div>
-            ) : (
-                <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
-                    {items.map(a => <ApptCard key={a.id} a={a} />)}
+                <div style={{ font: "400 13px 'Figtree',sans-serif", color: "#4f6478" }}>
+                    {TYPE_LABEL[a.type] ?? a.type} · {MODE_LABEL[a.mode] ?? a.mode}
                 </div>
-            )}
+            </div>
+            {/* Time */}
+            <div style={{ width: 160, font: "600 14px 'Figtree',sans-serif", color: "#022449", flexShrink: 0 }}>
+                {timeStr}
+            </div>
+            {/* Chip */}
+            <span className={chipCls} style={{ flexShrink: 0 }}>{chipLabel}</span>
+            {/* Button */}
+            <Link href={btnHref} className={isJoin ? "btn" : "btn2"}
+                style={{ minHeight: 44, minWidth: 80, fontSize: 13, padding: "0 14px", flexShrink: 0, display: "inline-flex", alignItems: "center", justifyContent: "center" }}>
+                {btnLabel}
+            </Link>
+        </div>
+    );
+}
+
+function Section({ title, items, empty, isToday }: {
+    title: string; items: Appointment[]; empty?: string; isToday?: boolean;
+}) {
+    const today = !!isToday;
+    return (
+        <div style={{ marginBottom: 16 }}>
+            {/* Mobile path */}
+            <div className="md:hidden">
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
+                    <span style={{ font: "700 15px 'Figtree',sans-serif", color: "#022449" }}>{title}</span>
+                    <span style={{ font: "600 13px 'Figtree',sans-serif", color: "#4f6478" }}>{items.length}</span>
+                </div>
+                {items.length === 0 ? (
+                    <div className="card" style={{ padding: "14px 16px", font: "400 14px 'Figtree',sans-serif", color: "#4f6478" }}>
+                        {empty ?? "None"}
+                    </div>
+                ) : (
+                    <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+                        {items.map(a => <MobileCard key={a.id} a={a} isToday={today} />)}
+                    </div>
+                )}
+            </div>
+
+            {/* Desktop path */}
+            <div className="card hidden md:block" style={{ padding: "0 20px 8px" }}>
+                <div style={{ font: "700 17px 'Figtree',sans-serif", color: "#022449", padding: "14px 0 4px" }}>{title}</div>
+                {items.length === 0 ? (
+                    <div style={{ padding: "12px 0 10px", font: "400 14px 'Figtree',sans-serif", color: "#4f6478" }}>
+                        {empty ?? "None"}
+                    </div>
+                ) : (
+                    items.map(a => <DesktopRow key={a.id} a={a} isToday={today} />)
+                )}
+            </div>
         </div>
     );
 }
@@ -79,6 +178,7 @@ function Section({ title, items, empty }: { title: string; items: Appointment[];
 export default function PhysioAppointmentsPage() {
     const [appointments, setAppointments] = useState<Appointment[]>([]);
     const [loading, setLoading] = useState(true);
+    const [modeFilter, setModeFilter] = useState<ModeFilter>("ALL");
 
     useEffect(() => {
         fetch("/api/proxy/booking/appointments")
@@ -91,47 +191,69 @@ export default function PhysioAppointmentsPage() {
     const now = new Date();
     const todayKey = now.toDateString();
 
-    // A session is "live" if it hasn't ended yet (endsAt in the future).
     const isLive = (a: Appointment) => new Date(a.endsAt) > now;
     const isActive = (a: Appointment) =>
         (a.status === "CONFIRMED" || a.status === "IN_PROGRESS") && isLive(a);
 
-    const today = appointments.filter(a =>
-        isActive(a) && new Date(a.startsAt).toDateString() === todayKey
-    ).sort((a, b) => a.startsAt.localeCompare(b.startsAt));
+    const applyFilter = (list: Appointment[]) =>
+        modeFilter === "ALL" ? list : list.filter(a => a.mode === modeFilter);
 
-    const upcoming = appointments.filter(a =>
+    const today = applyFilter(appointments.filter(a =>
+        isActive(a) && new Date(a.startsAt).toDateString() === todayKey,
+    ).sort((a, b) => a.startsAt.localeCompare(b.startsAt)));
+
+    const upcoming = applyFilter(appointments.filter(a =>
         isActive(a) &&
         new Date(a.startsAt).toDateString() !== todayKey &&
-        new Date(a.startsAt) > now
-    ).sort((a, b) => a.startsAt.localeCompare(b.startsAt));
+        new Date(a.startsAt) > now,
+    ).sort((a, b) => a.startsAt.localeCompare(b.startsAt)));
 
-    const past = appointments.filter(a =>
+    const past = applyFilter(appointments.filter(a =>
         a.status === "COMPLETED" || a.status === "REFUNDED" || a.status === "NO_SHOW" ||
-        // CONFIRMED/IN_PROGRESS whose endsAt already passed — awaiting SOAP note or sweep
-        ((a.status === "CONFIRMED" || a.status === "IN_PROGRESS") && !isLive(a))
-    ).sort((a, b) => b.startsAt.localeCompare(a.startsAt));
+        ((a.status === "CONFIRMED" || a.status === "IN_PROGRESS") && !isLive(a)),
+    ).sort((a, b) => b.startsAt.localeCompare(a.startsAt)));
 
-    const cancelled = appointments.filter(a => a.status === "CANCELLED")
-        .sort((a, b) => b.startsAt.localeCompare(a.startsAt));
+    const filterPills = FILTERS.map(f => (
+        <button key={f.key} onClick={() => setModeFilter(f.key)} style={{
+            minHeight: 44, padding: "0 16px", borderRadius: 99, border: "1px solid",
+            borderColor: modeFilter === f.key ? "#4eb91e" : "#c3d1de",
+            background: modeFilter === f.key ? "#e6f4e1" : "#fff",
+            color: modeFilter === f.key ? "#0f5a08" : "#022449",
+            font: "600 14px 'Figtree',sans-serif", display: "inline-flex", alignItems: "center",
+            whiteSpace: "nowrap" as const, cursor: "pointer", fontFamily: "inherit",
+        }}>
+            {f.label}
+        </button>
+    ));
 
     return (
         <div>
-            <div style={{ marginBottom: "24px" }}>
-                <h1 style={{ font: "700 24px 'Figtree',sans-serif", margin: 0 }}>Schedule</h1>
-                <p className="muted" style={{ font: "400 14px 'Figtree',sans-serif", marginTop: "4px" }}>
-                    {today.length + upcoming.length} upcoming appointment{today.length + upcoming.length !== 1 ? "s" : ""}
-                </p>
+            {/* Page header */}
+            <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", flexWrap: "wrap", gap: 12, marginBottom: 16 }}>
+                <div>
+                    <h1 style={{ font: "700 24px 'Figtree',sans-serif", margin: 0, color: "#022449" }}>Schedule</h1>
+                    <div style={{ font: "400 14px 'Figtree',sans-serif", color: "#4f6478", marginTop: 4 }}>
+                        {today.length + upcoming.length} upcoming appointment{today.length + upcoming.length !== 1 ? "s" : ""}
+                    </div>
+                </div>
+                {/* Desktop: pills in header row */}
+                <div className="hidden md:flex" style={{ gap: 10 }}>
+                    {filterPills}
+                </div>
+            </div>
+
+            {/* Mobile: pills row (horizontal scroll) */}
+            <div className="md:hidden" style={{ display: "flex", gap: 8, overflowX: "auto", paddingBottom: 4, marginBottom: 16, scrollbarWidth: "none" }}>
+                {filterPills}
             </div>
 
             {loading ? (
-                <div className="muted" style={{ font: "400 14px 'Figtree',sans-serif", padding: "20px 0" }}>Loading…</div>
+                <div style={{ font: "400 14px 'Figtree',sans-serif", color: "#4f6478", padding: "20px 0" }}>Loading…</div>
             ) : (
                 <>
-                    <Section title="Today" items={today} empty="No sessions today." />
+                    <Section title="Today" items={today} empty="No sessions today." isToday />
                     <Section title="Upcoming" items={upcoming} empty="No upcoming appointments." />
                     <Section title="Past" items={past} empty="No past appointments yet." />
-                    <Section title="Cancelled" items={cancelled} />
                 </>
             )}
         </div>

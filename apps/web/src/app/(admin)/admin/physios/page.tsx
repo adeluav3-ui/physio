@@ -25,7 +25,7 @@ export default async function AdminVerificationPage() {
             <h1 style={{ font: "700 28px 'Figtree',sans-serif", margin: 0 }}>Verification queue</h1>
 
             {/* Stats */}
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(4,minmax(0,1fr))", gap: "14px", marginTop: "20px" }}>
+            <div className="grid grid-cols-2 md:grid-cols-4" style={{ gap: "14px", marginTop: "20px" }}>
                 {[
                     { label: "Waiting for review", value: pending.length },
                     { label: "Open incidents", value: "—" },
@@ -62,9 +62,9 @@ export default async function AdminVerificationPage() {
                     ))}
                 </div>
 
-                {/* Detail panel — first in list */}
+                {/* Detail panel — first in list; hidden on mobile (tap list row to open detail page) */}
                 {first ? (
-                    <div className="card" style={{ flex: "2 1 420px" }}>
+                    <div className="card hidden md:block" style={{ flex: "2 1 420px" }}>
                         <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", gap: "10px" }}>
                             <div>
                                 <h2 style={{ font: "700 22px 'Figtree',sans-serif", margin: 0 }}>{first.user.name}</h2>
@@ -112,7 +112,7 @@ export default async function AdminVerificationPage() {
                         </div>
                     </div>
                 ) : (
-                    <div className="card" style={{ flex: "2 1 420px", color: "#4f6478", font: "400 15px 'Figtree',sans-serif" }}>
+                    <div className="card hidden md:block" style={{ flex: "2 1 420px", color: "#4f6478", font: "400 15px 'Figtree',sans-serif" }}>
                         Select a professional from the list to review their details.
                     </div>
                 )}

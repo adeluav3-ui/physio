@@ -295,11 +295,14 @@ export default function PatientRecordPage() {
                 </div>
             </div>
 
-            {/* Tabs */}
-            <div style={{ display: "flex", flexWrap: "wrap", borderBottom: "1px solid #d9e3ec", marginTop: "20px" }}>
-                {TABS.map(t => (
-                    <button key={t} type="button" className={`rtab${tab === t ? " rtabon" : ""}`} onClick={() => setTab(t)}>{t}</button>
-                ))}
+            {/* Tabs — sticky horizontal scroll strip */}
+            <div style={{ position: "sticky", top: 0, zIndex: 5, background: "#f4f8fb", marginTop: "20px", marginLeft: -16, marginRight: -16, paddingLeft: 16, paddingRight: 16, borderBottom: "1px solid #d9e3ec" }}>
+                <div style={{ display: "flex", overflowX: "auto", scrollbarWidth: "none" }}>
+                    {TABS.map(t => (
+                        <button key={t} type="button" className={`rtab${tab === t ? " rtabon" : ""}`}
+                            style={{ flexShrink: 0 }} onClick={() => setTab(t)}>{t}</button>
+                    ))}
+                </div>
             </div>
 
             {/* ── Overview tab ── */}
