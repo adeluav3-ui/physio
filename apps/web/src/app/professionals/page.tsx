@@ -21,6 +21,7 @@ export type PublicProfessional = {
     languages: string[];
     sessionTypes: string[];
     pilotParticipant: boolean;
+    yearsOfExperience: number | null;
     user: { id: string; name: string };
 };
 

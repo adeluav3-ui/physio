@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import type { PublicProfessional } from "./page";
+import { experienceLabel } from "@/lib/experience";
 
 const DISCIPLINE_LABELS: Record<string, string> = {
     PHYSIOTHERAPY: "Physiotherapy",
@@ -102,6 +103,7 @@ export default function ProfessionalsClient({ professionals }: { professionals: 
                                 </div>
                                 <div className="muted" style={{ font: "500 15px 'Figtree',sans-serif", marginTop: "4px" }}>
                                     {DISCIPLINE_LABELS[p.discipline] ?? p.discipline}
+                                    {p.yearsOfExperience != null ? ` · ${experienceLabel(p.yearsOfExperience)}` : ""}
                                     {p.specialties?.length ? ` · ${p.specialties.join(", ")}` : ""}
                                     {p.languages?.length ? ` · ${p.languages.join(", ")}` : ""}
                                 </div>

@@ -49,6 +49,10 @@ export class PhysioController {
             serviceArea?: string;
             photoUrl?: string;
             sessionTypes?: string[];
+            yearsOfExperience?: number;
+            currentlyPracticing?: boolean;
+            practiceName?: string;
+            practiceLocation?: string;
         },
     ) {
         return this.physio.updateProfile(user, body);

@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { physioApplySchema, DISCIPLINE_LABELS, ID_TYPES, ID_TYPE_LABELS, type IdType } from "@physio/shared";
 import { FileUpload } from "@/components/file-upload";
+import { ExperienceFields } from "@/components/experience-fields";
 
 type Discipline = keyof typeof DISCIPLINE_LABELS;
 const DISCIPLINES = Object.entries(DISCIPLINE_LABELS) as [Discipline, string][];
@@ -55,6 +56,10 @@ export default function ProfessionalApplyPage() {
     const [specialties, setSpecialties] = useState("");
     const [bio, setBio] = useState("");
     const [serviceArea, setServiceArea] = useState("");
+    const [yearsOfExperience, setYearsOfExperience] = useState("");
+    const [currentlyPracticing, setCurrentlyPracticing] = useState<boolean | null>(null);
+    const [practiceName, setPracticeName] = useState("");
+    const [practiceLocation, setPracticeLocation] = useState("");
 
     // Step 3 — availability
     const [sessionLen, setSessionLen] = useState("45");
@@ -109,6 +114,11 @@ export default function ProfessionalApplyPage() {
             if (!specialties.trim()) return "List at least one specialty.";
             if (!bio.trim()) return "Write a short professional bio.";
             if (!serviceArea.trim()) return "Enter your service area.";
+            if (yearsOfExperience.trim() === "" || !/^\d+$/.test(yearsOfExperience.trim())) return "Enter your years of experience as a whole number.";
+            if (Number(yearsOfExperience) > 70) return "Enter a realistic number of years of experience.";
+            if (currentlyPracticing === null) return "Tell us whether you are currently practising.";
+            if (currentlyPracticing && !practiceName.trim()) return "Enter where you currently practise.";
+            if (currentlyPracticing && !practiceLocation.trim()) return "Enter the city/state of your current practice.";
         }
         if (step === 3) {
             if (!sessionLen.trim()) return "Enter your session length.";
@@ -140,6 +150,9 @@ export default function ProfessionalApplyPage() {
             specialties: specialties.split(",").map(s => s.trim()).filter(Boolean),
             bio,
             serviceArea,
+            yearsOfExperience: yearsOfExperience.trim() === "" ? undefined : Number(yearsOfExperience),
+            currentlyPracticing: currentlyPracticing ?? undefined,
+            ...(currentlyPracticing ? { practiceName: practiceName.trim(), practiceLocation: practiceLocation.trim() } : {}),
         });
         if (!parsed.success) {
             setError(parsed.error.issues[0]?.message ?? "Please check your inputs");
@@ -363,6 +376,12 @@ export default function ProfessionalApplyPage() {
                                         <label style={{ display: "block", font: "600 13px 'Figtree',sans-serif", marginBottom: "6px" }}>Service area</label>
                                         <input className="in" value={serviceArea} onChange={e => setServiceArea(e.target.value)} placeholder="City or region, e.g. Lagos Island" />
                                     </div>
+                                    <ExperienceFields
+                                        years={yearsOfExperience} setYears={setYearsOfExperience}
+                                        practicing={currentlyPracticing} setPracticing={setCurrentlyPracticing}
+                                        practiceName={practiceName} setPracticeName={setPracticeName}
+                                        practiceLocation={practiceLocation} setPracticeLocation={setPracticeLocation}
+                                    />
                                 </div>
                             </>
                         )}
@@ -464,6 +483,13 @@ export default function ProfessionalApplyPage() {
                                     <ReviewRow label="Specialties" value={specialties} />
                                     <ReviewRow label="Bio" value={bio} />
                                     <ReviewRow label="Service area" value={serviceArea} />
+                                </ReviewSection>
+
+                                <ReviewSection title="Experience & current practice">
+                                    <ReviewRow label="Years of experience" value={yearsOfExperience} />
+                                    <ReviewRow label="Currently practising" value={currentlyPracticing === null ? "" : currentlyPracticing ? "Yes" : "No"} />
+                                    {currentlyPracticing && <ReviewRow label="Where" value={practiceName} />}
+                                    {currentlyPracticing && <ReviewRow label="City / state" value={practiceLocation} />}
                                 </ReviewSection>
 
                                 <ReviewSection title="Availability">

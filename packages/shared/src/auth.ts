@@ -50,6 +50,35 @@ export const ID_TYPE_LABELS: Record<IdType, string> = {
     VOTERS_CARD: "Voter's Card",
 };
 
+// Experience & current practice — required on every application, and on
+// profile completion for professionals who joined before it was introduced.
+export const physioExperienceFields = {
+    yearsOfExperience: z.number({ invalid_type_error: "Enter your years of experience." })
+        .int("Years of experience must be a whole number.")
+        .min(0, "Years of experience can't be negative.")
+        .max(70, "Enter a realistic number of years."),
+    currentlyPracticing: z.boolean({ required_error: "Tell us whether you are currently practising." }),
+    practiceName: z.string().trim().max(200).optional(),
+    practiceLocation: z.string().trim().max(200).optional(),
+};
+
+/** If currently practising, the workplace name and its city/state are required. */
+export function checkPracticeDetails(
+    v: { currentlyPracticing?: boolean | undefined; practiceName?: string | undefined; practiceLocation?: string | undefined },
+    ctx: z.RefinementCtx,
+) {
+    if (v.currentlyPracticing !== true) return;
+    if (!v.practiceName?.trim()) {
+        ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["practiceName"], message: "Enter where you currently practise." });
+    }
+    if (!v.practiceLocation?.trim()) {
+        ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["practiceLocation"], message: "Enter the city/state of your current practice." });
+    }
+}
+
+export const physioExperienceSchema = z.object(physioExperienceFields).superRefine(checkPracticeDetails);
+export type PhysioExperienceInput = z.infer<typeof physioExperienceSchema>;
+
 export const physioApplySchema = z.object({
     discipline: Discipline,
     licenceNo: z.string().min(1),
@@ -62,8 +91,9 @@ export const physioApplySchema = z.object({
     specialties: z.array(z.string()),
     bio: z.string(),
     serviceArea: z.string(),
+    ...physioExperienceFields,
     // rate is NOT included — session rates are set by admin
-});
+}).superRefine(checkPracticeDetails);
 export type PhysioApplyInput = z.infer<typeof physioApplySchema>;
 
 export const physioVerifySchema = z.object({

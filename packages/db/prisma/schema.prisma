@@ -217,6 +217,13 @@ model PhysioProfile {
   // Set when an admin explicitly confirms they cross-checked with MRTB before approving.
   mrtbCheckedAt      DateTime?
 
+  // Experience & current practice. Required on new applications; nullable so
+  // profiles created before this was introduced can be completed later.
+  yearsOfExperience   Int?
+  currentlyPracticing Boolean?
+  practiceName        String?   // hospital / clinic / practice name, when currently practising
+  practiceLocation    String?   // city / state of that practice
+
   // Identity & credential documents (URLs from Vercel Blob)
   licenceDocUrl     String?
   certificateUrl    String?

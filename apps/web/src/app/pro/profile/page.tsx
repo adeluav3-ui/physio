@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { FileUpload } from "@/components/file-upload";
+import { ExperienceFields } from "@/components/experience-fields";
+import { isExperienceIncomplete } from "@/lib/experience";
 import { DISCIPLINE_LABELS } from "@physio/shared";
 
 type Profile = {
@@ -18,6 +20,10 @@ type Profile = {
     sessionMinutes: number;
     bufferMinutes: number;
     acceptingPatients: boolean;
+    yearsOfExperience: number | null;
+    currentlyPracticing: boolean | null;
+    practiceName: string | null;
+    practiceLocation: string | null;
     user: { name: string };
 };
 
@@ -44,6 +50,12 @@ export default function ProProfilePage() {
     const [serviceArea, setServiceArea] = useState("");
     const [sessionTypes, setSessionTypes] = useState<string[]>([]);
     const [accepting, setAccepting] = useState(true);
+    const [years, setYears] = useState("");
+    const [practicing, setPracticing] = useState<boolean | null>(null);
+    const [practiceName, setPracticeName] = useState("");
+    const [practiceLocation, setPracticeLocation] = useState("");
+    // Profiles created before experience details were required must complete them.
+    const [needsExperience, setNeedsExperience] = useState(false);
 
     useEffect(() => {
         fetch("/api/proxy/physios/me")
@@ -61,6 +73,16 @@ export default function ProProfilePage() {
                 setServiceArea(p.serviceArea ?? "");
                 setSessionTypes(p.sessionTypes ?? []);
                 setAccepting(p.acceptingPatients ?? true);
+                setYears(p.yearsOfExperience === null || p.yearsOfExperience === undefined ? "" : String(p.yearsOfExperience));
+                setPracticing(p.currentlyPracticing ?? null);
+                setPracticeName(p.practiceName ?? "");
+                setPracticeLocation(p.practiceLocation ?? "");
+                const incomplete = isExperienceIncomplete(p);
+                setNeedsExperience(incomplete);
+                if (incomplete) {
+                    // Arriving from the login prompt — bring the section into view.
+                    setTimeout(() => document.getElementById("experience")?.scrollIntoView({ behavior: "smooth", block: "start" }), 150);
+                }
             })
             .catch(() => { })
             .finally(() => setLoading(false));
@@ -80,6 +102,11 @@ export default function ProProfilePage() {
         setSaved(false);
         try {
             if (sessionTypes.length === 0) throw new Error("Select at least one session type.");
+            if (!/^\d+$/.test(years.trim())) throw new Error("Enter your years of experience as a whole number.");
+            if (Number(years) > 70) throw new Error("Enter a realistic number of years of experience.");
+            if (practicing === null) throw new Error("Tell us whether you are currently practising.");
+            if (practicing && !practiceName.trim()) throw new Error("Enter where you currently practise.");
+            if (practicing && !practiceLocation.trim()) throw new Error("Enter the city/state of your current practice.");
 
             // Update profile fields
             const r1 = await fetch("/api/proxy/physios/me", {
@@ -94,6 +121,9 @@ export default function ProProfilePage() {
                     languages,
                     serviceArea: serviceArea.trim(),
                     sessionTypes,
+                    yearsOfExperience: Number(years),
+                    currentlyPracticing: practicing,
+                    ...(practicing ? { practiceName: practiceName.trim(), practiceLocation: practiceLocation.trim() } : {}),
                     ...(photoUrl ? { photoUrl } : {}),
                 }),
             });
@@ -113,6 +143,7 @@ export default function ProProfilePage() {
                 throw new Error((b as { message?: string }).message ?? "Failed to save settings.");
             }
 
+            setNeedsExperience(false);
             setSaved(true);
             setTimeout(() => setSaved(false), 3000);
         } catch (e) {
@@ -134,6 +165,16 @@ export default function ProProfilePage() {
 
     return (
         <div style={{ maxWidth: "680px" }}>
+            {needsExperience && (
+                <div role="alert" style={{ background: "#fff7e6", border: "1px solid #fcd34d", borderRadius: "14px", padding: "14px 16px", marginBottom: 20 }}>
+                    <div style={{ font: "700 15px 'Figtree',sans-serif", color: "#7a4f00" }}>Complete your profile</div>
+                    <div style={{ font: "400 14px/1.5 'Figtree',sans-serif", color: "#7a4f00", marginTop: 4 }}>
+                        Please add your years of experience and current practice status below, then tap <strong>Save changes</strong>.
+                        Patients will see your years of experience on your profile.
+                    </div>
+                </div>
+            )}
+
             {/* Profile header card */}
             <div className="card" style={{ display: "flex", alignItems: "center", gap: 16, padding: "16px 20px", marginBottom: 20 }}>
                 {profile.photoUrl ? (
@@ -192,6 +233,26 @@ export default function ProProfilePage() {
                             </button>
                         ))}
                     </div>
+                </div>
+
+                {/* Experience & current practice */}
+                <div
+                    id="experience"
+                    className="card"
+                    style={{ display: "grid", gap: "18px", scrollMarginTop: "80px", ...(needsExperience ? { borderColor: "#fcd34d", boxShadow: "0 0 0 3px #fff3cf" } : {}) }}
+                >
+                    <div>
+                        <div className="flabel" style={{ marginBottom: 0 }}>Experience & current practice</div>
+                        {needsExperience && (
+                            <div style={{ font: "600 12px 'Figtree',sans-serif", color: "#b45309", marginTop: "4px" }}>Required</div>
+                        )}
+                    </div>
+                    <ExperienceFields
+                        years={years} setYears={setYears}
+                        practicing={practicing} setPracticing={setPracticing}
+                        practiceName={practiceName} setPracticeName={setPracticeName}
+                        practiceLocation={practiceLocation} setPracticeLocation={setPracticeLocation}
+                    />
                 </div>
 
                 {/* MRTB number */}

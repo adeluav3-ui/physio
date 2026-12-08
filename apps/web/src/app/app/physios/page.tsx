@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { Suspense } from "react";
+import { experienceLabel } from "@/lib/experience";
 
 // ── Types ────────────────────────────────────────────────────────────────────
 
@@ -18,6 +19,7 @@ type Professional = {
     photoUrl: string | null;
     languages: string[];
     sessionTypes: string[];
+    yearsOfExperience?: number | null;
     user: { id: string; name: string };
     // enriched client-side
     nextSlot?: string | null;
@@ -284,6 +286,7 @@ function FindPhysioInner() {
                                         </div>
                                         <div style={{ display: "flex", gap: "6px", flexWrap: "wrap", marginTop: "6px" }}>
                                             {p.bestFit && <span style={S.chip(false, "ok")}>Best fit</span>}
+                                            {p.yearsOfExperience != null && <span style={S.chip()}>{experienceLabel(p.yearsOfExperience)}</span>}
                                             {!hasSlot && <span style={S.chip(false, "warn")}>No open times</span>}
                                             {p.sessionTypes.includes("VIDEO") && <span style={S.chip()}>Video</span>}
                                             {p.sessionTypes.includes("AUDIO") && <span style={S.chip()}>Audio</span>}

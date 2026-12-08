@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { requireSession } from "@/lib/session";
 import { apiFetch } from "@/lib/api";
+import { isExperienceIncomplete } from "@/lib/experience";
 
 type Appointment = {
     id: string; startsAt: string; endsAt?: string; status: string;
@@ -59,8 +60,10 @@ const IC_VIDEO = (
 export default async function ProHome() {
     const user = await requireSession(["PHYSIO"]);
 
+    let experienceMissing = false;
     try {
-        const profile = await apiFetch<{ licenceStatus: string }>("/physios/me");
+        const profile = await apiFetch<{ licenceStatus: string } & Parameters<typeof isExperienceIncomplete>[0]>("/physios/me");
+        experienceMissing = isExperienceIncomplete(profile);
         if (profile.licenceStatus !== "VERIFIED") {
             redirect(
                 profile.licenceStatus === "REJECTED" || profile.licenceStatus === "EXPIRED"
@@ -154,6 +157,15 @@ export default async function ProHome() {
                     {firstName}
                 </h1>
             </div>
+
+            {experienceMissing && (
+                <Link href="/pro/profile?complete=1" style={{ display: "block", textDecoration: "none", background: "#fff7e6", border: "1px solid #fcd34d", borderRadius: 14, padding: "14px 16px" }}>
+                    <div style={{ font: "700 15px 'Figtree',sans-serif", color: "#7a4f00" }}>Complete your profile</div>
+                    <div style={{ font: "400 14px/1.5 'Figtree',sans-serif", color: "#7a4f00", marginTop: 4 }}>
+                        Add your years of experience and current practice status. Tap here to update your profile →
+                    </div>
+                </Link>
+            )}
 
             {/* Mobile: Next session card — hidden on desktop */}
             <div className="md:hidden">{nextSessionCard}</div>

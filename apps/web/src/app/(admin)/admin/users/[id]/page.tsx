@@ -31,6 +31,10 @@ type PhysioProfile = {
     idType: string | null;
     ninNumber: string | null;
     ninDocUrl: string | null;
+    yearsOfExperience: number | null;
+    currentlyPracticing: boolean | null;
+    practiceName: string | null;
+    practiceLocation: string | null;
     createdAt: string;
     updatedAt: string;
 };
@@ -261,6 +265,20 @@ export default function AdminUserDetailPage() {
                         {p.rejectionReason && (
                             <div style={{ marginTop: "14px", padding: "10px 12px", borderRadius: "10px", background: "#fde8e8", color: "#8f1d1d", font: "400 14px/1.5 'Figtree',sans-serif" }}>
                                 <strong>Rejection reason:</strong> {p.rejectionReason}
+                            </div>
+                        )}
+                    </Section>
+
+                    <Section title="Experience & current practice">
+                        <Grid>
+                            <Field label="Years of experience" value={p.yearsOfExperience != null ? String(p.yearsOfExperience) : null} />
+                            <Field label="Currently practising" value={p.currentlyPracticing == null ? null : p.currentlyPracticing ? "Yes" : "No"} />
+                            {p.currentlyPracticing && <Field label="Where" value={p.practiceName} />}
+                            {p.currentlyPracticing && <Field label="City / state" value={p.practiceLocation} />}
+                        </Grid>
+                        {p.yearsOfExperience == null && (
+                            <div style={{ marginTop: "12px", font: "400 13px 'Figtree',sans-serif", color: "#7a4f00" }}>
+                                Not provided yet. This professional joined before these details were required and will be asked to add them at their next login.
                             </div>
                         )}
                     </Section>

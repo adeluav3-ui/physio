@@ -5,6 +5,7 @@ import {
     NotFoundException,
 } from "@nestjs/common";
 import type { PhysioApplyInput, SessionUser } from "@physio/shared";
+import { physioExperienceSchema } from "@physio/shared";
 import { PrismaService } from "../prisma/prisma.service.js";
 import { AuditService } from "../audit/audit.service.js";
 import { MailService } from "../mail/mail.service.js";
@@ -29,6 +30,7 @@ export class PhysioService {
         languages: string[];
         sessionTypes: string[];
         pilotParticipant: boolean;
+        yearsOfExperience: number | null;
         user: { id: string; name: string };
     }) {
         return {
@@ -43,7 +45,22 @@ export class PhysioService {
             languages: p.languages,
             sessionTypes: p.sessionTypes,
             pilotParticipant: p.pilotParticipant,
+            yearsOfExperience: p.yearsOfExperience,
             user: { id: p.user.id, name: p.user.name },
+        };
+    }
+
+    private static experienceData(input: {
+        yearsOfExperience: number;
+        currentlyPracticing: boolean;
+        practiceName?: string | undefined;
+        practiceLocation?: string | undefined;
+    }) {
+        return {
+            yearsOfExperience: input.yearsOfExperience,
+            currentlyPracticing: input.currentlyPracticing,
+            practiceName: input.currentlyPracticing ? input.practiceName?.trim() || null : null,
+            practiceLocation: input.currentlyPracticing ? input.practiceLocation?.trim() || null : null,
         };
     }
 
@@ -79,6 +96,7 @@ export class PhysioService {
                 sessionTypes: true,
                 sessionMinutes: true,
                 pilotParticipant: true,
+                yearsOfExperience: true,
                 user: { select: { id: true, name: true } },
             },
             orderBy: { createdAt: "desc" },
@@ -115,6 +133,7 @@ export class PhysioService {
                 languages: true,
                 sessionTypes: true,
                 pilotParticipant: true,
+                yearsOfExperience: true,
                 user: { select: { id: true, name: true } },
             },
         });
@@ -197,6 +216,7 @@ export class PhysioService {
                         specialties: input.specialties,
                         bio: input.bio,
                         serviceArea: input.serviceArea,
+                        ...PhysioService.experienceData(input),
                         licenceStatus: "UNVERIFIED",
                         rejectedAt: null,
                         rejectionReason: null,
@@ -218,6 +238,7 @@ export class PhysioService {
                     bio: input.bio,
                     rateKobo: 0,
                     serviceArea: input.serviceArea,
+                    ...PhysioService.experienceData(input),
                     licenceStatus: "UNVERIFIED",
                 },
             });
@@ -272,6 +293,10 @@ export class PhysioService {
                 bufferMinutes: true,
                 acceptingPatients: true,
                 rejectionReason: true,
+                yearsOfExperience: true,
+                currentlyPracticing: true,
+                practiceName: true,
+                practiceLocation: true,
                 user: { select: { id: true, name: true } },
             },
         });
@@ -291,10 +316,31 @@ export class PhysioService {
             serviceArea?: string;
             photoUrl?: string;
             sessionTypes?: string[];
+            yearsOfExperience?: number;
+            currentlyPracticing?: boolean;
+            practiceName?: string;
+            practiceLocation?: string;
         },
     ) {
         if (user.role !== "PHYSIO") {
             throw new ForbiddenException({ code: "FORBIDDEN", message: "Physio only" });
+        }
+        // Experience fields are validated and saved together.
+        let experience: ReturnType<typeof PhysioService.experienceData> | null = null;
+        if (input.yearsOfExperience !== undefined || input.currentlyPracticing !== undefined) {
+            const parsed = physioExperienceSchema.safeParse({
+                yearsOfExperience: input.yearsOfExperience,
+                currentlyPracticing: input.currentlyPracticing,
+                practiceName: input.practiceName,
+                practiceLocation: input.practiceLocation,
+            });
+            if (!parsed.success) {
+                throw new BadRequestException({
+                    code: "VALIDATION_ERROR",
+                    message: parsed.error.issues[0]?.message ?? "Invalid experience details",
+                });
+            }
+            experience = PhysioService.experienceData(parsed.data);
         }
         if (input.name !== undefined) {
             await this.prisma.client.user.update({
@@ -313,11 +359,14 @@ export class PhysioService {
                 ...(input.serviceArea !== undefined && { serviceArea: input.serviceArea }),
                 ...(input.photoUrl !== undefined && { photoUrl: input.photoUrl ?? null }),
                 ...(input.sessionTypes !== undefined && { sessionTypes: input.sessionTypes }),
+                ...(experience ?? {}),
             },
             select: {
                 userId: true, bio: true, discipline: true, licensingBody: true,
                 specialties: true, languages: true, serviceArea: true,
                 photoUrl: true, sessionTypes: true,
+                yearsOfExperience: true, currentlyPracticing: true,
+                practiceName: true, practiceLocation: true,
                 user: { select: { name: true } },
             },
         });

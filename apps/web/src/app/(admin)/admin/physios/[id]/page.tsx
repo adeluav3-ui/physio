@@ -15,6 +15,10 @@ type Profile = {
     ninNumber: string | null;
     ninDocUrl: string | null;
     photoUrl: string | null;
+    yearsOfExperience: number | null;
+    currentlyPracticing: boolean | null;
+    practiceName: string | null;
+    practiceLocation: string | null;
     bio: string;
     specialties: string[];
     serviceArea: string;
@@ -174,6 +178,13 @@ export default function AdminPhysioReviewPage() {
                             <div style={{ font: "500 12px 'Figtree',sans-serif", color: "#4f6478", marginBottom: "6px" }}>University / training certificate</div>
                             <DocLink url={profile.certificateUrl} label="certificate" />
                         </div>
+                    </Section>
+
+                    <Section title="Experience & current practice">
+                        <Field label="Years of experience" value={profile.yearsOfExperience != null ? String(profile.yearsOfExperience) : null} />
+                        <Field label="Currently practising" value={profile.currentlyPracticing == null ? null : profile.currentlyPracticing ? "Yes" : "No"} />
+                        {profile.currentlyPracticing && <Field label="Where" value={profile.practiceName} />}
+                        {profile.currentlyPracticing && <Field label="City / state" value={profile.practiceLocation} />}
                     </Section>
 
                     <Section title={idTypeLabel}>

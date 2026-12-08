@@ -4,6 +4,7 @@ import { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { loginSchema } from "@physio/shared";
+import { isExperienceIncomplete } from "@/lib/experience";
 
 const IC_EYE = (show: boolean) => show ? (
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
@@ -60,7 +61,18 @@ function LoginForm() {
             if (user.role === "ADMIN") {
                 router.push(next ?? "/admin");
             } else if (user.role === "PHYSIO") {
-                // /pro page itself handles routing to pending/apply based on profile status
+                // /pro page itself handles routing to pending/apply based on profile status.
+                // Verified professionals who joined before experience details were required
+                // are sent to their profile tab to complete them.
+                if (!next) {
+                    const proRes = await fetch("/api/proxy/physios/me").catch(() => null);
+                    if (proRes?.ok) {
+                        const profile = await proRes.json().catch(() => null) as Parameters<typeof isExperienceIncomplete>[0] & { licenceStatus?: string } | null;
+                        if (profile?.licenceStatus === "VERIFIED" && isExperienceIncomplete(profile)) {
+                            router.push("/pro/profile?complete=1"); return;
+                        }
+                    }
+                }
                 router.push(next ?? "/pro");
             } else {
                 // PATIENT — check if they have a pending physio application (backwards compat

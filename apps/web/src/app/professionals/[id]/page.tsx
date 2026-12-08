@@ -3,6 +3,7 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { apiFetch, ApiError } from "@/lib/api";
 import type { PublicProfessional } from "../page";
+import { experienceLabel } from "@/lib/experience";
 
 const DISCIPLINE_LABELS: Record<string, string> = {
     PHYSIOTHERAPY: "Physiotherapy",
@@ -62,6 +63,7 @@ export default async function PublicProfilePage({ params }: Props) {
                                 <div className="muted" style={{ font: "500 17px 'Figtree',sans-serif", marginTop: "4px" }}>{discipline}</div>
                                 <div style={{ display: "flex", flexWrap: "wrap" as const, gap: "8px", marginTop: "12px" }}>
                                     {p.verified && <span className="chip-sm ok">MRTB verified</span>}
+                                    {p.yearsOfExperience != null && <span className="chip-sm">{experienceLabel(p.yearsOfExperience)}</span>}
                                     {p.pilotParticipant && (
                                         <span className="chip-sm" style={{ background: "#fff7e6", color: "#b45309", border: "1px solid #fcd34d" }}>
                                             ⭐ Founding Specialist
