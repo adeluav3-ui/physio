@@ -188,6 +188,27 @@ export function createProps(THREE, specs, colours) {
         m.scale.set(k, 1 + (1 - k) * 0.4, 1 + (1 - k) * 0.4);
       });
     },
+    // A baby's toy: a bright ball on a short handle (a rattle), usually held in the caregiver's hand.
+    toy(spec) {
+      const g = new THREE.Group(), r = spec.radius || 0.032;
+      const head = new THREE.Mesh(new THREE.SphereGeometry(r, 20, 14), new THREE.MeshStandardMaterial({ color: spec.colour || '#f2b632', roughness: 0.5 }));
+      const band = new THREE.Mesh(new THREE.TorusGeometry(r * 0.98, r * 0.18, 8, 24), new THREE.MeshStandardMaterial({ color: '#e0523e', roughness: 0.5 }));
+      const handle = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.28, r * 0.28, r * 2.6, 12), new THREE.MeshStandardMaterial({ color: '#e0523e', roughness: 0.5 }));
+      handle.position.y = -r * 2.1;
+      for (const m of [head, band, handle]) { m.castShadow = true; g.add(m); }
+      group.add(g);
+      const a = spec.attach;
+      if (!a) { const at = spec.at || [0, 0, 0]; g.position.set(at[0], at[1], at[2]); return; }
+      const off = new THREE.Vector3(...(a.offset || [0, 0, 0]));
+      const rot = new THREE.Quaternion().setFromEuler(new THREE.Euler(...(a.rot || [0, 0, 0]).map((d) => (d * Math.PI) / 180)));
+      dynamic.push((solved, carer) => {
+        const src = a.figure === 'carer' ? carer : solved;
+        if (!src) return;
+        const sg = src.seg[a.segment], q = new THREE.Quaternion(sg.q[0], sg.q[1], sg.q[2], sg.q[3]);
+        g.position.copy(off).applyQuaternion(q).add(new THREE.Vector3(sg.p[0], sg.p[1], sg.p[2]));
+        g.quaternion.copy(q).multiply(rot);
+      });
+    },
     weight: (spec) => attached(spec, new THREE.CylinderGeometry(spec.radius || 0.03, spec.radius || 0.03, spec.length || 0.16, 16), 'furnitureDark'),
   };
 
@@ -213,8 +234,11 @@ export function createProps(THREE, specs, colours) {
     }
     const off = new THREE.Vector3(...(a.offset || [0, 0, 0]));
     const rot = new THREE.Quaternion().setFromEuler(new THREE.Euler(...(a.rot || [0, 0, 0]).map((d) => (d * Math.PI) / 180)));
-    dynamic.push((solved) => {
-      const s = solved.seg[a.segment];
+    dynamic.push((solved, carer) => {
+      // attach.figure "carer": the prop rides on the caregiver (e.g. a toy in their hand).
+      const src = a.figure === 'carer' ? carer : solved;
+      if (!src) return;
+      const s = src.seg[a.segment];
       const q = new THREE.Quaternion(s.q[0], s.q[1], s.q[2], s.q[3]);
       m.position.copy(off).applyQuaternion(q).add(new THREE.Vector3(s.p[0], s.p[1], s.p[2]));
       m.quaternion.copy(q).multiply(rot);
@@ -234,7 +258,7 @@ export function createProps(THREE, specs, colours) {
 
   return {
     group,
-    update(solved) { for (const fn of dynamic) fn(solved); },
+    update(solved, carer) { for (const fn of dynamic) fn(solved, carer); },
     dispose() {
       group.traverse((o) => { if (o.geometry) o.geometry.dispose(); });
       for (const k in mats) mats[k].dispose();

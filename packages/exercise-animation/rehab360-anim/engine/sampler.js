@@ -2,7 +2,8 @@
 // posture + exercise start pose + keyframe changes -> full pose, pins and phase label.
 // Pure data handling, no rendering.
 
-import { neutralPose } from './skeleton.js';
+import { neutralPose, point, landmarkSegment, segScale } from './skeleton.js';
+import { qmul, qconj, qrot } from './math.js';
 
 const isObj = (v) => v && typeof v === 'object' && !Array.isArray(v);
 
@@ -52,6 +53,44 @@ const swapName = (s) =>
     : s.replace(/\b(left|right)\b/g, (w) => (w === 'left' ? 'right' : 'left'))
        .replace(/([a-z0-9])([LR])(?=$|\.)/g, (_, c, lr) => c + (lr === 'L' ? 'R' : 'L'));
 const negX = (v) => (Array.isArray(v) ? [-v[0], v[1], v[2]] : swapName(v));
+
+// Turn carer pins that point at the child ("child:landmark") into world positions on the solved child.
+// The offset and the hand's palm and finger directions are written for the child's start pose; they turn with
+// the part of the child being held (kid0 = the child solved at the start), so a grip stays a grip as the baby's
+// arm or leg moves. Caregiver elbows point naturally down and out, and wrists bend at most 55 degrees.
+export function resolveCarerPins(pins, childSeg, kid0) {
+  return pins.map((pin) => {
+    if (!pin.limb.startsWith('arm')) return pin;
+    const out = { elbow: 'natural', maxWrist: pin.grip ? 180 : 55, ...pin };
+    if (typeof pin.at === 'string' && pin.at.startsWith('child:')) {
+      const name = pin.at.slice(6), sg = landmarkSegment(childSeg, name);
+      out.at = point(childSeg, name);
+      // A grip on a limb lands on the skin, not at the joint centre: step out from the bone by the limb's radius
+      // (on the side the palm comes from), so the caregiver's hand rests on the child instead of inside it.
+      if (pin.grip && pin.surface !== 0) {
+        const r = pin.surface ?? limbRadius(childSeg.__body, sg);
+        const pn = qrot(kid0 && sg && childSeg[sg] && kid0[sg] && pin.turnWith !== false ? qmul(childSeg[sg].q, qconj(kid0[sg].q)) : [0, 0, 0, 1], pin.palm);
+        const l = Math.hypot(...pn);
+        out.at = out.at.map((v, i) => v - (pn[i] / l) * r);
+      }
+      if (kid0 && sg && childSeg[sg] && kid0[sg] && pin.turnWith !== false) {
+        const r = qmul(childSeg[sg].q, qconj(kid0[sg].q));
+        if (pin.offset) out.offset = qrot(r, pin.offset);
+        if (pin.nudge) out.nudge = qrot(r, pin.nudge);
+        if (pin.palm) out.palm = qrot(r, pin.palm);
+        if (pin.fingers) out.fingers = qrot(r, pin.fingers);
+      }
+    }
+    return out;
+  });
+}
+
+// Approximate skin radius of a child's body part (adult radius times the child's width scale).
+const ADULT_R = { upperArm: 0.042, forearm: 0.033, hand: 0.016, thigh: 0.07, shank: 0.046, foot: 0.03, toes: 0.02, pelvis: 0.1, lumbar1: 0.1, lumbar2: 0.1, thorax1: 0.11, thorax2: 0.11, neck: 0.05, head: 0.0 };
+export function limbRadius(body, seg) {
+  const n = (seg || '').replace(/[LR]$/, '');
+  return (ADULT_R[n] ?? 0.03) * segScale(body || 'adult', n)[0];
+}
 
 export function mirrorPose(p) {
   const flip = (j) => ({ ...j, sideBend: -j.sideBend, rotation: -j.rotation });
@@ -129,6 +168,23 @@ export function buildExercise(lib, id, side) {
     fit = fit && fit.map(swapName);
   }
 
+  // Caregiver (children's exercises): a second adult whose keyframes share the exercise's times.
+  // ex.carer = { posture?, pose, pins }; each keyframe may carry carer: { pose, pins }.
+  // A carer pin's "at" may name a landmark on the child ("child:headL" style: "child:" + landmark).
+  let carerKeys = null;
+  if (ex.carer) {
+    const cp = ex.carer.posture ? lib.postures[ex.carer.posture] : null;
+    const cStart = merge(neutralPose(), expandBoth(cp && cp.pose), expandBoth(ex.carer.pose));
+    const cPins = ex.carer.pins || [];
+    // Like the main track: each keyframe is the carer's start pose plus that keyframe's own changes.
+    carerKeys = ex.keyframes.map((k) => ({
+      t: k.t, ease: k.ease || 'inOut',
+      pose: merge(cStart, expandBoth(k.carer && k.carer.pose)),
+      pins: cPins.map((pin) => merge(pin, k.carer && k.carer.pins && k.carer.pins[pin.limb])),
+    }));
+    if (flip) carerKeys = carerKeys.map((k) => ({ ...k, pose: mirrorPose(k.pose), pins: k.pins.map(mirrorPin) }));
+  }
+
   const duration = ex.duration;
   const last = keys.length - 1;
   if (Math.abs(keys[last].t - duration) > 1e-6 || keys[0].t !== 0) {
@@ -152,7 +208,13 @@ export function buildExercise(lib, id, side) {
       pose = blend(a.pose, b.pose, e);
       pins = blend(a.pins, b.pins, e);
     }
-    return { pose, pins, phase: a.phase, t };
+    let carer = null;
+    if (carerKeys) {
+      const ca = carerKeys[i], cb = carerKeys[i + 1];
+      const ce = a.ease === 'spline' ? EASE.inOut(f) : (EASE[a.ease] || EASE.inOut)(f);
+      carer = { pose: blend(ca.pose, cb.pose, ce), pins: blend(ca.pins, cb.pins, ce) };
+    }
+    return { pose, pins, phase: a.phase, t, carer };
   }
 
   // Tempo: consecutive keyframes with the same phase label are one phase.
@@ -174,5 +236,7 @@ export function buildExercise(lib, id, side) {
     counter: ex.counter || { mode: 'dose' },
     repStarts: ex.repStarts || [0],
     notes: ex.notes || '',
+    body: ex.patient || 'adult',        // 'child' or 'baby' for children's exercises
+    hasCarer: !!ex.carer,
   };
 }

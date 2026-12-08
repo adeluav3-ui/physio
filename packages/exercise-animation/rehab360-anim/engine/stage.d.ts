@@ -19,6 +19,10 @@ export interface Stage {
     rotate(dAz: number): void;
     setSkin(hex: string): void;
     setColours(colours: Colours): void;
+    /** Switch the figure build ("male" | "female"; child builds are reserved for the paediatric set). */
+    setBuild(build: string, opts?: Record<string, unknown>): void;
+    setShoes(on: boolean): void;
+    setCarer(...args: unknown[]): void;
     readonly azimuth: number;
 }
 
@@ -29,5 +33,5 @@ export const DEFAULT_SKIN: string;
 export function createStage(
     THREE: unknown,
     canvas: HTMLCanvasElement,
-    options?: { colours?: Colours; skin?: string },
+    options?: { colours?: Colours; skin?: string; build?: string; shoes?: boolean },
 ): Stage;

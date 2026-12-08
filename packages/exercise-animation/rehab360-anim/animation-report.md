@@ -1,22 +1,37 @@
 # Rehab360 animation report
 
-Status on 17 Nov: **all 107 exercises are animated, all drafts.** Nothing is approved. Nothing is approved. Every exercise carries the chip "Draft: needs physiotherapist review".
+> Adult-only package: the 20 children's exercises (PD-001 to PD-020) are still in progress and are not included here.
+
+Status on 25 Nov: **107 adult exercises are animated, all drafts.** Nothing is approved. Every exercise carries the chip "Draft: needs physiotherapist review".
 
 How each was checked: rendered in headless Chrome at start, mid and end (and extra points for longer loops) in at least two views, then corrected. One-sided exercises were also checked mirrored (UL-001, UL-006, HP-002). I have not watched them as moving video, only as still frames, so timing and smoothness still need your eyes.
 
 ## General weaknesses (apply to every exercise)
 
-- **Figure, version 2 (16 Nov).** Trunk, arms and legs are now continuous skinned surfaces, so the doll joints and seams are gone. Fingers, toes and a simple face were added. It reads as a person, but it is still a stylised illustration, not a photoreal human.
+- **Figure, version 3 (24 Nov).** Rebuilt from the Rehab360 reference picture: navy shirt with light piping and the Rehab360 label, navy shorts with white stripes, navy trainers with white soles, black watch. A man and a woman (with braids) share one skeleton, so every animation plays on either; the viewer has a Man/Woman switch that is remembered across exercises. Face: shaped lips that open, smile and pucker, painted eyebrows, centred gaze, short beard on the man. Gentle muscle definition on arms and legs (softer on the woman). Hands: palm with blended thumb and little-finger pads, curved knuckle line, joint creases, palm lines, faint veins; the woman's hands are smaller. Feet: short heel, ankle bones, arch, tendons, toe creases. It is much closer to a person but still a stylised 3D illustration, not a photoreal human.
+- **Trainers by default, bare feet for LL-022, LL-023 and LL-024** (towel scrunches, short foot exercise, plantar fascia stretch), where the toes or sole must be seen. This is my choice, not in the CSV; please confirm. LL-027 (knee-to-wall test) is often done barefoot; it currently shows trainers.
+- **Known figure weaknesses (24 Nov).** Eyes are too clean (bright whites, flat iris). Skin has no pore texture. Hair and trainers are simple shapes. Fingers still look slightly tube-like from the back. Close up from straight behind the heel still reads as a slightly separate rounded shape, and from above there is a faint line where the shin meets the foot. Creases and veins are painted, so they only show close up.
 - **Skin can pinch at deep bends.** The inside of the knee and elbow narrows a little past about 110°, and the hip crease is approximate when sitting.
 - **Armpit is not blended.** The arm and trunk are separate surfaces that overlap, so the armpit looks slightly off with the arm overhead.
 - **Face moves** (see the Face batch) but is stylised.
-- **Fingers move as one block** (all four share each joint value). Exercises with individual fingers still need the dedicated hand model.
+- **Fingers move as one block** (all four share each joint value). Exercises with individual fingers still need the dedicated hand model. The thumb-to-fingertip targeting was updated for the new curved knuckle line (UL-023).
 - **No muscle action is visible.** "Tighten the thigh", "tighten the buttocks", "tighten the belly" cannot be seen. The focus ring marks the area only.
 - **No shoulder blades.** Scapular squeeze shows only as the shoulders moving back and down.
 - **The spine has no resting curves.** Neutral is a straight line, so lordosis is only present where a pose adds it.
 - **Fine technique cues are not shown**: breathing, effort level, pain limits, speed of muscle tightening.
 - **Rep counter** uses the first set's rep number from the CSV dose. Sets are not counted.
 - **cdnjs link not verified from here.** The page loads three.js 0.160.0 from cdnjs; my sandbox blocks that host, so render checks used the identical file from `vendor/`. The page falls back to `vendor/` if the CDN fails.
+
+## New figure re-check (24 Nov)
+
+All 107 exercises were rendered again on the new figure: the man in angled and side views at three moments each, and the woman in the angled view at two moments. Nothing in the exercise data or the CSV changed except `"feet": "bare"` on LL-022, LL-023 and LL-024.
+
+- No exercise broke with the new body: contacts with floor, mat, chair, table, wall, step and pillow still hold on both figures.
+- UL-023 (thumb to each fingertip): the thumb's aim was corrected for the new curved knuckle line.
+- The beard was softened after the check, because at exercise distance its edge read as a dark band on the cheek in side views.
+- The woman's braids hang straight with the head and are not simulated: lying down (BK-005, BK-007, BK-011) they pass behind the head and into the pillow rather than spreading out.
+- BK-027's assistant is the same figure in a grey top; the man/woman switch changes only the patient.
+- Watched as still frames only, as before; motion still needs your eyes.
 
 ## Per exercise
 
@@ -272,3 +287,4 @@ Coverage per joint, counted from the 107 library rows. "none" means the library 
 - **Hand close-up** (now needed for UL-023, UL-024, UL-025 and to improve UL-021): a separate large hand model with four fingers and thumb, three joints each, driven by the same keyframe system with a `hand` pose block (per-finger MCP, PIP, DIP, spread; thumb opposition). Camera fixed on the hand, with palm and side views. UL-025 (coin pick-up) may be better as a short illustrated sequence than a full animation.
 - **Face** (FC-001 to FC-014): a flat illustrated face (SVG), front view only, with controls for each brow, each eyelid, nose wrinkle, each mouth corner, lip pucker, each cheek, jaw opening and jaw side glide. Left and right are separate so symmetry can be shown. FC-008 and FC-012 (massage) and FC-010 (resting position) are instructions more than movements; I would show a still with moving finger markers, or skip animation.
 - **Likely to need a different approach or be skipped**: BK-024 Graded walking and LL-015 Timed up and go (walking cycle), LL-028 heel/toe walk, LL-017 ankle alphabet, BK-011 breathing (belly rise needs a shape change the rigid trunk cannot do), BK-027 Sorensen (needs a helper figure).
+

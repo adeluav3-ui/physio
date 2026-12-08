@@ -19,18 +19,37 @@ export const DARK_COLOURS = {
   furnitureDark: '#5b4c3d', band: '#0eaf90', towel: '#c9d9ec', ball: '#0eaf90', focus: '#4eb91e', coin: '#c9a227',
 };
 
-export function createStage(THREE, canvas, { colours = LIGHT_COLOURS, skin = DEFAULT_SKIN } = {}) {
+export function createStage(THREE, canvas, { colours = LIGHT_COLOURS, skin = DEFAULT_SKIN, build = 'male', shoes = true } = {}) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, preserveDrawingBuffer: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.05;
+
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(28, 1, 0.1, 50);
 
-  const hemi = new THREE.HemisphereLight(0xffffff, 0x9aa9b8, 1.25);
+  // Soft studio reflections: a pale room with two large light panels, baked into an environment map.
+  {
+    const room = new THREE.Scene();
+    const box = new THREE.Mesh(new THREE.BoxGeometry(10, 6, 10), new THREE.MeshBasicMaterial({ color: 0x8e9aa6, side: THREE.BackSide }));
+    box.position.y = 2.5;
+    room.add(box);
+    const panel = (w, h, pos, intensity) => {
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(1, 1, 1).multiplyScalar(intensity), side: THREE.DoubleSide }));
+      m.position.set(...pos); m.lookAt(0, 1, 0); room.add(m);
+    };
+    panel(4, 3, [3.5, 4, 3], 5); panel(3, 2, [-4, 2.5, 1], 2.5); panel(6, 2, [0, 5.4, 0], 2);
+    const pm = new THREE.PMREMGenerator(renderer);
+    scene.environment = pm.fromScene(room, 0.04).texture;
+    pm.dispose();
+  }
+
+  const hemi = new THREE.HemisphereLight(0xffffff, 0x9aa9b8, 0.55);
   scene.add(hemi);
-  const sun = new THREE.DirectionalLight(0xfff4e6, 2.5);
+  const sun = new THREE.DirectionalLight(0xfff1e0, 2.1);
   sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048);
   sun.shadow.radius = 5;
@@ -38,8 +57,8 @@ export function createStage(THREE, canvas, { colours = LIGHT_COLOURS, skin = DEF
   sun.shadow.normalBias = 0.02;
   Object.assign(sun.shadow.camera, { left: -1.8, right: 1.8, top: 1.8, bottom: -1.8, near: 0.5, far: 12 });
   scene.add(sun, sun.target);
-  const fill = new THREE.DirectionalLight(0xffffff, 0.45);
-  const rim = new THREE.DirectionalLight(0xdfeeff, 1.1); // from behind, to separate the figure from the background
+  const fill = new THREE.DirectionalLight(0xdfe9ff, 0.35);
+  const rim = new THREE.DirectionalLight(0xdfeeff, 1.3); // from behind, to separate the figure from the background
   scene.add(fill, rim, rim.target);
 
   const floorMat = new THREE.MeshStandardMaterial({ color: colours.floor, roughness: 1 });
@@ -48,7 +67,8 @@ export function createStage(THREE, canvas, { colours = LIGHT_COLOURS, skin = DEF
   floor.receiveShadow = true;
   scene.add(floor);
 
-  const figure = createFigure(THREE, { skin });
+  let shoesOn = shoes;
+  let figure = createFigure(THREE, { skin, build, shoes });
   scene.add(figure.group);
 
   // Focus highlight: a soft green ring that always faces the camera and shows through the body.
@@ -150,9 +170,23 @@ export function createStage(THREE, canvas, { colours = LIGHT_COLOURS, skin = DEF
     floor.position.set(view.target.x, 0, view.target.z);
   }
 
-  function update(solved) {
+  // A second figure: the caregiver in children's exercises (adult man or woman).
+  let carer = null, carerBuild = null;
+  function setCarer(build) {
+    if (build === carerBuild) return;
+    if (carer) { scene.remove(carer.group); carer.dispose(); carer = null; }
+    carerBuild = build || null;
+    if (!build) return;
+    carer = createFigure(THREE, { skin: carerSkin, build, shoes: false });
+    carer.group.traverse((o) => { if (o.isMesh) { o.castShadow = true; } });
+    scene.add(carer.group);
+  }
+  let carerSkin = skin;
+
+  function update(solved, carerSolved) {
     figure.update(solved);
-    if (props) props.update(solved);
+    if (carer && carerSolved) carer.update(carerSolved);
+    if (props) props.update(solved, carer && carerSolved ? carerSolved : null);
     for (const sp of rings.children) sp.position.set(...point(solved.seg, sp.userData.at));
     placeCamera();
     renderer.render(scene, camera);
@@ -185,9 +219,22 @@ export function createStage(THREE, canvas, { colours = LIGHT_COLOURS, skin = DEF
   canvas.addEventListener('pointercancel', end);
 
   return {
-    setExercise, setView, update, resize, figure,
+    setExercise, setView, update, resize, setCarer,
+    get figure() { return figure; },
+    get carer() { return carer; },
+    // Swap the figure (e.g. man / woman). Keeps the current skin tone.
+    setBuild(nextBuild, opts = {}) {
+      const keepSkin = figure.skinHex;
+      scene.remove(figure.group);
+      figure.dispose && figure.dispose();
+      figure = createFigure(THREE, { skin: keepSkin || skin, build: nextBuild, shoes: shoesOn, ...opts });
+      carerSkin = keepSkin || skin;
+      scene.add(figure.group);
+    },
     rotate(dAz) { tween = null; view.az += dAz; },
-    setSkin: (hex) => figure.setSkin(hex),
+    // The caregiver shares the chosen skin tone (a parent and child usually match).
+    setSkin(hex) { figure.setSkin(hex); carerSkin = hex; if (carer) carer.setSkin(hex); },
+    setShoes(on) { shoesOn = on; if (figure.setShoes) figure.setShoes(on); },
     setColours(c) {
       palette = c;
       floorMat.color.set(c.floor);

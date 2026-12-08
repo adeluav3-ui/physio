@@ -2,7 +2,7 @@
 // Rendering lives in ../engine, exercise text in the CSV, movement in poses.json.
 
 import { solve, measure, point } from '../engine/skeleton.js';
-import { buildExercise } from '../engine/sampler.js';
+import { buildExercise, resolveCarerPins } from '../engine/sampler.js';
 import { createStage, LIGHT_COLOURS, DARK_COLOURS } from '../engine/stage.js';
 import { SKIN_TONES, DEFAULT_SKIN } from '../engine/figure.js';
 
@@ -143,14 +143,24 @@ function renderInfo(e) {
 }
 
 // ---- Selecting and framing an exercise --------------------------------------------------
+// Solve one moment of an exercise: the main figure (adult, child or baby) and, for children's
+// exercises, the caregiver, whose hands can be pinned to points on the child.
+function solveAt(ex, s) {
+  const solved = solve(s.pose, s.pins, ex.body);
+  if (s.carer && !ex.kid0) { const s0 = ex.sample(0); ex.kid0 = solve(s0.pose, s0.pins, ex.body).seg; }   // the child at the start
+  const carer = s.carer ? solve(s.carer.pose, resolveCarerPins(s.carer.pins, solved.seg, ex.kid0), 'adult') : null;
+  return { solved, carer };
+}
+
 function boundsOf(ex) {
   const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
   const names = ex.fit;
   for (let i = 0; i < 24; i++) {
     const s = ex.sample((i / 24) * ex.duration);
-    const seg = solve(s.pose, s.pins).seg;
-    // fit may name segments or landmarks (e.g. "crown", "chin").
-    const pts = names ? names.map((n) => (seg[n] ? seg[n].p : point(seg, n))) : Object.values(seg).map((v) => v.p);
+    const both = solveAt(ex, s), seg = both.solved.seg;
+    // fit may name segments or landmarks (e.g. "crown", "chin"); "carer:" + name is on the caregiver.
+    const pick = (n) => (n.startsWith('carer:') ? (both.carer ? point(both.carer.seg, n.slice(6)) : null) : seg[n] ? seg[n].p : point(seg, n));
+    const pts = (names ? names.map(pick) : [...Object.values(seg), ...(both.carer ? Object.values(both.carer.seg) : [])].map((v) => v.p)).filter(Boolean);
     for (const p of pts) for (let a = 0; a < 3; a++) { lo[a] = Math.min(lo[a], p[a]); hi[a] = Math.max(hi[a], p[a]); }
   }
   const centre = lo.map((v, a) => (v + hi[a]) / 2);
@@ -181,6 +191,9 @@ function loadExercise(keepTime) {
     return;
   }
   state.side = ex.side;
+  applyFigures(ex);
+  // Trainers by default; bare feet where the exercise works the toes or the sole of the foot.
+  state.stage.setShoes((state.poses.exercises[state.id] || {}).feet !== 'bare');
   if (!keepTime) state.elapsed = 0;
   state.view = ex.defaultView;
   state.stage.setExercise(ex, boundsOf(ex));
@@ -191,13 +204,23 @@ function loadExercise(keepTime) {
   }
   if (ex.readout) {
     const s0 = ex.sample(0);
-    state.baseline = ex.readout.relative ? measure(ex.readout, solve(s0.pose, s0.pins), s0.pose) : 0;
+    state.baseline = ex.readout.relative ? measure(ex.readout, solveAt(ex, s0).solved, s0.pose) : 0;
     $('roLab').textContent = ex.readout.label;
   }
   $('readout').hidden = !ex.readout;
   $('tempo').innerHTML = '<b>Tempo at 1x:</b> ' +
     ex.tempo.filter((p) => p.phase).map((p) => esc(p.phase) + ' ' + (+p.seconds.toFixed(1)) + ' s').join(' · ') +
     ' · loop ' + (+ex.duration.toFixed(1)) + ' s';
+}
+
+// Adult exercises: the Man/Woman choice is the patient. Children's exercises: the patient is the
+// child or baby, and the Man/Woman choice is the caregiver doing the exercise with them.
+function applyFigures(ex) {
+  const adult = state.build;
+  const patient = ex.body === 'adult' ? adult : ex.body;
+  if (state.stage.figure.build !== patient) state.stage.setBuild(patient);
+  state.stage.setCarer(ex.hasCarer ? adult : null);
+  $('buildsLab').textContent = ex.hasCarer ? 'Caregiver' : 'Figure';
 }
 
 function select(id) {
@@ -219,9 +242,9 @@ function frame(dt) {
   if (state.playing) state.elapsed += dt * state.speed;
   const loops = Math.floor(state.elapsed / ex.duration);
   const s = ex.sample(state.elapsed);
-  const solved = solve(s.pose, s.pins);
+  const { solved, carer } = solveAt(ex, s);
   solved.time = s.t;   // some props (a carried coin) follow the clock
-  state.stage.update(solved);
+  state.stage.update(solved, carer);
 
   $('phase').textContent = s.phase;
   const e = state.library.find((x) => x.id === state.id);
@@ -264,7 +287,17 @@ async function main() {
   const savedTheme = store.get('theme');
   const dark = setTheme(savedTheme);
   const skin = store.get('skin') || DEFAULT_SKIN;
-  state.stage = createStage(THREE, $('canvas'), { colours: dark ? DARK_COLOURS : LIGHT_COLOURS, skin });
+  const build = store.get('build') === 'female' ? 'female' : 'male';
+  state.stage = createStage(THREE, $('canvas'), { colours: dark ? DARK_COLOURS : LIGHT_COLOURS, skin, build });
+  // Man or woman: the same animation on either figure. The choice is remembered across exercises.
+  state.build = build;
+  segButtons($('builds'), [['male', 'Man'], ['female', 'Woman']], build, (v) => {
+    state.build = v;
+    store.set('build', v);
+    if (state.exercise) { applyFigures(state.exercise); state.stage.setExercise(state.exercise, boundsOf(state.exercise)); }
+    state.stage.setView(state.view, false);
+    if (!state.playing) frame(0);
+  });
   state.stage.resize();
   new ResizeObserver(() => { state.stage.resize(); if (!state.playing) frame(0); }).observe($('stage'));
 
@@ -327,7 +360,8 @@ async function main() {
   // Hook for automated render checks (tools/render-check.py).
   window.__r360 = {
     ready: true,
-    seek(id, t, view, side) {
+    seek(id, t, view, side, build) {
+      if (build && build !== state.build) { state.build = build; if (state.exercise) { applyFigures(state.exercise); state.stage.setExercise(state.exercise, boundsOf(state.exercise)); } }
       if (id !== state.id) select(id);
       if (side && side !== state.side) { state.side = side; loadExercise(true); }
       state.playing = false; $('play').textContent = 'Play';

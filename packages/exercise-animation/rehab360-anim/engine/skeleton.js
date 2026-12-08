@@ -70,6 +70,13 @@ export const LANDMARKS = {
   'face.templeR': ['head', [-0.07, 0.125, 0.03]],
   'face.forehead': ['head', [0, 0.152, 0.085]],
 };
+// The head mesh is drawn slightly larger and lower than the head joint's raw frame (figure.js HEAD_MESH);
+// head landmarks follow it so hands and cameras still find the face.
+export const HEAD_MESH = { scale: 1.045, dy: -0.012 };
+for (const k in LANDMARKS) {
+  const [seg, o] = LANDMARKS[k];
+  if (seg === 'head') LANDMARKS[k] = [seg, [o[0] * HEAD_MESH.scale, o[1] * HEAD_MESH.scale + HEAD_MESH.dy, o[2] * HEAD_MESH.scale]];
+}
 for (const s of ['L', 'R']) {
   const m = s === 'L' ? 1 : -1;
   Object.assign(LANDMARKS, {
@@ -99,6 +106,73 @@ for (const s of ['L', 'R']) {
     ['calf' + s]: ['shank' + s, [0, -0.13, -0.055]],
   });
 }
+
+// ---- Body profiles (adult, child, baby) --------------------------------------------
+// A child is the adult skeleton with every segment scaled in its own frame: [x, y, z] where y runs along
+// limbs and up the spine, and z is the foot's length. The figure is drawn with the same factors, so the
+// mesh and the joints stay in step. Values are approximate proportions for a 6-year-old (about 1.15 m)
+// and a 6 to 9-month-old baby (about 0.68 m): a larger head, a shorter neck and shorter limbs.
+const seg3 = (x, y, z = x) => [x, y, z];
+export const BODY_SCALES = {
+  child: {
+    pelvis: seg3(0.64, 0.62, 0.66), lumbar1: seg3(0.62, 0.62, 0.66), lumbar2: seg3(0.62, 0.62, 0.66), thorax1: seg3(0.6, 0.62, 0.64), thorax2: seg3(0.58, 0.62, 0.64),
+    neck: seg3(0.98, 0.4, 1.2), head: seg3(1.0, 1.0),
+    upperArm: seg3(0.62, 0.6), forearm: seg3(0.62, 0.6), hand: seg3(0.64, 0.6),
+    thigh: seg3(0.64, 0.62), shank: seg3(0.62, 0.62), foot: seg3(0.64, 0.62, 0.62), toes: seg3(0.66, 0.64, 0.62),
+  },
+  // Proportions of a 6 to 9-month-old (about 0.68 m): narrow shoulders and hips (about half an adult's),
+  // short limbs, a large head. Widths of neighbouring segments match so no bulge forms where they join.
+  baby: {
+    pelvis: seg3(0.54, 0.36, 0.58), lumbar1: seg3(0.53, 0.34, 0.6), lumbar2: seg3(0.53, 0.34, 0.6), thorax1: seg3(0.51, 0.36, 0.58), thorax2: seg3(0.49, 0.36, 0.56),
+    neck: seg3(0.72, 0.2, 0.92), head: seg3(0.6, 0.6),
+    upperArm: seg3(0.5, 0.34), forearm: seg3(0.5, 0.32), hand: seg3(0.46, 0.34, 0.54),
+    thigh: seg3(0.56, 0.3), shank: seg3(0.56, 0.28), foot: seg3(0.5, 0.4, 0.4), toes: seg3(0.52, 0.44, 0.42),
+  },
+};
+export function segScale(body, name) {
+  const T = BODY_SCALES[body];
+  if (!T) return [1, 1, 1];
+  const n = name.replace(/NT/, '').replace(/[LR]$/, '');
+  return T[n] || [1, 1, 1];
+}
+const clone = (v) => JSON.parse(JSON.stringify(v));
+const ADULT_BODY = clone(BODY), ADULT_LANDMARKS = clone(LANDMARKS);
+const mul3 = (v, k) => [v[0] * k[0], v[1] * k[1], v[2] * k[2]];
+const BODIES = { adult: ADULT_BODY }, LMS = { adult: ADULT_LANDMARKS };
+for (const name in BODY_SCALES) {
+  const k = (n) => segScale(name, n);
+  const B = clone(ADULT_BODY);
+  B.hipX *= k('pelvis')[0];
+  B.thigh *= k('thigh')[1]; B.shank *= k('shank')[1];
+  B.ankleH *= k('foot')[1]; B.ball = mul3(B.ball, k('foot'));
+  B.spine.lumbar1 = mul3(B.spine.lumbar1, k('pelvis'));
+  B.spine.lumbar2 = mul3(B.spine.lumbar2, k('lumbar1'));
+  B.spine.thorax1 = mul3(B.spine.thorax1, k('lumbar2'));
+  B.spine.thorax2 = mul3(B.spine.thorax2, k('thorax1'));
+  B.spine.neck = mul3(B.spine.neck, k('thorax2'));
+  B.spine.head = mul3(B.spine.head, k('neck'));
+  B.sternoclavicular = mul3(B.sternoclavicular, k('thorax2'));
+  B.shoulder = mul3(B.shoulder, k('thorax2'));
+  B.upperArm *= k('upperArm')[1]; B.forearm *= k('forearm')[1]; B.hand *= k('hand')[1];
+  BODIES[name] = B;
+  const L = {};
+  for (const key in ADULT_LANDMARKS) {
+    const [sg, o] = ADULT_LANDMARKS[key];
+    L[key] = [sg, mul3(o, k(sg))];
+  }
+  LMS[name] = L;
+}
+let activeBody = 'adult';
+// Switch the skeleton's dimensions (BODY and LANDMARKS are shared objects, so swap their contents).
+export function useBody(name = 'adult') {
+  if (!BODIES[name]) name = 'adult';
+  if (name === activeBody) return;
+  const B = clone(BODIES[name]);
+  for (const k in B) BODY[k] = B[k];
+  for (const k in LMS[name]) LANDMARKS[k] = LMS[name][k];
+  activeBody = name;
+}
+export const bodyOf = (build) => (build === 'child' || build === 'baby' ? build : 'adult');
 
 // ---- The pose model ---------------------------------------------------------------
 function neutralSide() {
@@ -178,9 +252,14 @@ function forward(pose) {
   return S;
 }
 
+export function landmarkSegment(S, name) {
+  const lm = ((S.__body && LMS[S.__body]) || LANDMARKS)[name];
+  return lm ? lm[0] : (S[name] ? name : null);
+}
+
 export function point(S, name) {
   if (Array.isArray(name)) return name;
-  const lm = LANDMARKS[name];
+  const lm = ((S.__body && LMS[S.__body]) || LANDMARKS)[name];
   if (lm) return add(S[lm[0]].p, qrot(S[lm[0]].q, lm[1]));
   if (S[name]) return S[name].p;
   throw new Error('Unknown landmark: ' + name);
@@ -215,6 +294,15 @@ function solveLimb(S, pose, pin) {
   if (pin.type === 'slide') {
     target = b3.p.slice();
     target['xyz'.indexOf(pin.axis)] = pin.value + (flat ? BODY.ankleH * (pin.axis === 'y') : 0);
+  } else if (pin.grip && !isLeg) {
+    // A natural grip: the palm rests on the contact point facing pin.palm, and the fingers continue the line the
+    // arm reaches along (from the shoulder toward the contact), so the wrist stays close to straight.
+    const contact = add(point(S, pin.at), pin.nudge || [0, 0, 0]), pn = norm(pin.palm);
+    let f = pin.fingersHint ? pin.fingersHint.slice() : sub(contact, b1.p);
+    f = norm(sub(f, scale(pn, dot(f, pn))));
+    if (pin.bendFingers) f = norm(add(f, scale(pn, pin.bendFingers)));   // fingers curling round the part held
+    pin = { ...pin, fingers: f };
+    target = add(add(contact, scale(pn, -0.016)), scale(f, -0.055));
   } else {
     target = add(point(S, pin.at), pin.offset || [0, 0, 0]);
     if (flat) target = add(target, [0, BODY.ankleH, 0]);
@@ -233,6 +321,12 @@ function solveLimb(S, pose, pin) {
   // Bend direction: where the angles already put the middle joint.
   // bend: optional world direction the elbow or knee should point (otherwise it follows the angles).
   let pole = pin.bend ? pin.bend.slice() : sub(b2.p, root);
+  // elbow: 'natural' — the elbow points down and out from the body, a little behind, as a person's does when
+  // they reach to hold something in front of them (used for the caregiver, whose start angles are only a guess).
+  if (!isLeg && pin.elbow === 'natural') {
+    const t = S.thorax2 ? S.thorax2.q : b1.q;
+    pole = add(add(scale(qrot(t, [0, -1, 0]), 1), scale(qrot(t, [m, 0, 0]), 0.75)), scale(qrot(t, [0, 0, -1]), 0.35));
+  }
   pole = sub(pole, scale(n, dot(pole, n)));
   // A knee only bends one way: if the hint would bend it backward (or gives no direction), use the thigh's own forward.
   const front = qrot(b1.q, [0, 0, isLeg ? 1 : -1]);
@@ -264,10 +358,28 @@ function solveLimb(S, pose, pin) {
     // whatever the forearm does. Without them the hand follows the wrist angles.
     let qh = qmul(q2, wristQ(side.wrist, m));
     if (pin.palm && pin.fingers) {
-      const ey = scale(norm(pin.fingers), -1), ex = scale(norm(pin.palm), -m);
-      const locked = qFromBasis(ex, ey, cross(ex, ey));
-      // Turn the forearm about its own length so the wrist lines up with the locked hand (no twisted wrist).
       const dir = norm(sub(end, mid));
+      let fingersDir = pin.fingers;
+      if (pin.grip) {
+        // Natural grip: the fingers follow the forearm (with the curl given), kept at right angles to the palm.
+        const pn = norm(pin.palm);
+        let f = norm(add(scale(dir, 0.75), scale(norm(pin.fingers), 0.25)));
+        f = norm(sub(f, scale(pn, dot(f, pn))));
+        fingersDir = f;
+      }
+      const ey = scale(norm(fingersDir), -1), ex = scale(norm(pin.palm), -m);
+      let locked = qFromBasis(ex, ey, cross(ex, ey));
+      // Turn the forearm about its own length so the wrist lines up with the locked hand (no twisted wrist).
+      // A wrist only bends so far: if the locked hand would bend more than maxWrist from the line of the
+      // forearm, turn the hand back toward that line (the hand then rests a little less exactly on the surface).
+      const maxW = (pin.maxWrist ?? 180) * DEG;
+      if (maxW < Math.PI) {
+        const fd = qrot(locked, [0, -1, 0]), ang = Math.acos(clamp(dot(fd, dir), -1, 1));
+        if (ang > maxW && ang < Math.PI - 1e-3) {
+          const v = norm(add(scale(dir, Math.sin(ang - maxW)), scale(fd, Math.sin(maxW))));
+          locked = qmul(qFromTo(fd, v), locked);
+        }
+      }
       let hz = qrot(locked, [0, 0, 1]);
       hz = sub(hz, scale(dir, dot(hz, dir)));
       if (len(hz) > 0.2) {
@@ -287,10 +399,26 @@ function solveLimb(S, pose, pin) {
  * @param pins contact constraints, e.g. [{limb:'legR', type:'pin', at:[-0.09,0,0]}]
  * @returns {{seg: Object<string,{p:number[],q:number[]}>, curl:{L:number,R:number}}}
  */
-export function solve(pose, pins = []) {
+export function solve(pose, pins = [], body) {
+  const prev = activeBody;
+  if (body) useBody(body);
   const S = forward(pose);
   reRoot(S, pose.root);
-  for (const pin of pins) if (pin && pin.enabled !== false) solveLimb(S, pose, pin);
+  for (const pin of pins) {
+    if (!pin || pin.enabled === false) continue;
+    solveLimb(S, pose, pin);
+    if (pin.grip && !pin.limb.startsWith('leg')) {
+      // A grip places the wrist from the forearm's direction, which is only known after solving: solve again
+      // with the direction found, so the palm lands on the contact point.
+      const sd = pin.limb.slice(-1);
+      for (let k = 0; k < 3; k++) {
+        const fd = norm(sub(S['hand' + sd].p, S['forearm' + sd].p));
+        solveLimb(S, pose, { ...pin, fingersHint: fd });
+      }
+    }
+  }
+  Object.defineProperty(S, '__body', { value: activeBody, enumerable: false });
+  if (body) useBody(prev);
   return { seg: S, arch: { L: pose.left.foot.arch, R: pose.right.foot.arch }, breath: pose.breath, face: pose.face, fingers: { L: pose.left.fingers, R: pose.right.fingers }, curl: { L: pose.left.fingers.curl, R: pose.right.fingers.curl }, girdle: { L: pose.left.shoulderGirdle, R: pose.right.shoulderGirdle } };
 }
 

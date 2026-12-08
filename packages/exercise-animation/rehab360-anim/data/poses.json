@@ -3414,8 +3414,7 @@
       0.47,
       1.63,
       0.17
-     ],
-     "bend": [0, 1, 0]
+     ]
     },
     {
      "limb": "armR",
@@ -3424,8 +3423,7 @@
       -0.47,
       1.63,
       0.17
-     ],
-     "bend": [0, 1, 0]
+     ]
     },
     {
      "limb": "legR",
@@ -8901,7 +8899,8 @@
    "counter": {
     "mode": "reps",
     "target": 10
-   }
+   },
+   "feet": "bare"
   },
   "LL-024": {
    "name": "Plantar fascia stretch",
@@ -9202,7 +9201,8 @@
    },
    "counter": {
     "mode": "dose"
-   }
+   },
+   "feet": "bare"
   },
   "LL-025": {
    "name": "Single-leg balance",
@@ -19555,7 +19555,8 @@
    "counter": {
     "mode": "reps",
     "target": 10
-   }
+   },
+   "feet": "bare"
   },
   "BK-024": {
    "name": "Graded walking",

@@ -100,9 +100,29 @@ A posture is a reusable starting set-up: `pose`, optional `pins`, `props`, `view
   "focus": ["shoulderL", { "at": "neck", "size": 0.13 }],
   "readout": Readout,
   "counter": { "mode": "reps", "target": 10, "unit": "each side" } | { "mode": "dose" },
-  "repStarts": [0]                   // times in the loop where a rep starts (default one rep per loop)
+  "repStarts": [0],                  // times in the loop where a rep starts (default one rep per loop)
+  "feet": "bare"                     // optional: bare feet; omitted = trainers (see below)
 }
 ```
+
+### Children's exercises
+
+```js
+{
+  "patient": "baby",                 // "baby" | "child"; omitted = adult. Scales the skeleton (BODY_SCALES in skeleton.js)
+  "carer": {                         // optional second figure: an adult caregiver
+    "posture": "stand",              // optional library posture
+    "pose": { ... },                 // caregiver start pose (same pose format)
+    "pins": [{ "limb": "armL", "type": "pin", "at": "child:shoulderL", "offset": [0, 0.04, -0.07],
+               "palm": [0, -1, 0], "fingers": [0, 0, 1] }]   // "child:" + landmark = a point on the solved child
+  },
+  "keyframes": [{ "t": 3, "pose": { ... }, "carer": { "pose": { ... }, "pins": { "armR": { "at": [0, 1.1, -0.2] } } } }]
+}
+```
+
+Each keyframe's `carer` is the caregiver's start pose plus that keyframe's changes, the same rule as the main track. The child is solved first; caregiver pins that name `child:` landmarks are then turned into world points (`resolveCarerPins`). Props can ride on the caregiver with `attach: { figure: "carer", segment: "handR" }` (the `toy` prop). Camera `fit` can name `carer:` landmarks. On children's exercises the viewer's Man/Woman switch picks the caregiver.
+
+The figure itself is not part of the pose data. Every exercise plays on either the man or the woman (the viewer's Man/Woman switch, remembered across exercises); both share the same skeleton, so one set of joint angles drives both. The figure wears trainers unless the exercise sets `"feet": "bare"`, which is used where the exercise works the toes or the sole of the foot (towel scrunches, short foot exercise, plantar fascia stretch).
 
 ### Keyframes
 
@@ -164,6 +184,7 @@ Unattached `towelRoll`/`towel` props take `at` and `rot`; `towel` also takes `co
 | `engine/stage.js` | renderer, lights, camera, focus rings | figure, props |
 | `ui/app.js`, `ui/app.css`, `index.html` | the viewer page | engine, CSV, poses.json, joint-map.json |
 | `data/joint-map.json` | viewer grouping: joints per region and per exercise (draft taxonomy; built by `tools/joint_map.py`) | CSV ids |
-| `tools/render-check.py`, `tools/probe.mjs` | screenshots and numeric checks | Playwright, Node |
+| `character.html`, `ui/character.js` | stand-alone preview of the figure (man/woman, framings, skin tones) | engine |
+| `tools/render-check.py` (`--build male|female`), `tools/char-shots.py`, `tools/probe.mjs` | screenshots and numeric checks | Playwright, Node |
 
 To use in the app: `buildExercise(poses, id, side)` → `ex.sample(t)` → `solve(pose, pins)` → `stage.update(solved)`. `skeleton.js` and `sampler.js` have no browser dependencies.
