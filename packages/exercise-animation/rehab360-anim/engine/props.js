@@ -7,10 +7,14 @@
 // Fixed props take { at:[x,y,z], yaw } (yaw in degrees about the vertical axis).
 // Attached props take { attach:{ segment, offset:[x,y,z], rot:[rx,ry,rz] } }.
 // Bands take { from, to } where each end is a landmark name or a world point.
+// A band can also pass through `via` points on its way, to wrap round a body part: each is a landmark name, a
+// world point, or { on: segment, local: [x,y,z] } (a point in that segment's frame). With `around: segment` the
+// band lies flat against that segment (its width runs along the segment's length), e.g. a loop under the foot.
 
 import { point, solve, neutralPose } from './skeleton.js';
 import { createFigure } from './figure.js';
 import { merge } from './sampler.js';
+import { qrot, add as vadd } from './math.js';
 
 export const MAT_TOP = 0.012; // mat thickness: lying figures rest at this height
 
@@ -116,17 +120,42 @@ export function createProps(THREE, specs, colours) {
       placed(spec).add(m);
     },
     band(spec) {
-      const m = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1, 10), material('band', { roughness: 0.6 }));
-      m.castShadow = true;
-      group.add(m);
+      const mat = material('band', { roughness: 0.6 });
+      const ends = [spec.from, ...(spec.via || []), spec.to];
+      const pieces = [];
+      for (let i = 0; i < ends.length - 1; i++) {
+        const m = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1, 10), mat);
+        m.castShadow = true;
+        group.add(m);
+        pieces.push(m);
+      }
       const up = new THREE.Vector3(0, 1, 0);
+      const where = (seg, e) => (e && !Array.isArray(e) && typeof e === 'object'
+        ? vadd(seg[e.on].p, qrot(seg[e.on].q, e.local)) : point(seg, e));
+      const basis = new THREE.Matrix4();
       dynamic.push((solved) => {
-        const a = new THREE.Vector3(...point(solved.seg, spec.from));
-        const b = new THREE.Vector3(...point(solved.seg, spec.to));
-        const d = b.clone().sub(a);
-        m.position.copy(a).addScaledVector(d, 0.5);
-        m.quaternion.setFromUnitVectors(up, d.clone().normalize());
-        m.scale.set(0.013, d.length(), 0.0045);
+        const pts = ends.map((e) => new THREE.Vector3(...where(solved.seg, e)));
+        // Lie flat against `around`: thickness points away from it, width runs along its length.
+        const along = spec.around && solved.seg[spec.around]
+          ? new THREE.Vector3(...qrot(solved.seg[spec.around].q, [0, 0, 1])) : null;
+        pieces.forEach((m, i) => {
+          const a = pts[i], b = pts[i + 1];
+          const d = b.clone().sub(a);
+          const len = d.length();
+          const dir = d.clone().normalize();
+          m.position.copy(a).addScaledVector(d, 0.5);
+          const thin = along && new THREE.Vector3().crossVectors(dir, along);
+          if (thin && thin.lengthSq() > 1e-6) {
+            thin.normalize();
+            const wide = new THREE.Vector3().crossVectors(dir, thin).normalize();
+            basis.makeBasis(wide, dir, thin);
+            m.quaternion.setFromRotationMatrix(basis);
+          } else {
+            m.quaternion.setFromUnitVectors(up, dir);
+          }
+          // Pieces overlap a little at the bends so the band reads as one continuous strip.
+          m.scale.set(0.013, len + (pieces.length > 1 ? 0.004 : 0), 0.0045);
+        });
       });
     },
     // A coin. With carry it lies at `at`, rides in the pinch of a hand between pick and drop, then is gone until the loop restarts.
