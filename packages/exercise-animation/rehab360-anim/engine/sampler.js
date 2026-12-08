@@ -117,7 +117,8 @@ function mirrorProp(p) {
   if (o.between) o.between = o.between.map(swapName);
   if (o.around) o.around = swapName(o.around);
   if (o.via) o.via = o.via.map((v) => (v && !Array.isArray(v) && typeof v === 'object'
-    ? { ...v, on: swapName(v.on), local: [-v.local[0], v.local[1], v.local[2]] } : negX(v)));
+    ? { ...v, on: swapName(v.on), local: [-v.local[0], v.local[1], v.local[2]], axis: v.axis && [-v.axis[0], v.axis[1], v.axis[2]] } : negX(v)));
+  if (o.axis) o.axis = [-o.axis[0], o.axis[1], o.axis[2]];
   if (o.squeeze) o.squeeze = { ...o.squeeze, hand: swapName(o.squeeze.hand || 'left') };
   if (o.attach) o.attach = { ...o.attach, segment: swapName(o.attach.segment), offset: negX(o.attach.offset || [0, 0, 0]), rot: o.attach.rot && [o.attach.rot[0], -o.attach.rot[1], -o.attach.rot[2]] };
   return o;

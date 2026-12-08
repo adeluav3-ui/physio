@@ -135,11 +135,19 @@ export function createProps(THREE, specs, colours) {
       const basis = new THREE.Matrix4();
       dynamic.push((solved) => {
         const pts = ends.map((e) => new THREE.Vector3(...where(solved.seg, e)));
-        // Lie flat against `around`: thickness points away from it, width runs along its length.
-        const along = spec.around && solved.seg[spec.around]
-          ? new THREE.Vector3(...qrot(solved.seg[spec.around].q, [0, 0, 1])) : null;
+        // Lie flat against the body: thickness points away from it, width runs along the limb. Each { on } point
+        // uses its own segment's length axis (`axis`, default the segment's z, e.g. along the foot); other points
+        // use `around`, if given.
+        const axisOf = (e) => {
+          const on = e && !Array.isArray(e) && typeof e === 'object' ? e.on : spec.around;
+          if (!on || !solved.seg[on]) return null;
+          const ax = (e && e.axis) || (on === spec.around && spec.axis) || [0, 0, 1];
+          return new THREE.Vector3(...qrot(solved.seg[on].q, ax));
+        };
+        const axes = ends.map(axisOf);
         pieces.forEach((m, i) => {
           const a = pts[i], b = pts[i + 1];
+          const along = axes[i] && axes[i + 1] ? axes[i].clone().add(axes[i + 1]) : (axes[i] || axes[i + 1]);
           const d = b.clone().sub(a);
           const len = d.length();
           const dir = d.clone().normalize();
