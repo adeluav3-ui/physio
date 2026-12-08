@@ -53,6 +53,13 @@ function computeBounds(
     return { centre, radius };
 }
 
+
+/** True when the exercise's pose data marks it as bare feet (`"feet": "bare"`). */
+function isBareFeet(poses: unknown, id: string): boolean {
+    const ex = (poses as { exercises?: Record<string, { feet?: string }> } | null)?.exercises?.[id];
+    return ex?.feet === "bare";
+}
+
 export default function ExerciseViewer({
     csvId,
     side = "left",
@@ -134,7 +141,8 @@ export default function ExerciseViewer({
                     return;
                 }
 
-                const stage = createStage(THREE, canvas, { colours: LIGHT_COLOURS });
+                // Trainers by default; bare feet where the exercise data asks for it (ankle and foot exercises).
+                const stage = createStage(THREE, canvas, { colours: LIGHT_COLOURS, shoes: !isBareFeet(poses, csvId) });
                 stageRef.current = stage;
                 exRef.current = ex;
 
@@ -198,6 +206,7 @@ export default function ExerciseViewer({
         if (!ex) ex = buildExRef.current(synthetic, csvId, "both");
         if (!ex) return;
         exRef.current = ex;
+        stageRef.current.setShoes(!isBareFeet(synthetic, csvId));
         const bounds = computeBounds(ex, solveRef.current, pointRef.current);
         stageRef.current.setExercise(ex, bounds);
         const view = (initialView ?? ex.defaultView) as ViewName;

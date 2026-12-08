@@ -2474,7 +2474,8 @@
    "counter": {
     "mode": "reps",
     "target": 12
-   }
+   },
+   "feet": "bare"
   },
   "HP-002": {
    "name": "Clamshell",
@@ -7877,7 +7878,8 @@
    "counter": {
     "mode": "reps",
     "target": 20
-   }
+   },
+   "feet": "bare"
   },
   "LL-017": {
    "name": "Ankle alphabet",
@@ -8108,7 +8110,8 @@
    ],
    "counter": {
     "mode": "dose"
-   }
+   },
+   "feet": "bare"
   },
   "LL-018": {
    "name": "Four-way ankle band exercises",
@@ -8340,7 +8343,8 @@
     "mode": "reps",
     "target": 12,
     "unit": "each direction"
-   }
+   },
+   "feet": "bare"
   },
   "LL-019": {
    "name": "Calf stretch on a wall",
@@ -8512,7 +8516,8 @@
    },
    "counter": {
     "mode": "dose"
-   }
+   },
+   "feet": "bare"
   },
   "LL-021": {
    "name": "Eccentric heel drop",
@@ -8713,7 +8718,8 @@
    "counter": {
     "mode": "reps",
     "target": 15
-   }
+   },
+   "feet": "bare"
   },
   "LL-022": {
    "name": "Towel scrunches",
@@ -9328,7 +9334,8 @@
    ],
    "counter": {
     "mode": "dose"
-   }
+   },
+   "feet": "bare"
   },
   "LL-026": {
    "name": "Single-leg stance test",
@@ -9511,7 +9518,8 @@
     "mode": "reps",
     "target": 3,
     "unit": "attempts"
-   }
+   },
+   "feet": "bare"
   },
   "LL-027": {
    "name": "Knee-to-wall lunge test",
@@ -9688,7 +9696,8 @@
     "mode": "reps",
     "target": 3,
     "unit": "attempts"
-   }
+   },
+   "feet": "bare"
   },
   "HP-003": {
    "name": "Side-lying hip abduction",
@@ -21612,7 +21621,8 @@
    ],
    "counter": {
     "mode": "dose"
-   }
+   },
+   "feet": "bare"
   },
   "LL-015": {
    "name": "Timed up and go",
