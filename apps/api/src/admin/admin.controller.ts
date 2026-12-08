@@ -67,6 +67,62 @@ export class AdminController {
         });
     }
 
+    @Get("users/:id")
+    async getUser(@Param("id") id: string) {
+        const user = await this.prisma.client.user.findUnique({
+            where: { id },
+            select: {
+                id: true,
+                name: true,
+                email: true,
+                phone: true,
+                role: true,
+                status: true,
+                createdAt: true,
+                updatedAt: true,
+                emailVerifiedAt: true,
+                physioProfile: {
+                    select: {
+                        userId: true,
+                        discipline: true,
+                        licenceNo: true,
+                        licensingBody: true,
+                        licenceStatus: true,
+                        specialties: true,
+                        bio: true,
+                        rateKobo: true,
+                        serviceArea: true,
+                        verifiedAt: true,
+                        rejectedAt: true,
+                        rejectionReason: true,
+                        languages: true,
+                        photoUrl: true,
+                        sessionTypes: true,
+                        sessionMinutes: true,
+                        bufferMinutes: true,
+                        acceptingPatients: true,
+                        pilotParticipant: true,
+                        mrtbCheckedAt: true,
+                        licenceDocUrl: true,
+                        certificateUrl: true,
+                        idType: true,
+                        ninNumber: true,
+                        ninDocUrl: true,
+                        createdAt: true,
+                        updatedAt: true,
+                    },
+                },
+            },
+        });
+        if (!user) throw new NotFoundException({ code: "NOT_FOUND", message: "User not found" });
+
+        const appointmentCount = await this.prisma.client.appointment.count({
+            where: user.role === "PHYSIO" ? { physioId: id } : { patientId: id },
+        });
+
+        return { ...user, appointmentCount };
+    }
+
     @Patch("users/:id")
     async updateUser(@Param("id") id: string, @Body() body: { status?: "ACTIVE" | "SUSPENDED" }) {
         const user = await this.prisma.client.user.findUnique({ where: { id } });

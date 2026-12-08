@@ -1,6 +1,8 @@
 ﻿"use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { DISCIPLINE_LABELS } from "@physio/shared";
 
 type UserRow = {
@@ -35,6 +37,7 @@ const LICENCE_CHIP: Record<string, string> = {
 type Filter = "ALL" | "PATIENT" | "PHYSIO" | "ADMIN";
 
 export default function AdminUsersPage() {
+    const router = useRouter();
     const [users, setUsers] = useState<UserRow[]>([]);
     const [loading, setLoading] = useState(true);
     const [filter, setFilter] = useState<Filter>("ALL");
@@ -138,6 +141,8 @@ export default function AdminUsersPage() {
                 />
             </div>
 
+            <style>{`.admin-user-row:hover { background: #f4f8fb; }`}</style>
+
             {/* Table */}
             <div className="card" style={{ marginTop: "20px", padding: 0, overflow: "hidden" }}>
                 {loading ? (
@@ -181,9 +186,19 @@ export default function AdminUsersPage() {
                             </thead>
                             <tbody>
                                 {visible.map((u, i) => (
-                                    <tr key={u.id} style={{ borderBottom: i < visible.length - 1 ? "1px solid #eef3f8" : "none" }}>
+                                    <tr
+                                        key={u.id}
+                                        className="admin-user-row"
+                                        onClick={e => {
+                                            if ((e.target as HTMLElement).closest("button,a")) return;
+                                            router.push(`/admin/users/${u.id}`);
+                                        }}
+                                        style={{ borderBottom: i < visible.length - 1 ? "1px solid #eef3f8" : "none", cursor: "pointer" }}
+                                    >
                                         <td style={{ padding: "12px 16px", font: "600 14px 'Figtree',sans-serif", color: "#022449", whiteSpace: "nowrap" }}>
-                                            {u.name}
+                                            <Link href={`/admin/users/${u.id}`} style={{ color: "inherit", textDecoration: "none" }}>
+                                                {u.name}
+                                            </Link>
                                         </td>
                                         <td style={{ padding: "12px 16px", color: "#4f6478" }}>
                                             {u.email}
