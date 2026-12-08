@@ -24,7 +24,6 @@ type PhysioProfile = {
     sessionMinutes: number;
     bufferMinutes: number;
     acceptingPatients: boolean;
-    pilotParticipant: boolean;
     mrtbCheckedAt: string | null;
     licenceDocUrl: string | null;
     certificateUrl: string | null;
@@ -308,7 +307,6 @@ export default function AdminUserDetailPage() {
                             <Field label="Session length" value={`${p.sessionMinutes} min (+${p.bufferMinutes} min buffer)`} />
                             <Field label="Rate" value={p.rateKobo ? `₦${(p.rateKobo / 100).toLocaleString("en-NG")}` : null} />
                             <Field label="Accepting patients" value={p.acceptingPatients ? "Yes" : "No"} />
-                            <Field label="Pilot participant" value={p.pilotParticipant ? "Yes" : "No"} />
                         </Grid>
                         <div style={{ marginTop: "16px" }}>
                             <div style={{ font: "500 12px 'Figtree',sans-serif", color: "#4f6478", marginBottom: "3px" }}>Bio</div>
