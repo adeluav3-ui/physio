@@ -8918,20 +8918,22 @@
      "t": 0,
      "phase": "Start: ankle crossed over the other knee",
      "pins": {
-      "armL": {
+      "armR": {
+       "offset": [
+        -0.048,
+        0.047,
+        -0.048
+       ],
        "palm": [
-        0.682,
-        -0.138,
-        -0.719
+        0.87,
+        -0.433,
+        -0.235
        ],
-       "at": "toesL.sole",
-       "nudge": [
-        0,
-        -0.006,
-        0.019
-       ],
-       "grip": true,
-       "bendFingers": 0.3
+       "fingers": [
+        0.06,
+        -0.382,
+        0.922
+       ]
       }
      }
     },
@@ -8939,20 +8941,22 @@
      "t": 0.6,
      "phase": "Pull the toes back toward the shin",
      "pins": {
-      "armL": {
+      "armR": {
+       "offset": [
+        -0.048,
+        0.047,
+        -0.048
+       ],
        "palm": [
-        0.682,
-        -0.138,
-        -0.719
+        0.87,
+        -0.433,
+        -0.235
        ],
-       "at": "toesL.sole",
-       "nudge": [
-        0,
-        -0.006,
-        0.019
-       ],
-       "grip": true,
-       "bendFingers": 0.3
+       "fingers": [
+        0.06,
+        -0.382,
+        0.922
+       ]
       }
      }
     },
@@ -8970,20 +8974,22 @@
       }
      },
      "pins": {
-      "armL": {
+      "armR": {
+       "offset": [
+        -0.071,
+        0.033,
+        0.026
+       ],
        "palm": [
         0.424,
         0.085,
         -0.902
        ],
-       "at": "toesL.sole",
-       "nudge": [
-        0,
-        -0.012,
-        0.01
-       ],
-       "grip": true,
-       "bendFingers": 0.3
+       "fingers": [
+        0.762,
+        -0.571,
+        0.305
+       ]
       }
      }
     },
@@ -9001,20 +9007,22 @@
       }
      },
      "pins": {
-      "armL": {
+      "armR": {
+       "offset": [
+        -0.071,
+        0.033,
+        0.026
+       ],
        "palm": [
         0.424,
         0.085,
         -0.902
        ],
-       "at": "toesL.sole",
-       "nudge": [
-        0,
-        -0.012,
-        0.01
-       ],
-       "grip": true,
-       "bendFingers": 0.3
+       "fingers": [
+        0.762,
+        -0.571,
+        0.305
+       ]
       }
      }
     },
@@ -9022,40 +9030,44 @@
      "t": 10,
      "phase": "Start: ankle crossed over the other knee",
      "pins": {
-      "armL": {
+      "armR": {
+       "offset": [
+        -0.048,
+        0.047,
+        -0.048
+       ],
        "palm": [
-        0.682,
-        -0.138,
-        -0.719
+        0.87,
+        -0.433,
+        -0.235
        ],
-       "at": "toesL.sole",
-       "nudge": [
-        0,
-        -0.006,
-        0.019
-       ],
-       "grip": true,
-       "bendFingers": 0.3
+       "fingers": [
+        0.06,
+        -0.382,
+        0.922
+       ]
       }
      }
     },
     {
      "t": 10.5,
      "pins": {
-      "armL": {
+      "armR": {
+       "offset": [
+        -0.048,
+        0.047,
+        -0.048
+       ],
        "palm": [
-        0.682,
-        -0.138,
-        -0.719
+        0.87,
+        -0.433,
+        -0.235
        ],
-       "at": "toesL.sole",
-       "nudge": [
-        0,
-        -0.006,
-        0.019
-       ],
-       "grip": true,
-       "bendFingers": 0.3
+       "fingers": [
+        0.06,
+        -0.382,
+        0.922
+       ]
       }
      }
     }
@@ -9087,8 +9099,9 @@
       "flexion": 105
      },
      "shoulder": {
-      "flexion": 10,
-      "abduction": 8
+      "flexion": 35,
+      "abduction": 0,
+      "externalRotation": -40
      },
      "elbow": {
       "flexion": 70
@@ -9097,7 +9110,7 @@
       "pronation": 90
      },
      "fingers": {
-      "curl": 0.15
+      "curl": 0.3
      }
     },
     "left": {
@@ -9110,8 +9123,9 @@
       "flexion": 100
      },
      "shoulder": {
-      "flexion": 55,
-      "abduction": -15
+      "flexion": 30,
+      "abduction": 0,
+      "externalRotation": -30
      },
      "elbow": {
       "flexion": 35
@@ -9120,7 +9134,7 @@
       "pronation": 60
      },
      "fingers": {
-      "curl": 0.6
+      "curl": 0.2
      }
     }
    },
@@ -9139,23 +9153,46 @@
     {
      "limb": "armL",
      "type": "pin",
-     "at": "toesL.sole",
+     "at": "kneeL",
+     "offset": [
+      -0.035,
+      0.101,
+      -0.061
+     ],
      "palm": [
-      0.682,
-      -0.138,
-      -0.719
-     ],
-     "nudge": [
       0,
-      -0.006,
-      0.019
+      -1,
+      0
      ],
-     "grip": true,
-     "bendFingers": 0.3
+     "fingers": [
+      0.5,
+      0,
+      0.866
+     ]
+    },
+    {
+     "limb": "armR",
+     "type": "pin",
+     "at": "ballL",
+     "offset": [
+      -0.048,
+      0.047,
+      -0.048
+     ],
+     "palm": [
+      0.87,
+      -0.433,
+      -0.235
+     ],
+     "fingers": [
+      0.06,
+      -0.382,
+      0.922
+     ]
     }
    ],
    "camera": {
-    "default": "angled",
+    "default": "front",
     "views": {
      "angled": {
       "az": -62,
@@ -9173,7 +9210,7 @@
     "fit": [
      "footL",
      "toesL",
-     "handL"
+     "handR"
     ],
     "zoom": 0.8
    },
