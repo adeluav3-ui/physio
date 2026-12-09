@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { BRAND } from "@physio/shared";
 import LandingNav from "@/components/landing-nav";
+import SiteFooter from "@/components/site-footer";
 
 const OG_TITLE = "Rehab360 — Rehabilitation care, online, in Nigeria";
 const OG_DESC =
@@ -50,7 +51,6 @@ const FOUNDING_BENEFITS = [
 
 const NAV = "#022449";
 const GREEN = "#1b7d0e";
-const MUTED = "#4f6478";
 
 export default function LandingPage() {
     return (
@@ -224,20 +224,7 @@ export default function LandingPage() {
                 </div>
             </section>
 
-            {/* ── Footer ───────────────────────────────────────────────── */}
-            <footer style={{ borderTop: "1px solid #d9e3ec", padding: "28px 24px" }}>
-                <div style={{ maxWidth: "1160px", margin: "0 auto", display: "flex", flexWrap: "wrap" as const, justifyContent: "space-between", alignItems: "center", gap: "12px" }}>
-                    <span style={{ font: "400 14px 'Figtree',sans-serif", color: MUTED }}>
-                        © {new Date().getFullYear()} Rehab360. Not an emergency service.
-                    </span>
-                    <div style={{ display: "flex", gap: "20px", font: "400 14px 'Figtree',sans-serif" }}>
-                        <Link href="/legal/privacy" style={{ color: MUTED }}>Privacy</Link>
-                        <Link href="/legal/terms" style={{ color: MUTED }}>Terms</Link>
-                        <Link href="/legal/pilot-agreement" style={{ color: MUTED }}>Pilot agreement</Link>
-                        <Link href="/professionals" style={{ color: MUTED }}>Find a specialist</Link>
-                    </div>
-                </div>
-            </footer>
+            <SiteFooter />
         </div>
     );
 }
