@@ -3,6 +3,11 @@ import { requireSession } from "@/lib/session";
 export const dynamic = "force-dynamic";
 import { apiFetch } from "@/lib/api";
 import ProShell from "@/components/pro-shell";
+import type { Metadata } from "next";
+import { PRIVATE_ROBOTS } from "@/lib/site";
+
+// Logged-in area: keep out of search results.
+export const metadata: Metadata = { robots: PRIVATE_ROBOTS };
 
 const DISCIPLINE_MAP: Record<string, string> = {
     PHYSIOTHERAPY: "Physiotherapist",

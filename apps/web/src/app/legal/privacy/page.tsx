@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-export const metadata = { title: "Privacy Policy — Rehab360" };
+export const metadata = { title: "Privacy Policy", description: "How Rehab360 collects, uses and protects your personal and health information.", alternates: { canonical: "/legal/privacy" } };
 
 const S: React.CSSProperties = { marginBottom: "28px" };
 const H2: React.CSSProperties = { font: "700 18px 'Figtree',system-ui,sans-serif", color: "#022449", margin: "0 0 10px" };

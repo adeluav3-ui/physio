@@ -17,10 +17,13 @@ const PILLS = ["All", "Physiotherapy", "Occupational therapy", "Speech therapy",
 
 const AVATAR_COLORS = ["#cfe3ee", "#d9e6f2", "#efe3d3", "#dde9d5", "#e8dced"];
 
-export default function ProfessionalsClient({ professionals }: { professionals: PublicProfessional[] }) {
+export default function ProfessionalsClient({ professionals, initialDiscipline }: { professionals: PublicProfessional[]; initialDiscipline?: string }) {
     const [query, setQuery] = useState("");
     const [city, setCity] = useState("");
-    const [discipline, setDiscipline] = useState("All");
+    // ?discipline=PHYSIOTHERAPY (from a service page) pre-selects that filter.
+    const [discipline, setDiscipline] = useState<string>(
+        (initialDiscipline && DISCIPLINE_LABELS[initialDiscipline]) || "All",
+    );
 
     const filtered = professionals.filter(p => {
         const label = DISCIPLINE_LABELS[p.discipline] ?? p.discipline;

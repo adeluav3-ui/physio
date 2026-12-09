@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-export const metadata = { title: "Terms of Use — Rehab360" };
+export const metadata = { title: "Terms of Use", description: "The terms for using Rehab360, the online rehabilitation platform for patients and specialists in Nigeria.", alternates: { canonical: "/legal/terms" } };
 
 const S: React.CSSProperties = { marginBottom: "28px" };
 const H2: React.CSSProperties = { font: "700 18px 'Figtree',system-ui,sans-serif", color: "#022449", margin: "0 0 10px" };

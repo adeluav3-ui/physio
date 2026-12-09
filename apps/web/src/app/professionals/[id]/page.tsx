@@ -4,6 +4,7 @@ import type { Metadata } from "next";
 import { apiFetch, ApiError } from "@/lib/api";
 import type { PublicProfessional } from "../page";
 import { experienceLabel } from "@/lib/experience";
+import { ORGANIZATION_LD, absoluteUrl, breadcrumbLd, jsonLd, shareMetadata } from "@/lib/site";
 
 const DISCIPLINE_LABELS: Record<string, string> = {
     PHYSIOTHERAPY: "Physiotherapy",
@@ -11,6 +12,22 @@ const DISCIPLINE_LABELS: Record<string, string> = {
     SPEECH_THERAPY: "Speech therapy",
     PROSTHETICS: "Prosthetics",
     ORTHOTICS: "Orthotics",
+};
+
+const ROLE_LABELS: Record<string, string> = {
+    PHYSIOTHERAPY: "Physiotherapist",
+    OCCUPATIONAL_THERAPY: "Occupational therapist",
+    SPEECH_THERAPY: "Speech and language therapist",
+    PROSTHETICS: "Prosthetist",
+    ORTHOTICS: "Orthotist",
+};
+
+const SERVICE_SLUGS: Record<string, string> = {
+    PHYSIOTHERAPY: "physiotherapy",
+    OCCUPATIONAL_THERAPY: "occupational-therapy",
+    SPEECH_THERAPY: "speech-therapy",
+    PROSTHETICS: "prosthetics",
+    ORTHOTICS: "orthotics",
 };
 
 type Props = { params: Promise<{ id: string }> };
@@ -27,11 +44,23 @@ async function fetchProfile(id: string): Promise<PublicProfessional | null> {
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
     const { id } = await params;
     const p = await fetchProfile(id);
-    if (!p) return { title: "Professional not found" };
+    if (!p) return { title: "Professional not found", robots: { index: false } };
     const discipline = DISCIPLINE_LABELS[p.discipline] ?? p.discipline;
+    const role = ROLE_LABELS[p.discipline] ?? discipline;
+    const where = p.serviceArea ? ` in ${p.serviceArea}` : " in Nigeria";
+    const bits = [
+        `${p.user.name} is a verified ${role.toLowerCase()}${where}, available for online sessions on Rehab360.`,
+        p.specialties?.length ? `Treats: ${p.specialties.slice(0, 4).join(", ")}.` : "",
+        p.bio ?? "",
+    ].filter(Boolean).join(" ");
+    const description = bits.length > 158 ? `${bits.slice(0, 155).replace(/\s+\S*$/, "")}…` : bits;
+    const title = `${p.user.name}, ${role}${where}`;
+    const path = `/professionals/${id}`;
     return {
-        title: p.user.name,
-        description: `${p.user.name} — ${discipline} on Rehab360. ${p.bio ?? ""}`.trim(),
+        title,
+        description,
+        alternates: { canonical: path },
+        ...shareMetadata(`${title} | Rehab360`, description, path, "profile"),
     };
 }
 
@@ -43,14 +72,43 @@ export default async function PublicProfilePage({ params }: Props) {
     const discipline = DISCIPLINE_LABELS[p.discipline] ?? p.discipline;
     const price = p.rateKobo ? `₦${(p.rateKobo / 100).toLocaleString()}` : "₦[price]";
 
+    const path = `/professionals/${p.userId}`;
+    const personLd = {
+        "@context": "https://schema.org",
+        "@type": "Person",
+        "@id": absoluteUrl(`${path}#person`),
+        name: p.user.name,
+        url: absoluteUrl(path),
+        jobTitle: ROLE_LABELS[p.discipline] ?? discipline,
+        description: p.bio || undefined,
+        knowsAbout: p.specialties?.length ? p.specialties : [discipline],
+        knowsLanguage: p.languages?.length ? p.languages : undefined,
+        worksFor: { "@id": ORGANIZATION_LD["@id"], "@type": "MedicalOrganization", name: "Rehab360", url: absoluteUrl("/") },
+        workLocation: p.serviceArea ? { "@type": "Place", name: p.serviceArea, address: { "@type": "PostalAddress", addressLocality: p.serviceArea, addressCountry: "NG" } } : undefined,
+        hasCredential: p.verified ? { "@type": "EducationalOccupationalCredential", credentialCategory: "Professional licence", recognizedBy: { "@type": "Organization", name: "Medical Rehabilitation Therapists (Registration) Board of Nigeria" } } : undefined,
+    };
+    const serviceSlug = SERVICE_SLUGS[p.discipline];
+
     return (
         <div style={{ width: "100%", fontFamily: "'Figtree',system-ui,sans-serif", color: "#022449", background: "#f4f8fb" }}>
+            <script type="application/ld+json" dangerouslySetInnerHTML={jsonLd(personLd)} />
+            <script type="application/ld+json" dangerouslySetInnerHTML={jsonLd(breadcrumbLd([
+                { name: "Home", path: "/" },
+                { name: "Find a specialist", path: "/professionals" },
+                { name: p.user.name, path },
+            ]))} />
             <div style={{ maxWidth: "1160px", margin: "0 auto", padding: "0 24px" }}>
                 <header style={{ display: "flex", flexWrap: "wrap" as const, gap: "16px", alignItems: "center", justifyContent: "space-between", padding: "20px 0" }}>
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <a href="/"><img src="/brand/logo-horizontal-web.png" alt="Rehab360" style={{ height: "46px", width: "auto", display: "block" }} /></a>
+                    <a href="/"><img src="/brand/logo-horizontal-web.png" alt="Rehab360" width={720} height={142} style={{ height: "46px", width: "auto", display: "block" }} /></a>
                     <Link href="/auth/login" className="btn btn2">Log in</Link>
                 </header>
+                <nav aria-label="Breadcrumb" style={{ font: "400 13px 'Figtree',sans-serif", color: "#4f6478", margin: "0 0 16px" }}>
+                    <Link href="/" style={{ color: "#4f6478" }}>Home</Link>{" / "}
+                    <Link href="/professionals" style={{ color: "#4f6478" }}>Find a specialist</Link>
+                    {serviceSlug && <>{" / "}<Link href={`/services/${serviceSlug}`} style={{ color: "#4f6478" }}>{discipline}</Link></>}
+                    {" / "}<span aria-current="page">{p.user.name}</span>
+                </nav>
 
                 <div style={{ display: "flex", flexWrap: "wrap" as const, gap: "24px", alignItems: "flex-start", paddingBottom: "64px" }}>
                     {/* Left column */}

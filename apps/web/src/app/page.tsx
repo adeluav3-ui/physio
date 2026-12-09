@@ -1,45 +1,29 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { BRAND } from "@physio/shared";
 import LandingNav from "@/components/landing-nav";
+import { ORGANIZATION_LD, SITE_DESCRIPTION, SITE_TITLE, WEBSITE_LD, faqLd, jsonLd, shareMetadata } from "@/lib/site";
 import SiteFooter from "@/components/site-footer";
 
-const OG_TITLE = "Rehab360 — Rehabilitation care, online, in Nigeria";
-const OG_DESC =
-    "Talk to a licensed physiotherapist, occupational therapist, speech therapist, prosthetist or orthotist by video. Pilot currently live.";
-
 export const metadata: Metadata = {
-    title: OG_TITLE,
-    description: OG_DESC,
-    openGraph: {
-        title: OG_TITLE,
-        description: OG_DESC,
-        url: "https://rehab360.com.ng",
-        siteName: BRAND.name,
-        type: "website",
-        images: [
-            {
-                url: "https://rehab360.com.ng/brand/og-image.png", // 1200×630 — ensure this file exists in /public/brand/
-                width: 1200,
-                height: 630,
-                alt: OG_TITLE,
-            },
-        ],
-    },
-    twitter: {
-        card: "summary_large_image",
-        title: OG_TITLE,
-        description: OG_DESC,
-        images: ["https://rehab360.com.ng/brand/og-image.png"],
-    },
+    // The root layout supplies the default title, description and share image.
+    alternates: { canonical: "/" },
+    ...shareMetadata(SITE_TITLE, SITE_DESCRIPTION, "/"),
 };
 
+const FAQS = [
+    { q: "Is this for emergencies?",        a: "No. If you have severe pain, chest pain, trouble breathing, sudden weakness or loss of feeling, go to your nearest hospital or call 112." },
+    { q: "Are the specialists licensed?",   a: "Every professional is verified against their registration body before they appear on the platform. We also check the MRTB register for physiotherapists." },
+    { q: "Who can see my health records?",  a: "Only you and the specialist you book. Every access to a clinical record is logged under our audit system." },
+    { q: "What is the pilot?",              a: "The December 2026 – March 2027 pilot runs with up to 200 sessions at reduced fees. It is Rehab360's first live deployment in Nigeria." },
+    { q: "How do I pay?",                   a: "Sessions are paid by card or wallet through Paystack — a PCI-compliant Nigerian payment processor. We never store your card details." },
+];
+
 const DISCIPLINES = [
-    { key: "PHYSIO",      label: "Physiotherapy",       desc: "Pain, injury, movement and recovery after surgery." },
-    { key: "OT",          label: "Occupational therapy", desc: "Daily tasks, work, play and living independently." },
-    { key: "SPEECH",      label: "Speech therapy",       desc: "Speaking, understanding, voice and swallowing." },
-    { key: "PROSTHETIST", label: "Prosthetics",          desc: "Artificial limbs, fitting and follow-up." },
-    { key: "ORTHOTIST",   label: "Orthotics",            desc: "Braces, supports and inserts." },
+    { key: "PHYSIO",      slug: "physiotherapy",        label: "Physiotherapy",       desc: "Pain, injury, movement and recovery after surgery." },
+    { key: "OT",          slug: "occupational-therapy", label: "Occupational therapy", desc: "Daily tasks, work, play and living independently." },
+    { key: "SPEECH",      slug: "speech-therapy",       label: "Speech therapy",       desc: "Speaking, understanding, voice and swallowing." },
+    { key: "PROSTHETIST", slug: "prosthetics",          label: "Prosthetics",          desc: "Artificial limbs, fitting and follow-up." },
+    { key: "ORTHOTIST",   slug: "orthotics",            label: "Orthotics",            desc: "Braces, supports and inserts." },
 ] as const;
 
 const FOUNDING_BENEFITS = [
@@ -55,6 +39,10 @@ const GREEN = "#1b7d0e";
 export default function LandingPage() {
     return (
         <div style={{ width: "100%", fontFamily: "'Figtree',system-ui,sans-serif", color: NAV, background: "#f4f8fb", margin: 0 }}>
+
+            <script type="application/ld+json" dangerouslySetInnerHTML={jsonLd(ORGANIZATION_LD)} />
+            <script type="application/ld+json" dangerouslySetInnerHTML={jsonLd(WEBSITE_LD)} />
+            <script type="application/ld+json" dangerouslySetInnerHTML={jsonLd(faqLd(FAQS))} />
 
             {/* 5 px brand strip */}
             <div className="brand-strip" />
@@ -145,11 +133,12 @@ export default function LandingPage() {
                 <h2 style={{ font: "700 34px 'Figtree',sans-serif" }}>Five rehabilitation disciplines, one platform</h2>
                 <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(160px,1fr))", gap: "16px", marginTop: "28px" }}>
                     {DISCIPLINES.map((d, i) => (
-                        <div key={d.key} className="card" style={{ padding: "20px" }}>
+                        <Link key={d.key} href={`/services/${d.slug}`} className="card" style={{ padding: "20px", textDecoration: "none", color: NAV, display: "block" }}>
                             <div style={{ font: "700 13px 'Figtree',sans-serif", color: GREEN, marginBottom: "6px" }}>{i + 1}</div>
                             <h3 style={{ font: "700 17px 'Figtree',sans-serif" }}>{d.label}</h3>
                             <p className="muted" style={{ font: "400 14px/1.5 'Figtree',sans-serif", marginTop: "6px" }}>{d.desc}</p>
-                        </div>
+                            <span style={{ display: "inline-block", font: "600 13px 'Figtree',sans-serif", color: GREEN, marginTop: "10px" }}>Learn more →</span>
+                        </Link>
                     ))}
                 </div>
             </section>
@@ -209,13 +198,7 @@ export default function LandingPage() {
             <section id="faq" style={{ maxWidth: "1160px", margin: "0 auto", padding: "64px 24px" }}>
                 <h2 style={{ font: "700 34px 'Figtree',sans-serif" }}>Questions people ask</h2>
                 <div style={{ display: "grid", gap: "12px", marginTop: "24px", maxWidth: "760px" }}>
-                    {[
-                        { q: "Is this for emergencies?",        a: "No. If you have severe pain, chest pain, trouble breathing, sudden weakness or loss of feeling, go to your nearest hospital or call 112." },
-                        { q: "Are the specialists licensed?",   a: "Every professional is verified against their registration body before they appear on the platform. We also check the MRTB register for physiotherapists." },
-                        { q: "Who can see my health records?",  a: "Only you and the specialist you book. Every access to a clinical record is logged under our audit system." },
-                        { q: "What is the pilot?",              a: "The December 2026 – March 2027 pilot runs with up to 200 sessions at reduced fees. It is Rehab360's first live deployment in Nigeria." },
-                        { q: "How do I pay?",                   a: "Sessions are paid by card or wallet through Paystack — a PCI-compliant Nigerian payment processor. We never store your card details." },
-                    ].map(f => (
+                    {FAQS.map(f => (
                         <div key={f.q} className="card" style={{ padding: "18px 20px" }}>
                             <h3 style={{ font: "600 17px 'Figtree',sans-serif" }}>{f.q}</h3>
                             <p className="muted" style={{ font: "400 15px/1.5 'Figtree',sans-serif", marginTop: "6px" }}>{f.a}</p>

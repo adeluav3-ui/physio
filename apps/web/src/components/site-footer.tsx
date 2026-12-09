@@ -10,8 +10,17 @@ const COLUMNS: { title: string; links: { label: string; href: string }[] }[] = [
             { label: "Book a session", href: "/auth/signup?as=patient" },
             { label: "Find a specialist", href: "/professionals" },
             { label: "How it works", href: "/#how" },
-            { label: "Our disciplines", href: "/#services" },
             { label: "Questions", href: "/#faq" },
+        ],
+    },
+    {
+        title: "Services",
+        links: [
+            { label: "Physiotherapy", href: "/services/physiotherapy" },
+            { label: "Occupational therapy", href: "/services/occupational-therapy" },
+            { label: "Speech therapy", href: "/services/speech-therapy" },
+            { label: "Prosthetics", href: "/services/prosthetics" },
+            { label: "Orthotics", href: "/services/orthotics" },
         ],
     },
     {
@@ -44,7 +53,7 @@ export default function SiteFooter() {
                     <div style={{ flex: "1 1 260px", maxWidth: "340px" }}>
                         <Link href="/" aria-label="Rehab360 home" style={{ display: "inline-block", background: "#fff", borderRadius: "12px", padding: "8px 12px" }}>
                             {/* eslint-disable-next-line @next/next/no-img-element */}
-                            <img src="/brand/logo-horizontal-web.png" alt="Rehab360" style={{ height: "34px", width: "auto", display: "block" }} />
+                            <img src="/brand/logo-horizontal-web.png" alt="Rehab360" width={720} height={142} style={{ height: "34px", width: "auto", display: "block" }} />
                         </Link>
                         <p style={{ font: `400 15px/1.55 ${F}`, marginTop: "16px" }}>
                             Rehabilitation care online, from licensed and verified specialists in Nigeria.

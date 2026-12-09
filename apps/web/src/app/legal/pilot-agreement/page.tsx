@@ -7,7 +7,7 @@
 
 import Link from "next/link";
 
-export const metadata = { title: "Founding Specialist Pilot Agreement — Rehab360" };
+export const metadata = { title: "Founding Specialist Pilot Agreement", description: "The agreement for specialists joining the Rehab360 Founding Specialist pilot.", alternates: { canonical: "/legal/pilot-agreement" } };
 
 const SECTION: React.CSSProperties = { marginBottom: "28px" };
 const H2: React.CSSProperties = { font: "700 18px 'Figtree',system-ui,sans-serif", color: "#022449", margin: "0 0 10px" };

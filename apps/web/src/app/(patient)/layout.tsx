@@ -1,6 +1,11 @@
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { getSession } from "@/lib/session";
+import type { Metadata } from "next";
+import { PRIVATE_ROBOTS } from "@/lib/site";
+
+// Logged-in area: keep out of search results.
+export const metadata: Metadata = { robots: PRIVATE_ROBOTS };
 
 export const dynamic = "force-dynamic";
 

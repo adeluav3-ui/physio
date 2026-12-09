@@ -1,6 +1,8 @@
 {
-    "name": "Rehab360",
+    "id": "/",
+    "name": "Rehab360: online rehabilitation care",
     "short_name": "Rehab360",
+    "description": "Online physiotherapy, occupational therapy, speech therapy, prosthetics and orthotics in Nigeria.",
     "start_url": "/launch",
     "display": "standalone",
     "background_color": "#f4f8fb",
@@ -16,5 +18,11 @@
             "sizes": "512x512",
             "type": "image/png"
         }
+    ],
+    "lang": "en-NG",
+    "categories": [
+        "health",
+        "medical",
+        "lifestyle"
     ]
 }

@@ -4,9 +4,10 @@ import { useState } from "react";
 import Link from "next/link";
 
 const LINKS = [
-    { label: "How it works", href: "#how" },
-    { label: "For professionals", href: "#specialists" },
-    { label: "FAQ", href: "#faq" },
+    { label: "Services", href: "/services" },
+    { label: "How it works", href: "/#how" },
+    { label: "For professionals", href: "/#specialists" },
+    { label: "FAQ", href: "/#faq" },
 ];
 
 export default function LandingNav() {
@@ -18,7 +19,7 @@ export default function LandingNav() {
                 <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", height: "64px" }}>
                     {/* Logo */}
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <a href="/"><img src="/brand/logo-horizontal-web.png" alt="Rehab360" style={{ height: "46px", width: "auto", display: "block" }} /></a>
+                    <a href="/"><img src="/brand/logo-horizontal-web.png" alt="Rehab360" width={720} height={142} style={{ height: "46px", width: "auto", display: "block" }} /></a>
 
                     {/* Desktop nav */}
                     <nav className="landing-nav-desktop" style={{ display: "flex", gap: "24px", alignItems: "center", font: "500 15px 'Figtree',sans-serif" }}>
