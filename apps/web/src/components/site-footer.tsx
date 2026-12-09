@@ -7,7 +7,7 @@ const COLUMNS: { title: string; links: { label: string; href: string }[] }[] = [
     {
         title: "For patients",
         links: [
-            { label: "Book a session", href: "/auth/signup" },
+            { label: "Book a session", href: "/auth/signup?as=patient" },
             { label: "Find a specialist", href: "/professionals" },
             { label: "How it works", href: "/#how" },
             { label: "Our disciplines", href: "/#services" },
@@ -17,7 +17,7 @@ const COLUMNS: { title: string; links: { label: string; href: string }[] }[] = [
     {
         title: "For specialists",
         links: [
-            { label: "Apply as a Founding Specialist", href: "/auth/signup" },
+            { label: "Apply as a Founding Specialist", href: "/auth/signup?as=pro" },
             { label: "Founding Specialist Programme", href: "/#specialists" },
             { label: "Pilot agreement", href: "/legal/pilot-agreement" },
             { label: "Log in", href: "/auth/login" },

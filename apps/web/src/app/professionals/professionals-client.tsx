@@ -88,7 +88,7 @@ export default function ProfessionalsClient({ professionals }: { professionals: 
                                 <div className="muted" style={{ font: "400 13px 'Figtree',sans-serif" }}>Next open</div>
                                 <div style={{ font: "600 16px 'Figtree',sans-serif" }}>{s.next}</div>
                                 <div style={{ font: "700 18px 'Figtree',sans-serif", marginTop: "6px" }}>₦[price]</div>
-                                <a className="btn" href="/auth/signup" style={{ marginTop: "10px", width: "100%" }}>Book</a>
+                                <a className="btn" href="/auth/signup?as=patient" style={{ marginTop: "10px", width: "100%" }}>Book</a>
                             </div>
                         </div>
                     ))

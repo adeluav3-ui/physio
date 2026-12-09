@@ -504,3 +504,18 @@ a { color: var(--green); }
 /* Public site footer */
 .site-footer-link:hover { color: #fff !important; text-decoration: underline !important; }
 .site-footer-link:focus-visible { outline: 2px solid #7ee87e; outline-offset: 3px; border-radius: 4px; }
+
+/* Sign-up: "need a specialist / am a specialist" choice */
+.signup-role-option {
+  display: flex; align-items: flex-start; gap: 14px; width: 100%; text-align: left;
+  padding: 18px; border-radius: 14px; border: 1.5px solid #d9e3ec; background: #fff;
+  cursor: pointer; font: inherit; color: inherit;
+  transition: border-color .15s, box-shadow .15s, background .15s;
+}
+.signup-role-option:hover { border-color: #1b7d0e; background: #f6fbf5; box-shadow: 0 4px 14px rgba(2,36,73,.08); }
+.signup-role-option:focus-visible { outline: 3px solid #1b7d0e; outline-offset: 2px; }
+.signup-role-icon {
+  display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+  width: 48px; height: 48px; border-radius: 12px; background: #e3f4e8; color: #1b7d0e;
+}
+.signup-role-arrow { align-self: center; font: 700 20px 'Figtree',sans-serif; color: #1b7d0e; }

@@ -78,7 +78,7 @@ export default function LandingPage() {
                             orthotist by video — then follow your personalised plan at home.
                         </p>
                         <div style={{ display: "flex", flexWrap: "wrap" as const, gap: "12px", marginTop: "28px" }}>
-                            <Link className="btn" href="/auth/signup">Book a session</Link>
+                            <Link className="btn" href="/auth/signup?as=patient">Book a session</Link>
                             <a className="btn btn2" href="#specialists">Join as a specialist</a>
                         </div>
                         <p style={{ font: "400 13px 'Figtree',sans-serif", color: "#4f6478", marginTop: "12px" }}>
@@ -191,7 +191,7 @@ export default function LandingPage() {
                                 <p style={{ font: "400 15px/1.55 'Figtree',sans-serif", color: "#c9d9ec", marginTop: "10px" }}>
                                     Apply now — it takes about 10 minutes. We verify your MRTB registration before you go live.
                                 </p>
-                                <Link href="/auth/signup"
+                                <Link href="/auth/signup?as=pro"
                                     style={{ display: "block", textAlign: "center", marginTop: "24px", padding: "14px 24px", borderRadius: "12px", background: GREEN, color: "#fff", font: "600 16px 'Figtree',sans-serif", textDecoration: "none" }}>
                                     Apply as a Founding Specialist
                                 </Link>

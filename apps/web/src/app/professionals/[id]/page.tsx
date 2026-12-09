@@ -141,7 +141,7 @@ export default async function PublicProfilePage({ params }: Props) {
                                     <span className="slot">Wed 3:00 pm</span>
                                 </div>
                             </div>
-                            <Link href={`/auth/signup?next=/app/book/${p.userId}`} className="btn" style={{ textAlign: "center" }}>Book a session</Link>
+                            <Link href={`/auth/signup?as=patient&next=/app/book/${p.userId}`} className="btn" style={{ textAlign: "center" }}>Book a session</Link>
                             <p className="muted" style={{ font: "400 13px/1.5 'Figtree',sans-serif" }}>Not an emergency service. If symptoms are severe or sudden, go to the nearest hospital.</p>
                         </div>
                     </aside>
