@@ -33,12 +33,9 @@ const FOUNDING_BENEFITS = [
     { title: "Dedicated onboarding support", desc: "Personal setup call, orientation walkthrough and direct WhatsApp support line." },
 ];
 
-const NAV = "#022449";
-const GREEN = "#1b7d0e";
-
 export default function LandingPage() {
     return (
-        <div style={{ width: "100%", fontFamily: "'Figtree',system-ui,sans-serif", color: NAV, background: "#f4f8fb", margin: 0 }}>
+        <div className="lp">
 
             <script type="application/ld+json" dangerouslySetInnerHTML={jsonLd(ORGANIZATION_LD)} />
             <script type="application/ld+json" dangerouslySetInnerHTML={jsonLd(WEBSITE_LD)} />
@@ -49,54 +46,54 @@ export default function LandingPage() {
 
             <LandingNav />
 
-            <div style={{ maxWidth: "1160px", margin: "0 auto", padding: "0 24px" }}>
+            <div className="lp-wrap">
 
                 {/* ── Hero ─────────────────────────────────────────────── */}
-                <section style={{ display: "flex", flexWrap: "wrap" as const, gap: "48px", alignItems: "center", padding: "56px 0 72px" }}>
-                    <div style={{ flex: "1 1 460px" }}>
-                        <span className="chip ok" style={{ background: "#e3f4e8", color: "#1d5c34" }}>
+                <section className="lp-hero">
+                    <div className="lp-hero-text">
+                        <span className="chip ok lp-pilot-chip">
                             ● Pilot currently live
                         </span>
-                        <h1 style={{ font: "700 52px/1.08 'Figtree',sans-serif", marginTop: "18px", letterSpacing: "-0.02em" }}>
+                        <h1 className="lp-h1">
                             Rehabilitation care,{" "}
-                            <span style={{ color: GREEN }}>online, from people you can trust.</span>
+                            <span className="lp-h1-accent">online, from people you can trust.</span>
                         </h1>
-                        <p className="muted" style={{ font: "400 19px/1.55 'Figtree',sans-serif", marginTop: "18px", maxWidth: "520px" }}>
+                        <p className="muted lp-lead">
                             Talk to a licensed physiotherapist, occupational therapist, speech therapist, prosthetist or
                             orthotist by video — then follow your personalised plan at home.
                         </p>
-                        <div style={{ display: "flex", flexWrap: "wrap" as const, gap: "12px", marginTop: "28px" }}>
+                        <div className="lp-cta-row">
                             <Link className="btn" href="/auth/signup?as=patient">Book a session</Link>
                             <a className="btn btn2" href="#specialists">Join as a specialist</a>
                         </div>
-                        <p style={{ font: "400 13px 'Figtree',sans-serif", color: "#4f6478", marginTop: "12px" }}>
+                        <p className="lp-note">
                             Pilot currently live · Free to sign up
                         </p>
-                        <p className="muted" style={{ font: "400 14px 'Figtree',sans-serif", marginTop: "16px" }}>
-                            Already a member? <Link href="/auth/login" style={{ color: "#076889" }}>Log in</Link>
+                        <p className="muted lp-login">
+                            Already a member? <Link href="/auth/login">Log in</Link>
                         </p>
                     </div>
-                    <div style={{ flex: "1 1 380px" }}>
-                        <div className="card" style={{ padding: "28px" }}>
-                            <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
-                                <div style={{ width: "48px", height: "48px", borderRadius: "50%", background: "#cfe3ee" }} />
+                    <div className="lp-hero-aside">
+                        <div className="card lp-hero-card">
+                            <div className="lp-pro">
+                                <div className="lp-avatar" />
                                 <div>
-                                    <div style={{ font: "700 16px 'Figtree',sans-serif" }}>Adewale O. — Physiotherapist</div>
-                                    <div className="muted" style={{ font: "400 14px 'Figtree',sans-serif" }}>
+                                    <div className="lp-pro-name">Adewale O. — Physiotherapist</div>
+                                    <div className="muted lp-pro-meta">
                                         MRTB verified · Founding Specialist
                                     </div>
                                 </div>
                             </div>
-                            <div style={{ marginTop: "20px", padding: "16px", borderRadius: "12px", background: "#eef3f8" }}>
-                                <div style={{ font: "600 13px 'Figtree',sans-serif", color: "#0f5a08" }}>Your plan for today</div>
-                                <div style={{ display: "flex", justifyContent: "space-between", marginTop: "12px", font: "500 15px 'Figtree',sans-serif" }}>
+                            <div className="lp-plan">
+                                <div className="lp-plan-title">Your plan for today</div>
+                                <div className="lp-plan-row lp-first">
                                     <span>Shoulder mobility</span><span className="muted">3 sets</span>
                                 </div>
-                                <div style={{ display: "flex", justifyContent: "space-between", marginTop: "8px", font: "500 15px 'Figtree',sans-serif" }}>
+                                <div className="lp-plan-row">
                                     <span>Wall slides</span><span className="muted">10 reps</span>
                                 </div>
                             </div>
-                            <div style={{ display: "flex", gap: "10px", marginTop: "16px" }}>
+                            <div className="lp-hero-chips">
                                 <span className="chip">Video session · Next available today</span>
                             </div>
                         </div>
@@ -105,88 +102,87 @@ export default function LandingPage() {
             </div>
 
             {/* ── How it works ─────────────────────────────────────────── */}
-            <section id="how" style={{ background: "#fff", borderTop: "1px solid #d9e3ec", borderBottom: "1px solid #d9e3ec" }}>
-                <div style={{ maxWidth: "1160px", margin: "0 auto", padding: "64px 24px" }}>
-                    <h2 style={{ font: "700 34px 'Figtree',sans-serif" }}>How it works for patients</h2>
-                    <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(240px,1fr))", gap: "24px", marginTop: "32px" }}>
+            <section id="how" className="lp-band">
+                <div className="lp-section">
+                    <h2 className="lp-h2">How it works for patients</h2>
+                    <div className="lp-steps">
                         {[
                             { n: "1", title: "Tell us what is wrong", desc: "A short questionnaire checks for red flags and routes you to the right kind of specialist." },
                             { n: "2", title: "Book your specialist",   desc: "Choose from verified, licensed professionals. See their profile before you pay." },
                             { n: "3", title: "Session by video",       desc: "Consult from home — your specialist assesses you, answers questions and designs a plan." },
                             { n: "4", title: "Follow your plan",       desc: "Exercises, goals and reminders on your phone, with direct messaging when you are unsure." },
                         ].map(s => (
-                            <div key={s.n} className="card" style={{ background: "#f4f8fb" }}>
-                                <div style={{ font: "700 15px 'Figtree',sans-serif", color: GREEN }}>{s.n}</div>
-                                <h3 style={{ font: "700 20px 'Figtree',sans-serif", marginTop: "8px" }}>{s.title}</h3>
-                                <p className="muted" style={{ font: "400 16px/1.5 'Figtree',sans-serif", marginTop: "8px" }}>{s.desc}</p>
+                            <div key={s.n} className="card lp-step">
+                                <div className="lp-step-n">{s.n}</div>
+                                <h3 className="lp-step-title">{s.title}</h3>
+                                <p className="muted lp-step-desc">{s.desc}</p>
                             </div>
                         ))}
                     </div>
-                    <div style={{ marginTop: "28px", textAlign: "center" }}>
-                        <Link className="btn" href="/auth/signup" style={{ display: "inline-block" }}>Create a free account</Link>
+                    <div className="lp-center">
+                        <Link className="btn lp-btn-block" href="/auth/signup">Create a free account</Link>
                     </div>
                 </div>
             </section>
 
             {/* ── Five disciplines ─────────────────────────────────────── */}
-            <section id="services" style={{ maxWidth: "1160px", margin: "0 auto", padding: "64px 24px" }}>
-                <h2 style={{ font: "700 34px 'Figtree',sans-serif" }}>Five rehabilitation disciplines, one platform</h2>
-                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(160px,1fr))", gap: "16px", marginTop: "28px" }}>
+            <section id="services" className="lp-section">
+                <h2 className="lp-h2">Five rehabilitation disciplines, one platform</h2>
+                <div className="lp-disciplines">
                     {DISCIPLINES.map((d, i) => (
-                        <Link key={d.key} href={`/services/${d.slug}`} className="card" style={{ padding: "20px", textDecoration: "none", color: NAV, display: "block" }}>
-                            <div style={{ font: "700 13px 'Figtree',sans-serif", color: GREEN, marginBottom: "6px" }}>{i + 1}</div>
-                            <h3 style={{ font: "700 17px 'Figtree',sans-serif" }}>{d.label}</h3>
-                            <p className="muted" style={{ font: "400 14px/1.5 'Figtree',sans-serif", marginTop: "6px" }}>{d.desc}</p>
-                            <span style={{ display: "inline-block", font: "600 13px 'Figtree',sans-serif", color: GREEN, marginTop: "10px" }}>Learn more →</span>
+                        <Link key={d.key} href={`/services/${d.slug}`} className="card lp-discipline">
+                            <div className="lp-discipline-n">{i + 1}</div>
+                            <h3 className="lp-discipline-title">{d.label}</h3>
+                            <p className="muted lp-discipline-desc">{d.desc}</p>
+                            <span className="lp-discipline-more">Learn more →</span>
                         </Link>
                     ))}
                 </div>
             </section>
 
             {/* ── Founding Specialist ───────────────────────────────────── */}
-            <section id="specialists" style={{ background: NAV, color: "#fff" }}>
-                <div style={{ maxWidth: "1160px", margin: "0 auto", padding: "72px 24px" }}>
-                    <div style={{ display: "flex", flexWrap: "wrap" as const, gap: "56px", alignItems: "flex-start" }}>
-                        <div style={{ flex: "1 1 420px" }}>
-                            <span style={{ display: "inline-block", padding: "4px 12px", borderRadius: "99px", background: "rgba(27,125,14,0.25)", color: "#7ee87e", font: "600 13px 'Figtree',sans-serif", marginBottom: "16px" }}>
+            <section id="specialists" className="lp-navy">
+                <div className="lp-section lp-section-tall">
+                    <div className="lp-fs">
+                        <div className="lp-fs-text">
+                            <span className="lp-fs-badge">
                                 Founding Specialist Programme
                             </span>
-                            <h2 style={{ font: "700 36px/1.1 'Figtree',sans-serif" }}>
+                            <h2 className="lp-h2 lp-fs-h2">
                                 Build your online practice from day one.
                             </h2>
-                            <p style={{ font: "400 17px/1.55 'Figtree',sans-serif", marginTop: "14px", color: "#c9d9ec" }}>
+                            <p className="lp-fs-lead">
                                 We are accepting licensed rehabilitation specialists for our pilot.
                                 Founding Specialists get permanent recognition and reduced fees — forever.
                             </p>
-                            <div style={{ display: "grid", gap: "14px", marginTop: "32px" }}>
+                            <div className="lp-benefits">
                                 {FOUNDING_BENEFITS.map(b => (
-                                    <div key={b.title} style={{ display: "flex", gap: "14px", alignItems: "flex-start" }}>
-                                        <span style={{ width: "24px", height: "24px", borderRadius: "50%", background: GREEN, color: "#fff", display: "inline-flex", alignItems: "center", justifyContent: "center", font: "700 14px 'Figtree',sans-serif", flexShrink: 0, marginTop: "2px" }}>✓</span>
+                                    <div key={b.title} className="lp-benefit">
+                                        <span className="lp-tick">✓</span>
                                         <div>
-                                            <div style={{ font: "600 16px 'Figtree',sans-serif" }}>{b.title}</div>
-                                            <div style={{ font: "400 14px/1.4 'Figtree',sans-serif", color: "#c9d9ec", marginTop: "3px" }}>{b.desc}</div>
+                                            <div className="lp-benefit-title">{b.title}</div>
+                                            <div className="lp-benefit-desc">{b.desc}</div>
                                         </div>
                                     </div>
                                 ))}
                             </div>
-                            <p style={{ font: "400 13px 'Figtree',sans-serif", color: "#8aaccc", marginTop: "20px" }}>
+                            <p className="lp-fs-small">
                                 You must hold a valid MRTB registration to apply.
                             </p>
                         </div>
                         {/* Direct signup CTA */}
-                        <div style={{ flex: "1 1 300px", display: "flex", alignItems: "flex-start" }}>
-                            <div style={{ background: "rgba(255,255,255,0.08)", border: "1px solid rgba(255,255,255,0.12)", borderRadius: "20px", padding: "32px", width: "100%" }}>
-                                <div style={{ font: "700 22px 'Figtree',sans-serif", color: "#fff" }}>Ready to join the pilot?</div>
-                                <p style={{ font: "400 15px/1.55 'Figtree',sans-serif", color: "#c9d9ec", marginTop: "10px" }}>
+                        <div className="lp-fs-aside">
+                            <div className="lp-fs-card">
+                                <div className="lp-fs-card-title">Ready to join the pilot?</div>
+                                <p className="lp-fs-card-text">
                                     Apply now — it takes about 10 minutes. We verify your MRTB registration before you go live.
                                 </p>
-                                <Link href="/auth/signup?as=pro"
-                                    style={{ display: "block", textAlign: "center", marginTop: "24px", padding: "14px 24px", borderRadius: "12px", background: GREEN, color: "#fff", font: "600 16px 'Figtree',sans-serif", textDecoration: "none" }}>
+                                <Link href="/auth/signup?as=pro" className="lp-fs-apply">
                                     Apply as a Founding Specialist
                                 </Link>
-                                <p style={{ font: "400 13px 'Figtree',sans-serif", color: "#8aaccc", marginTop: "16px", textAlign: "center" }}>
+                                <p className="lp-fs-login">
                                     Already applied?{" "}
-                                    <Link href="/auth/login" style={{ color: "#7ee87e", textDecoration: "none" }}>Log in</Link>
+                                    <Link href="/auth/login">Log in</Link>
                                 </p>
                             </div>
                         </div>
@@ -195,13 +191,13 @@ export default function LandingPage() {
             </section>
 
             {/* ── FAQ ──────────────────────────────────────────────────── */}
-            <section id="faq" style={{ maxWidth: "1160px", margin: "0 auto", padding: "64px 24px" }}>
-                <h2 style={{ font: "700 34px 'Figtree',sans-serif" }}>Questions people ask</h2>
-                <div style={{ display: "grid", gap: "12px", marginTop: "24px", maxWidth: "760px" }}>
+            <section id="faq" className="lp-section">
+                <h2 className="lp-h2">Questions people ask</h2>
+                <div className="lp-faqs">
                     {FAQS.map(f => (
-                        <div key={f.q} className="card" style={{ padding: "18px 20px" }}>
-                            <h3 style={{ font: "600 17px 'Figtree',sans-serif" }}>{f.q}</h3>
-                            <p className="muted" style={{ font: "400 15px/1.5 'Figtree',sans-serif", marginTop: "6px" }}>{f.a}</p>
+                        <div key={f.q} className="card lp-faq">
+                            <h3 className="lp-faq-q">{f.q}</h3>
+                            <p className="muted lp-faq-a">{f.a}</p>
                         </div>
                     ))}
                 </div>

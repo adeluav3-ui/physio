@@ -1,0 +1,106 @@
+/*
+ * Public landing page (app/page.tsx).
+ * Colours use the tokens in tokens.css; the few landing-only shades are defined
+ * once on .lp so they are easy to find.
+ */
+
+.lp {
+  --lp-chip-bg: #e3f4e8;       /* hero "pilot live" chip */
+  --lp-chip-text: #1d5c34;
+  --lp-avatar: #cfe3ee;        /* hero card avatar circle */
+  --lp-plan-bg: #eef3f8;       /* hero card plan panel */
+  --lp-on-navy: #c9d9ec;       /* body text on the navy section */
+  --lp-on-navy-dim: #8aaccc;   /* small print on the navy section */
+  --lp-on-navy-accent: #7ee87e;/* links and badge text on the navy section */
+
+  width: 100%;
+  font-family: 'Figtree', system-ui, sans-serif;
+  color: var(--navy);
+  background: var(--ground);
+  margin: 0;
+}
+
+.lp-wrap { max-width: 1160px; margin: 0 auto; padding: 0 24px; }
+
+/* ── Hero ─────────────────────────────────────────────────────────────────── */
+.lp-hero { display: flex; flex-wrap: wrap; gap: 48px; align-items: center; padding: 56px 0 72px; }
+.lp-hero-text { flex: 1 1 460px; }
+.chip.lp-pilot-chip { background: var(--lp-chip-bg); color: var(--lp-chip-text); }
+.lp-h1 { font: 700 52px/1.08 'Figtree', sans-serif; margin-top: 18px; letter-spacing: -0.02em; }
+.lp-h1-accent { color: var(--green); }
+.lp-lead { font: 400 19px/1.55 'Figtree', sans-serif; margin-top: 18px; max-width: 520px; }
+.lp-cta-row { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 28px; }
+.lp-note { font: 400 13px 'Figtree', sans-serif; color: var(--muted); margin-top: 12px; }
+.lp-login { font: 400 14px 'Figtree', sans-serif; margin-top: 16px; }
+.lp-login a { color: var(--blue); }
+
+.lp-hero-aside { flex: 1 1 380px; }
+.card.lp-hero-card { padding: 28px; }
+.lp-pro { display: flex; align-items: center; gap: 12px; }
+.lp-avatar { width: 48px; height: 48px; border-radius: 50%; background: var(--lp-avatar); }
+.lp-pro-name { font: 700 16px 'Figtree', sans-serif; }
+.lp-pro-meta { font: 400 14px 'Figtree', sans-serif; }
+.lp-plan { margin-top: 20px; padding: 16px; border-radius: 12px; background: var(--lp-plan-bg); }
+.lp-plan-title { font: 600 13px 'Figtree', sans-serif; color: var(--green-dark); }
+.lp-plan-row { display: flex; justify-content: space-between; margin-top: 8px; font: 500 15px 'Figtree', sans-serif; }
+.lp-plan-row.lp-first { margin-top: 12px; }
+.lp-hero-chips { display: flex; gap: 10px; margin-top: 16px; }
+
+/* ── Shared section pieces ────────────────────────────────────────────────── */
+.lp-h2 { font: 700 34px 'Figtree', sans-serif; }
+.lp-band { background: var(--surface); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.lp-section { max-width: 1160px; margin: 0 auto; padding: 64px 24px; }
+
+/* ── How it works ─────────────────────────────────────────────────────────── */
+.lp-steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 24px; margin-top: 32px; }
+.card.lp-step { background: var(--ground); }
+.lp-step-n { font: 700 15px 'Figtree', sans-serif; color: var(--green); }
+.lp-step-title { font: 700 20px 'Figtree', sans-serif; margin-top: 8px; }
+.lp-step-desc { font: 400 16px/1.5 'Figtree', sans-serif; margin-top: 8px; }
+.lp-center { margin-top: 28px; text-align: center; }
+.btn.lp-btn-block { display: inline-block; }
+
+/* ── Disciplines ──────────────────────────────────────────────────────────── */
+.lp-disciplines { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 16px; margin-top: 28px; }
+.card.lp-discipline { display: block; padding: 20px; text-decoration: none; color: var(--navy); }
+.lp-discipline-n { font: 700 13px 'Figtree', sans-serif; color: var(--green); margin-bottom: 6px; }
+.lp-discipline-title { font: 700 17px 'Figtree', sans-serif; }
+.lp-discipline-desc { font: 400 14px/1.5 'Figtree', sans-serif; margin-top: 6px; }
+.lp-discipline-more { display: inline-block; font: 600 13px 'Figtree', sans-serif; color: var(--green); margin-top: 10px; }
+
+/* ── Founding Specialist (navy band) ──────────────────────────────────────── */
+.lp-navy { background: var(--navy); color: #fff; }
+.lp-section.lp-section-tall { padding: 72px 24px; }
+.lp-fs { display: flex; flex-wrap: wrap; gap: 56px; align-items: flex-start; }
+.lp-fs-text { flex: 1 1 420px; }
+.lp-fs-badge {
+  display: inline-block; padding: 4px 12px; border-radius: 99px; margin-bottom: 16px;
+  background: rgba(27, 125, 14, 0.25); color: var(--lp-on-navy-accent); font: 600 13px 'Figtree', sans-serif;
+}
+.lp-h2.lp-fs-h2 { font: 700 36px/1.1 'Figtree', sans-serif; }
+.lp-fs-lead { font: 400 17px/1.55 'Figtree', sans-serif; margin-top: 14px; color: var(--lp-on-navy); }
+.lp-benefits { display: grid; gap: 14px; margin-top: 32px; }
+.lp-benefit { display: flex; gap: 14px; align-items: flex-start; }
+.lp-tick {
+  width: 24px; height: 24px; border-radius: 50%; background: var(--green); color: #fff; flex-shrink: 0; margin-top: 2px;
+  display: inline-flex; align-items: center; justify-content: center; font: 700 14px 'Figtree', sans-serif;
+}
+.lp-benefit-title { font: 600 16px 'Figtree', sans-serif; }
+.lp-benefit-desc { font: 400 14px/1.4 'Figtree', sans-serif; color: var(--lp-on-navy); margin-top: 3px; }
+.lp-fs-small { font: 400 13px 'Figtree', sans-serif; color: var(--lp-on-navy-dim); margin-top: 20px; }
+.lp-fs-aside { flex: 1 1 300px; display: flex; align-items: flex-start; }
+.lp-fs-card { background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 20px; padding: 32px; width: 100%; }
+.lp-fs-card-title { font: 700 22px 'Figtree', sans-serif; color: #fff; }
+.lp-fs-card-text { font: 400 15px/1.55 'Figtree', sans-serif; color: var(--lp-on-navy); margin-top: 10px; }
+.lp-fs-apply {
+  display: block; text-align: center; margin-top: 24px; padding: 14px 24px; border-radius: 12px;
+  background: var(--green); color: #fff; font: 600 16px 'Figtree', sans-serif; text-decoration: none;
+}
+.lp-fs-login { font: 400 13px 'Figtree', sans-serif; color: var(--lp-on-navy-dim); margin-top: 16px; text-align: center; }
+.lp-fs-login a { color: var(--lp-on-navy-accent); text-decoration: none; }
+
+/* ── FAQ ──────────────────────────────────────────────────────────────────── */
+.lp-faqs { display: grid; gap: 12px; margin-top: 24px; max-width: 760px; }
+.card.lp-faq { padding: 18px 20px; }
+.lp-faq-q { font: 600 17px 'Figtree', sans-serif; }
+.lp-faq-a { font: 400 15px/1.5 'Figtree', sans-serif; margin-top: 6px; }
