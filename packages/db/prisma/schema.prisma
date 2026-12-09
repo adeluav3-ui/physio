@@ -423,6 +423,8 @@ model PilotSettings {
   freeIntroVideoSessions Int      @default(2)
   videoAddonKobo         Int      @default(50000)
   sessionTarget          Int      @default(200)
+  /// Which audience the public landing page leads with: specialists | patients | balanced
+  landingFocus           String   @default("specialists")
   updatedAt              DateTime @updatedAt
   updatedBy              String?
 

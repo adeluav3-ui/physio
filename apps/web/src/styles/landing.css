@@ -1,0 +1,185 @@
+/*
+ * Public landing page (app/page.tsx).
+ * Colours use the tokens in tokens.css; the few landing-only shades are defined
+ * once on .lp so they are easy to find.
+ */
+
+.lp {
+  --lp-chip-bg: #e3f4e8;       /* hero "pilot live" chip */
+  --lp-chip-text: #1d5c34;
+  --lp-avatar: #cfe3ee;        /* hero card avatar circle */
+  --lp-plan-bg: #eef3f8;       /* hero card plan panel */
+  --lp-on-navy: #c9d9ec;       /* body text on the navy section */
+  --lp-on-navy-dim: #8aaccc;   /* small print on the navy section */
+  --lp-on-navy-accent: #7ee87e;/* links and badge text on the navy section */
+
+  width: 100%;
+  font-family: 'Figtree', system-ui, sans-serif;
+  color: var(--navy);
+  background: var(--ground);
+  margin: 0;
+}
+
+.lp-wrap { max-width: 1160px; margin: 0 auto; padding: 0 24px; }
+
+/* ── Hero ─────────────────────────────────────────────────────────────────── */
+.lp-hero { display: flex; flex-wrap: wrap; gap: 48px; align-items: flex-start; padding: 56px 0; }
+.lp-hero-text { flex: 1 1 520px; }
+.chip.lp-pilot-chip { background: var(--lp-chip-bg); color: var(--lp-chip-text); }
+.lp-h1 { font: 700 52px/1.08 'Figtree', sans-serif; margin-top: 18px; letter-spacing: -0.02em; }
+.lp-h1-accent { color: var(--green); }
+.lp-lead { font: 400 19px/1.55 'Figtree', sans-serif; margin-top: 18px; max-width: 520px; }
+.lp-cta-row { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 28px; }
+.lp-login { font: 400 14px 'Figtree', sans-serif; margin-top: 16px; }
+.lp-login a { color: var(--blue); }
+
+.lp-hero-aside { flex: 1 1 360px; }
+.card.lp-hero-card { padding: 28px; border-radius: 20px; box-shadow: 0 12px 32px rgba(2, 36, 73, 0.08); }
+.lp-pro { display: flex; align-items: center; gap: 12px; margin-top: 18px; }
+.lp-avatar { width: 48px; height: 48px; border-radius: 50%; background: var(--lp-chip-bg); color: var(--green); display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.lp-pro-name { font: 700 16px 'Figtree', sans-serif; }
+.lp-pro-meta { font: 400 14px 'Figtree', sans-serif; }
+.lp-plan { margin-top: 20px; padding: 16px; border-radius: 12px; background: var(--lp-plan-bg); }
+.lp-plan-title { font: 600 13px 'Figtree', sans-serif; color: var(--green-dark); }
+.lp-plan-row { display: flex; justify-content: space-between; margin-top: 8px; font: 500 15px 'Figtree', sans-serif; }
+.lp-plan-row.lp-first { margin-top: 12px; }
+.lp-hero-chips { display: flex; gap: 8px; margin-top: 16px; }
+
+/* ── Shared section pieces ────────────────────────────────────────────────── */
+.lp-h2 { font: 700 34px 'Figtree', sans-serif; }
+.lp-band { background: var(--surface); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.lp-section { max-width: 1160px; margin: 0 auto; padding: 64px 24px; }
+
+/* ── How it works ─────────────────────────────────────────────────────────── */
+.lp-steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 24px; margin-top: 32px; }
+.card.lp-step { background: var(--ground); }
+.lp-step-n { font: 700 15px 'Figtree', sans-serif; color: var(--green); }
+.lp-step-title { font: 700 20px 'Figtree', sans-serif; margin-top: 8px; }
+.lp-step-desc { font: 400 16px/1.5 'Figtree', sans-serif; margin-top: 8px; }
+.lp-center { margin-top: 28px; text-align: center; }
+
+/* ── Disciplines ──────────────────────────────────────────────────────────── */
+.lp-disciplines { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 16px; margin-top: 28px; }
+.card.lp-discipline { display: block; padding: 20px; text-decoration: none; color: var(--navy); }
+.lp-discipline-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.lp-discipline-title { font: 700 17px 'Figtree', sans-serif; }
+.lp-discipline-desc { font: 400 14px/1.5 'Figtree', sans-serif; margin-top: 6px; }
+.lp-discipline-more { display: inline-block; font: 600 13px 'Figtree', sans-serif; color: var(--green); margin-top: 10px; }
+
+/* ── Founding Specialist (navy band) ──────────────────────────────────────── */
+.lp-navy { background: var(--navy); color: #fff; }
+.lp-section.lp-section-tall { padding: 72px 24px; }
+.lp-fs { display: flex; flex-wrap: wrap; gap: 56px; align-items: flex-start; }
+.lp-fs-text { flex: 1 1 420px; }
+.lp-fs-badge {
+  display: inline-block; padding: 4px 12px; border-radius: 99px; margin-bottom: 16px;
+  background: rgba(27, 125, 14, 0.25); color: var(--lp-on-navy-accent); font: 600 13px 'Figtree', sans-serif;
+}
+.lp-h2.lp-fs-h2 { font: 700 36px/1.1 'Figtree', sans-serif; }
+.lp-fs-lead { font: 400 17px/1.55 'Figtree', sans-serif; margin-top: 14px; color: var(--lp-on-navy); }
+.lp-benefits { display: grid; gap: 14px; margin-top: 32px; }
+.lp-benefit { display: flex; gap: 14px; align-items: flex-start; }
+.lp-tick {
+  width: 24px; height: 24px; border-radius: 50%; background: var(--green); color: #fff; flex-shrink: 0; margin-top: 2px;
+  display: inline-flex; align-items: center; justify-content: center; font: 700 14px 'Figtree', sans-serif;
+}
+.lp-benefit-title { font: 600 16px 'Figtree', sans-serif; }
+.lp-benefit-desc { font: 400 14px/1.4 'Figtree', sans-serif; color: var(--lp-on-navy); margin-top: 3px; }
+.lp-fs-aside { flex: 1 1 300px; display: flex; align-items: flex-start; }
+.lp-fs-card { background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 20px; padding: 32px; width: 100%; }
+.lp-fs-card-title { font: 700 22px 'Figtree', sans-serif; color: #fff; }
+.lp-fs-card-text { font: 400 15px/1.55 'Figtree', sans-serif; color: var(--lp-on-navy); margin-top: 10px; }
+.lp-fs-apply {
+  display: block; text-align: center; margin-top: 24px; padding: 14px 24px; border-radius: 12px;
+  background: var(--green); color: #fff; font: 600 16px 'Figtree', sans-serif; text-decoration: none;
+}
+.lp-fs-login { font: 400 13px 'Figtree', sans-serif; color: var(--lp-on-navy-dim); margin-top: 16px; text-align: center; }
+.lp-fs-login a { color: var(--lp-on-navy-accent); text-decoration: none; }
+
+/* ── FAQ ──────────────────────────────────────────────────────────────────── */
+.lp-faqs { display: grid; gap: 12px; margin-top: 24px; max-width: 760px; }
+.card.lp-faq { padding: 18px 20px; }
+.lp-faq-q { font: 600 17px 'Figtree', sans-serif; }
+.lp-faq-a { font: 400 15px/1.5 'Figtree', sans-serif; margin-top: 6px; }
+
+/* ── Announcement bar (focus-dependent) ───────────────────────────────────── */
+.lp-announce { background: var(--navy); color: #fff; }
+.lp-announce-text { max-width: 1160px; margin: 0 auto; padding: 8px 24px; font: 500 14px/1.4 'Figtree', sans-serif; text-align: center; }
+.lp-announce-text a { color: var(--lp-on-navy-accent); font-weight: 700; text-decoration: underline; text-underline-offset: 2px; white-space: nowrap; }
+
+/* ── Hero audience cards ──────────────────────────────────────────────────── */
+.lp-audiences { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 28px; }
+.lp-audience {
+  display: flex; flex-direction: column; gap: 6px; padding: 16px;
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-card);
+}
+.lp-audience.lp-audience-focus { border: 2px solid var(--green); box-shadow: 0 4px 16px rgba(27, 125, 14, 0.12); padding: 15px; }
+.lp-audience-title { font: 700 17px 'Figtree', sans-serif; }
+.lp-audience-text { font: 400 14px/1.45 'Figtree', sans-serif; flex: 1; }
+.lp-audience .btn { margin-top: 8px; padding: 0 14px; text-align: center; }
+
+/* "By enquiry" badge on prosthetics and orthotics */
+.chip.lp-enquiry { white-space: nowrap; background: var(--warn-bg); color: var(--warn-text); font-size: 11px; padding: 2px 8px; }
+
+/* "Example" label on the hero card */
+.chip.lp-example { background: var(--lp-plan-bg); color: var(--muted); font-size: 12px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
+
+/* Home Programme coming-soon teaser */
+.lp-section.lp-teaser-wrap { padding-top: 0; }
+.lp-teaser { display: flex; flex-wrap: wrap; align-items: center; gap: 20px; padding: 28px; border: 1px dashed var(--line-strong); border-radius: 20px; background: var(--lp-plan-bg); }
+.lp-teaser-icon { width: 56px; height: 56px; border-radius: 16px; background: var(--surface); color: var(--navy); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.lp-teaser-body { flex: 1 1 280px; min-width: 0; }
+.chip.lp-soon { background: var(--navy); color: #fff; }
+.lp-teaser-title { margin-top: 8px; font: 700 22px/1.2 'Figtree', sans-serif; color: var(--navy); overflow-wrap: anywhere; }
+.lp-teaser-text { font: 400 15px/1.5 'Figtree', sans-serif; margin-top: 4px; }
+
+/* ── Responsive ───────────────────────────────────────────────────────────── */
+.lp-h1 { font-size: clamp(32px, 8vw, 52px); }
+.lp-h2 { font-size: clamp(26px, 6vw, 34px); }
+.lp-h2.lp-fs-h2 { font-size: clamp(26px, 6vw, 36px); }
+.lp-lead { font-size: clamp(16px, 4.2vw, 19px); }
+.lp-h1, .lp-h2, .lp-step-title, .lp-discipline-title, .lp-faq-q, .lp-audience-title, .lp-pro-name { overflow-wrap: anywhere; }
+.lp-hero-text, .lp-hero-aside, .lp-fs-text, .lp-fs-aside { min-width: 0; }
+.lp-hero-chips { flex-wrap: wrap; }
+
+@media (max-width: 767px) {
+  .lp-hero { gap: 32px; padding: 40px 0 48px; }
+  .lp-hero-text, .lp-hero-aside { flex-basis: 100%; }
+  .lp-audiences { grid-template-columns: 1fr; }
+  .lp-fs { gap: 32px; }
+  .lp-fs-text, .lp-fs-aside { flex-basis: 100%; }
+}
+
+@media (max-width: 639px) {
+  .lp-section, .lp-section.lp-section-tall { padding: 40px 16px; }
+  .lp-section.lp-teaser-wrap { padding-top: 0; }
+  .lp-wrap { padding: 0 16px; }
+  .lp .btn { display: flex; width: 100%; align-items: center; justify-content: center; text-align: center; }
+  .card.lp-hero-card, .lp-fs-card { padding: 20px; }
+  .lp-announce-text { padding: 8px 16px; }
+}
+
+/* Secondary call to action as a text link */
+.lp-text-link { color: var(--green-dark); font: 600 16px 'Figtree', sans-serif; text-decoration: underline; text-underline-offset: 3px; }
+
+
+/* Mockup details: audience card heads and highlights, example-card progress and pills */
+.lp-audiences { gap: 16px; }
+.lp-audience { padding: 20px; border-radius: 16px; gap: 0; }
+.lp-audience.lp-audience-focus { padding: 19px; box-shadow: 0 8px 24px rgba(27, 125, 14, 0.12); }
+.lp-audience-head { display: flex; align-items: center; gap: 10px; }
+.lp-audience-icon { color: var(--green); flex-shrink: 0; }
+.lp-audience-title { font-size: 18px; }
+.lp-audience-text { font-size: 15px; line-height: 1.5; margin-top: 8px; }
+.lp-audience-hl { font: 600 14px 'Figtree', sans-serif; color: var(--green-dark); margin-top: 10px; }
+.lp-audience .btn { margin-top: 16px; min-height: 46px; }
+.lp-progress { height: 8px; border-radius: 99px; background: var(--line); margin-top: 16px; overflow: hidden; }
+.lp-progress-bar { width: 60%; height: 100%; background: var(--green); }
+.lp-progress-text { font: 400 12px 'Figtree', sans-serif; margin-top: 6px; }
+.lp-pill { padding: 6px 12px; border-radius: 99px; background: var(--ground); border: 1px solid var(--line); font: 500 13px 'Figtree', sans-serif; }
+
+/* Trust strip under the hero */
+.lp-trust { background: var(--surface); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.lp-trust-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px 32px; padding-top: 18px; padding-bottom: 18px; }
+.lp-trust-item { display: flex; align-items: center; gap: 8px; font: 500 14px 'Figtree', sans-serif; color: var(--navy); }
+.lp-trust-item svg { color: var(--green); flex-shrink: 0; }

@@ -1,8 +1,11 @@
 import type { Metadata } from "next";
+import { Fragment } from "react";
 import Link from "next/link";
 import LandingNav from "@/components/landing-nav";
 import { ORGANIZATION_LD, SITE_DESCRIPTION, SITE_TITLE, WEBSITE_LD, faqLd, jsonLd, shareMetadata } from "@/lib/site";
 import SiteFooter from "@/components/site-footer";
+import { getLandingFocus, type LandingFocus } from "@/lib/landing-config";
+import { COMMISSION_BPS, FOLLOW_UP_PRICE_KOBO, PILOT_COMMISSION_BPS } from "@physio/shared";
 
 export const metadata: Metadata = {
     // The root layout supplies the default title, description and share image.
@@ -27,18 +30,38 @@ const DISCIPLINES = [
 ] as const;
 
 const FOUNDING_BENEFITS = [
-    { title: "Half-price commission", desc: "5% platform commission during the pilot (standard 10%). Rates locked for the life of the pilot." },
+    { title: "Reduced commission, for life", desc: `${PILOT_COMMISSION_BPS / 100}% platform commission during the pilot (standard ${COMMISSION_BPS / 100}%). Founding Specialists keep a permanently reduced rate after launch.` },
     { title: "Founding Specialist badge", desc: "Permanently displayed on your public profile — visible to every patient who finds you on Rehab360." },
     { title: "Early access to features", desc: "Shape the platform. Your feedback directly influences what we build next." },
     { title: "Dedicated onboarding support", desc: "Personal setup call, orientation walkthrough and direct WhatsApp support line." },
 ];
 
-const NAV = "#022449";
-const GREEN = "#1b7d0e";
+/** Not booked online at launch: handled by direct enquiry. */
+const BY_ENQUIRY = new Set<string>(["prosthetics", "orthotics"]);
 
-export default function LandingPage() {
+type SectionKey = "how" | "services" | "specialists" | "faq";
+
+/**
+ * Section order for each focus. Every section always renders (so the indexed
+ * content is identical in every mode); only the order changes.
+ */
+const SECTION_ORDER: Record<LandingFocus, SectionKey[]> = {
+    specialists: ["specialists", "how", "services", "faq"],
+    patients: ["how", "services", "specialists", "faq"],
+    balanced: ["how", "services", "specialists", "faq"],
+};
+
+const SECTIONS: Record<SectionKey, () => React.ReactElement> = {
+    how: HowItWorksSection,
+    services: DisciplinesSection,
+    specialists: FoundingSpecialistSection,
+    faq: FaqSection,
+};
+
+export default async function LandingPage() {
+    const focus = await getLandingFocus();
     return (
-        <div style={{ width: "100%", fontFamily: "'Figtree',system-ui,sans-serif", color: NAV, background: "#f4f8fb", margin: 0 }}>
+        <div className="lp">
 
             <script type="application/ld+json" dangerouslySetInnerHTML={jsonLd(ORGANIZATION_LD)} />
             <script type="application/ld+json" dangerouslySetInnerHTML={jsonLd(WEBSITE_LD)} />
@@ -47,167 +70,296 @@ export default function LandingPage() {
             {/* 5 px brand strip */}
             <div className="brand-strip" />
 
-            <LandingNav />
+            <AnnouncementBar focus={focus} />
 
-            <div style={{ maxWidth: "1160px", margin: "0 auto", padding: "0 24px" }}>
+            <LandingNav focus={focus} />
+
+            <div className="lp-wrap">
 
                 {/* ── Hero ─────────────────────────────────────────────── */}
-                <section style={{ display: "flex", flexWrap: "wrap" as const, gap: "48px", alignItems: "center", padding: "56px 0 72px" }}>
-                    <div style={{ flex: "1 1 460px" }}>
-                        <span className="chip ok" style={{ background: "#e3f4e8", color: "#1d5c34" }}>
+                <section className="lp-hero">
+                    <div className="lp-hero-text">
+                        <span className="chip ok lp-pilot-chip">
                             ● Pilot currently live
                         </span>
-                        <h1 style={{ font: "700 52px/1.08 'Figtree',sans-serif", marginTop: "18px", letterSpacing: "-0.02em" }}>
+                        <h1 className="lp-h1">
                             Rehabilitation care,{" "}
-                            <span style={{ color: GREEN }}>online, from people you can trust.</span>
+                            <span className="lp-h1-accent">online, from people you can trust.</span>
                         </h1>
-                        <p className="muted" style={{ font: "400 19px/1.55 'Figtree',sans-serif", marginTop: "18px", maxWidth: "520px" }}>
-                            Talk to a licensed physiotherapist, occupational therapist, speech therapist, prosthetist or
-                            orthotist by video — then follow your personalised plan at home.
+                        <p className="muted lp-lead">
+                            Talk to a licensed physiotherapist, occupational therapist or speech therapist by video,
+                            audio or chat, then follow your personalised plan at home. Prosthetics and orthotics are
+                            available by enquiry.
                         </p>
-                        <div style={{ display: "flex", flexWrap: "wrap" as const, gap: "12px", marginTop: "28px" }}>
-                            <Link className="btn" href="/auth/signup?as=patient">Book a session</Link>
-                            <a className="btn btn2" href="#specialists">Join as a specialist</a>
-                        </div>
-                        <p style={{ font: "400 13px 'Figtree',sans-serif", color: "#4f6478", marginTop: "12px" }}>
-                            Pilot currently live · Free to sign up
-                        </p>
-                        <p className="muted" style={{ font: "400 14px 'Figtree',sans-serif", marginTop: "16px" }}>
-                            Already a member? <Link href="/auth/login" style={{ color: "#076889" }}>Log in</Link>
+                        <AudienceCards focus={focus} />
+                        <p className="muted lp-login">
+                            Already a member? <Link href="/auth/login">Log in</Link>
                         </p>
                     </div>
-                    <div style={{ flex: "1 1 380px" }}>
-                        <div className="card" style={{ padding: "28px" }}>
-                            <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
-                                <div style={{ width: "48px", height: "48px", borderRadius: "50%", background: "#cfe3ee" }} />
+                    <div className="lp-hero-aside">
+                        <div className="card lp-hero-card" role="group" aria-label="Example of a patient plan">
+                            <span className="chip lp-example">Example patient plan</span>
+                            <div className="lp-pro">
+                                <div className="lp-avatar" aria-hidden="true">
+                                    {/* Stethoscope (Lucide-style) in place of a photo */}
+                                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                        <path d="M11 2v2" /><path d="M5 2v2" /><path d="M5 3H4a2 2 0 0 0-2 2v4a6 6 0 0 0 12 0V5a2 2 0 0 0-2-2h-1" />
+                                        <path d="M8 15a6 6 0 0 0 12 0v-3" /><circle cx="20" cy="10" r="2" />
+                                    </svg>
+                                </div>
                                 <div>
-                                    <div style={{ font: "700 16px 'Figtree',sans-serif" }}>Adewale O. — Physiotherapist</div>
-                                    <div className="muted" style={{ font: "400 14px 'Figtree',sans-serif" }}>
+                                    <div className="lp-pro-name">Your physiotherapist</div>
+                                    <div className="muted lp-pro-meta">
                                         MRTB verified · Founding Specialist
                                     </div>
                                 </div>
                             </div>
-                            <div style={{ marginTop: "20px", padding: "16px", borderRadius: "12px", background: "#eef3f8" }}>
-                                <div style={{ font: "600 13px 'Figtree',sans-serif", color: "#0f5a08" }}>Your plan for today</div>
-                                <div style={{ display: "flex", justifyContent: "space-between", marginTop: "12px", font: "500 15px 'Figtree',sans-serif" }}>
+                            <div className="lp-plan">
+                                <div className="lp-plan-title">Your plan for today</div>
+                                <div className="lp-plan-row lp-first">
                                     <span>Shoulder mobility</span><span className="muted">3 sets</span>
                                 </div>
-                                <div style={{ display: "flex", justifyContent: "space-between", marginTop: "8px", font: "500 15px 'Figtree',sans-serif" }}>
+                                <div className="lp-plan-row">
                                     <span>Wall slides</span><span className="muted">10 reps</span>
                                 </div>
+                                <div className="lp-progress" aria-hidden="true"><div className="lp-progress-bar" /></div>
+                                <div className="muted lp-progress-text">3 of 5 sessions done this week</div>
                             </div>
-                            <div style={{ display: "flex", gap: "10px", marginTop: "16px" }}>
-                                <span className="chip">Video session · Next available today</span>
+                            <div className="lp-hero-chips">
+                                <span className="lp-pill">Video, audio or chat</span>
+                                <span className="lp-pill">Messages with your specialist</span>
                             </div>
                         </div>
                     </div>
                 </section>
             </div>
 
-            {/* ── How it works ─────────────────────────────────────────── */}
-            <section id="how" style={{ background: "#fff", borderTop: "1px solid #d9e3ec", borderBottom: "1px solid #d9e3ec" }}>
-                <div style={{ maxWidth: "1160px", margin: "0 auto", padding: "64px 24px" }}>
-                    <h2 style={{ font: "700 34px 'Figtree',sans-serif" }}>How it works for patients</h2>
-                    <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(240px,1fr))", gap: "24px", marginTop: "32px" }}>
-                        {[
-                            { n: "1", title: "Tell us what is wrong", desc: "A short questionnaire checks for red flags and routes you to the right kind of specialist." },
-                            { n: "2", title: "Book your specialist",   desc: "Choose from verified, licensed professionals. See their profile before you pay." },
-                            { n: "3", title: "Session by video",       desc: "Consult from home — your specialist assesses you, answers questions and designs a plan." },
-                            { n: "4", title: "Follow your plan",       desc: "Exercises, goals and reminders on your phone, with direct messaging when you are unsure." },
-                        ].map(s => (
-                            <div key={s.n} className="card" style={{ background: "#f4f8fb" }}>
-                                <div style={{ font: "700 15px 'Figtree',sans-serif", color: GREEN }}>{s.n}</div>
-                                <h3 style={{ font: "700 20px 'Figtree',sans-serif", marginTop: "8px" }}>{s.title}</h3>
-                                <p className="muted" style={{ font: "400 16px/1.5 'Figtree',sans-serif", marginTop: "8px" }}>{s.desc}</p>
-                            </div>
-                        ))}
-                    </div>
-                    <div style={{ marginTop: "28px", textAlign: "center" }}>
-                        <Link className="btn" href="/auth/signup" style={{ display: "inline-block" }}>Create a free account</Link>
-                    </div>
-                </div>
-            </section>
+            <TrustStrip />
 
-            {/* ── Five disciplines ─────────────────────────────────────── */}
-            <section id="services" style={{ maxWidth: "1160px", margin: "0 auto", padding: "64px 24px" }}>
-                <h2 style={{ font: "700 34px 'Figtree',sans-serif" }}>Five rehabilitation disciplines, one platform</h2>
-                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(160px,1fr))", gap: "16px", marginTop: "28px" }}>
-                    {DISCIPLINES.map((d, i) => (
-                        <Link key={d.key} href={`/services/${d.slug}`} className="card" style={{ padding: "20px", textDecoration: "none", color: NAV, display: "block" }}>
-                            <div style={{ font: "700 13px 'Figtree',sans-serif", color: GREEN, marginBottom: "6px" }}>{i + 1}</div>
-                            <h3 style={{ font: "700 17px 'Figtree',sans-serif" }}>{d.label}</h3>
-                            <p className="muted" style={{ font: "400 14px/1.5 'Figtree',sans-serif", marginTop: "6px" }}>{d.desc}</p>
-                            <span style={{ display: "inline-block", font: "600 13px 'Figtree',sans-serif", color: GREEN, marginTop: "10px" }}>Learn more →</span>
-                        </Link>
-                    ))}
-                </div>
-            </section>
-
-            {/* ── Founding Specialist ───────────────────────────────────── */}
-            <section id="specialists" style={{ background: NAV, color: "#fff" }}>
-                <div style={{ maxWidth: "1160px", margin: "0 auto", padding: "72px 24px" }}>
-                    <div style={{ display: "flex", flexWrap: "wrap" as const, gap: "56px", alignItems: "flex-start" }}>
-                        <div style={{ flex: "1 1 420px" }}>
-                            <span style={{ display: "inline-block", padding: "4px 12px", borderRadius: "99px", background: "rgba(27,125,14,0.25)", color: "#7ee87e", font: "600 13px 'Figtree',sans-serif", marginBottom: "16px" }}>
-                                Founding Specialist Programme
-                            </span>
-                            <h2 style={{ font: "700 36px/1.1 'Figtree',sans-serif" }}>
-                                Build your online practice from day one.
-                            </h2>
-                            <p style={{ font: "400 17px/1.55 'Figtree',sans-serif", marginTop: "14px", color: "#c9d9ec" }}>
-                                We are accepting licensed rehabilitation specialists for our pilot.
-                                Founding Specialists get permanent recognition and reduced fees — forever.
-                            </p>
-                            <div style={{ display: "grid", gap: "14px", marginTop: "32px" }}>
-                                {FOUNDING_BENEFITS.map(b => (
-                                    <div key={b.title} style={{ display: "flex", gap: "14px", alignItems: "flex-start" }}>
-                                        <span style={{ width: "24px", height: "24px", borderRadius: "50%", background: GREEN, color: "#fff", display: "inline-flex", alignItems: "center", justifyContent: "center", font: "700 14px 'Figtree',sans-serif", flexShrink: 0, marginTop: "2px" }}>✓</span>
-                                        <div>
-                                            <div style={{ font: "600 16px 'Figtree',sans-serif" }}>{b.title}</div>
-                                            <div style={{ font: "400 14px/1.4 'Figtree',sans-serif", color: "#c9d9ec", marginTop: "3px" }}>{b.desc}</div>
-                                        </div>
-                                    </div>
-                                ))}
-                            </div>
-                            <p style={{ font: "400 13px 'Figtree',sans-serif", color: "#8aaccc", marginTop: "20px" }}>
-                                You must hold a valid MRTB registration to apply.
-                            </p>
-                        </div>
-                        {/* Direct signup CTA */}
-                        <div style={{ flex: "1 1 300px", display: "flex", alignItems: "flex-start" }}>
-                            <div style={{ background: "rgba(255,255,255,0.08)", border: "1px solid rgba(255,255,255,0.12)", borderRadius: "20px", padding: "32px", width: "100%" }}>
-                                <div style={{ font: "700 22px 'Figtree',sans-serif", color: "#fff" }}>Ready to join the pilot?</div>
-                                <p style={{ font: "400 15px/1.55 'Figtree',sans-serif", color: "#c9d9ec", marginTop: "10px" }}>
-                                    Apply now — it takes about 10 minutes. We verify your MRTB registration before you go live.
-                                </p>
-                                <Link href="/auth/signup?as=pro"
-                                    style={{ display: "block", textAlign: "center", marginTop: "24px", padding: "14px 24px", borderRadius: "12px", background: GREEN, color: "#fff", font: "600 16px 'Figtree',sans-serif", textDecoration: "none" }}>
-                                    Apply as a Founding Specialist
-                                </Link>
-                                <p style={{ font: "400 13px 'Figtree',sans-serif", color: "#8aaccc", marginTop: "16px", textAlign: "center" }}>
-                                    Already applied?{" "}
-                                    <Link href="/auth/login" style={{ color: "#7ee87e", textDecoration: "none" }}>Log in</Link>
-                                </p>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </section>
-
-            {/* ── FAQ ──────────────────────────────────────────────────── */}
-            <section id="faq" style={{ maxWidth: "1160px", margin: "0 auto", padding: "64px 24px" }}>
-                <h2 style={{ font: "700 34px 'Figtree',sans-serif" }}>Questions people ask</h2>
-                <div style={{ display: "grid", gap: "12px", marginTop: "24px", maxWidth: "760px" }}>
-                    {FAQS.map(f => (
-                        <div key={f.q} className="card" style={{ padding: "18px 20px" }}>
-                            <h3 style={{ font: "600 17px 'Figtree',sans-serif" }}>{f.q}</h3>
-                            <p className="muted" style={{ font: "400 15px/1.5 'Figtree',sans-serif", marginTop: "6px" }}>{f.a}</p>
-                        </div>
-                    ))}
-                </div>
-            </section>
+            {SECTION_ORDER[focus].map(key => {
+                const Section = SECTIONS[key];
+                return (
+                    <Fragment key={key}>
+                        <Section />
+                        {/* The teaser always follows the disciplines, whatever the order. */}
+                        {key === "services" && <HomeProgrammeTeaser />}
+                    </Fragment>
+                );
+            })}
 
             <SiteFooter />
         </div>
+    );
+}
+
+/** Three reassurance points under the hero. Plain spans, not headings. */
+function TrustStrip() {
+    const ico = { width: 18, height: 18, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": true } as const;
+    return (
+        <div className="lp-trust">
+            <div className="lp-wrap lp-trust-row">
+                <span className="lp-trust-item">
+                    <svg {...ico}><path d="M12 2l8 4v6c0 5-3.5 8.5-8 10-4.5-1.5-8-5-8-10V6z" /><path d="M9 12l2 2 4-4" /></svg>
+                    Every specialist verified before going live
+                </span>
+                <span className="lp-trust-item">
+                    <svg {...ico}><rect x="2" y="5" width="20" height="14" rx="2" /><line x1="2" y1="10" x2="22" y2="10" /></svg>
+                    Secure payments through Paystack
+                </span>
+                <span className="lp-trust-item">
+                    <svg {...ico}><rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V7a4 4 0 0 1 8 0v4" /></svg>
+                    Only you and your specialist see your records
+                </span>
+            </div>
+        </div>
+    );
+}
+
+/** Slim bar above the nav; its message follows the focus. Hidden in "balanced". */
+function AnnouncementBar({ focus }: { focus: LandingFocus }) {
+    if (focus === "balanced") return null;
+    return (
+        <div className="lp-announce">
+            <p className="lp-announce-text">
+                {focus === "specialists" ? (
+                    <>Founding Specialist applications are open for the pilot.{" "}
+                        <Link href="/auth/signup?as=pro">Apply →</Link></>
+                ) : (
+                    <>Licensed rehab specialists are taking sessions now.{" "}
+                        <Link href="/auth/signup?as=patient">Book your first session →</Link></>
+                )}
+            </p>
+        </div>
+    );
+}
+
+/** "₦5,000" from the platform constant (kobo → naira). */
+const FOLLOW_UP_PRICE = `₦${(FOLLOW_UP_PRICE_KOBO / 100).toLocaleString("en-NG")}`;
+
+/** The two audiences, side by side. The focused one gets the filled button. */
+function AudienceCards({ focus }: { focus: LandingFocus }) {
+    const primary = (audience: "patients" | "specialists") => focus === "balanced" || focus === audience;
+    return (
+        <div className="lp-audiences">
+            <div className={`lp-audience${focus === "patients" ? " lp-audience-focus" : ""}`}>
+                <div className="lp-audience-head">
+                    <svg className="lp-audience-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                        <path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1.1L12 21l7.8-7.5 1-1.1a5.5 5.5 0 0 0 0-7.8z" />
+                    </svg>
+                    <p className="lp-audience-title">I need rehab care</p>
+                </div>
+                <p className="muted lp-audience-text">See a licensed specialist by video, audio or chat, then follow your plan at home.</p>
+                <p className="lp-audience-hl">Follow-up sessions from {FOLLOW_UP_PRICE}</p>
+                <Link className={primary("patients") ? "btn" : "btn btn2"} href="/auth/signup?as=patient">Book a session</Link>
+            </div>
+            <div className={`lp-audience${focus === "specialists" ? " lp-audience-focus" : ""}`}>
+                <div className="lp-audience-head">
+                    <svg className="lp-audience-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                        <path d="M12 2l3 6 6.5 1-4.7 4.6 1.1 6.4L12 17l-5.9 3 1.1-6.4L2.5 9l6.5-1z" />
+                    </svg>
+                    <p className="lp-audience-title">I&apos;m a rehab specialist</p>
+                </div>
+                <p className="muted lp-audience-text">Join as a Founding Specialist and build your online practice from day one.</p>
+                <p className="lp-audience-hl">Reduced commission, for life</p>
+                <a className={primary("specialists") ? "btn" : "btn btn2"} href="#specialists">Apply as a Founding Specialist</a>
+            </div>
+        </div>
+    );
+}
+
+function HowItWorksSection() {
+    return (
+        <section id="how" className="lp-band">
+            <div className="lp-section">
+                <h2 className="lp-h2">How it works for patients</h2>
+                <div className="lp-steps">
+                    {[
+                        { n: "1", title: "Tell us what is wrong", desc: "A short questionnaire checks for red flags and routes you to the right kind of specialist." },
+                        { n: "2", title: "Book your specialist",   desc: "Choose from verified, licensed professionals. See their profile before you pay." },
+                        { n: "3", title: "Your session",           desc: "By video, audio or chat, whichever suits your data and your day. Your specialist assesses you and designs a plan." },
+                        { n: "4", title: "Follow your plan",       desc: "Exercises, goals and reminders on your phone, with direct messaging when you are unsure." },
+                    ].map(s => (
+                        <div key={s.n} className="card lp-step">
+                            <div className="lp-step-n">{s.n}</div>
+                            <h3 className="lp-step-title">{s.title}</h3>
+                            <p className="muted lp-step-desc">{s.desc}</p>
+                        </div>
+                    ))}
+                </div>
+                <div className="lp-center">
+                    <Link className="lp-text-link" href="/auth/signup">Create a free account →</Link>
+                </div>
+            </div>
+        </section>
+    );
+}
+
+function DisciplinesSection() {
+    return (
+        <section id="services" className="lp-section">
+            <h2 className="lp-h2">Five rehabilitation disciplines, one platform</h2>
+            <div className="lp-disciplines">
+                {DISCIPLINES.map(d => (
+                    <Link key={d.key} href={`/services/${d.slug}`} className="card lp-discipline">
+                        <div className="lp-discipline-head">
+                            <h3 className="lp-discipline-title">{d.label}</h3>
+                            {BY_ENQUIRY.has(d.slug) && <span className="chip lp-enquiry">By enquiry</span>}
+                        </div>
+                        <p className="muted lp-discipline-desc">{d.desc}</p>
+                        <span className="lp-discipline-more">Learn more →</span>
+                    </Link>
+                ))}
+            </div>
+        </section>
+    );
+}
+
+/**
+ * Coming-soon teaser. Deliberately not a heading (keeps the H1 > H2 > H3
+ * outline intact), not in the nav, sitemap or JSON-LD.
+ */
+function HomeProgrammeTeaser() {
+    return (
+        <aside className="lp-section lp-teaser-wrap" aria-label="Coming soon">
+            <div className="lp-teaser">
+                <div className="lp-teaser-icon" aria-hidden="true">
+                    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" />
+                    </svg>
+                </div>
+                <div className="lp-teaser-body">
+                    <span className="chip lp-soon">Coming soon</span>
+                    <p className="lp-teaser-title">Rehab360 Home Programme</p>
+                    <p className="muted lp-teaser-text">A new way to stay on track with your rehabilitation at home.</p>
+                </div>
+            </div>
+        </aside>
+    );
+}
+
+function FoundingSpecialistSection() {
+    return (
+        <section id="specialists" className="lp-navy">
+            <div className="lp-section lp-section-tall">
+                <div className="lp-fs">
+                    <div className="lp-fs-text">
+                        <span className="lp-fs-badge">
+                            Founding Specialist Programme
+                        </span>
+                        <h2 className="lp-h2 lp-fs-h2">
+                            Build your online practice from day one.
+                        </h2>
+                        <p className="lp-fs-lead">
+                            We are accepting licensed rehabilitation specialists for our pilot. Founding Specialists
+                            keep their badge and a reduced commission permanently. Pilot pricing for patients ends at
+                            full launch.
+                        </p>
+                        <div className="lp-benefits">
+                            {FOUNDING_BENEFITS.map(b => (
+                                <div key={b.title} className="lp-benefit">
+                                    <span className="lp-tick">✓</span>
+                                    <div>
+                                        <div className="lp-benefit-title">{b.title}</div>
+                                        <div className="lp-benefit-desc">{b.desc}</div>
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+                    {/* Direct signup CTA */}
+                    <div className="lp-fs-aside">
+                        <div className="lp-fs-card">
+                            <div className="lp-fs-card-title">Ready to join the pilot?</div>
+                            <p className="lp-fs-card-text">
+                                Apply now. It takes about 10 minutes. We verify your MRTB registration before you go live.
+                            </p>
+                            <Link href="/auth/signup?as=pro" className="lp-fs-apply">
+                                Apply as a Founding Specialist
+                            </Link>
+                            <p className="lp-fs-login">
+                                You must hold a valid MRTB registration. Already applied?{" "}
+                                <Link href="/auth/login">Log in</Link>
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    );
+}
+
+function FaqSection() {
+    return (
+        <section id="faq" className="lp-section">
+            <h2 className="lp-h2">Questions people ask</h2>
+            <div className="lp-faqs">
+                {FAQS.map(f => (
+                    <div key={f.q} className="card lp-faq">
+                        <h3 className="lp-faq-q">{f.q}</h3>
+                        <p className="muted lp-faq-a">{f.a}</p>
+                    </div>
+                ))}
+            </div>
+        </section>
     );
 }
