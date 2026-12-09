@@ -37,7 +37,7 @@
 .lp-hero-aside { flex: 1 1 380px; }
 .card.lp-hero-card { padding: 28px; }
 .lp-pro { display: flex; align-items: center; gap: 12px; }
-.lp-avatar { width: 48px; height: 48px; border-radius: 50%; background: var(--lp-avatar); }
+.lp-avatar { width: 48px; height: 48px; border-radius: 50%; background: var(--lp-avatar); color: var(--blue-dark); display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
 .lp-pro-name { font: 700 16px 'Figtree', sans-serif; }
 .lp-pro-meta { font: 400 14px 'Figtree', sans-serif; }
 .lp-plan { margin-top: 20px; padding: 16px; border-radius: 12px; background: var(--lp-plan-bg); }
@@ -123,3 +123,6 @@
 
 /* "By enquiry" badge on prosthetics and orthotics */
 .chip.lp-enquiry { margin-top: 6px; background: var(--warn-bg); color: var(--warn-text); font-size: 11px; padding: 2px 8px; }
+
+/* "Example" label on the hero card */
+.chip.lp-example { margin-bottom: 14px; background: var(--warn-bg); color: var(--warn-text); }

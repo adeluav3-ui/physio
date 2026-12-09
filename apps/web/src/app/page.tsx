@@ -98,9 +98,16 @@ export default function LandingPage() {
                         </p>
                     </div>
                     <div className="lp-hero-aside">
-                        <div className="card lp-hero-card">
+                        <div className="card lp-hero-card" role="group" aria-label="Example of a patient plan">
+                            <span className="chip lp-example">Example patient plan</span>
                             <div className="lp-pro">
-                                <div className="lp-avatar" />
+                                <div className="lp-avatar" aria-hidden="true">
+                                    {/* Stethoscope (Lucide-style) in place of a photo */}
+                                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                        <path d="M11 2v2" /><path d="M5 2v2" /><path d="M5 3H4a2 2 0 0 0-2 2v4a6 6 0 0 0 12 0V5a2 2 0 0 0-2-2h-1" />
+                                        <path d="M8 15a6 6 0 0 0 12 0v-3" /><circle cx="20" cy="10" r="2" />
+                                    </svg>
+                                </div>
                                 <div>
                                     <div className="lp-pro-name">Adewale O. — Physiotherapist</div>
                                     <div className="muted lp-pro-meta">
@@ -118,7 +125,7 @@ export default function LandingPage() {
                                 </div>
                             </div>
                             <div className="lp-hero-chips">
-                                <span className="chip">Video session · Next available today</span>
+                                <span className="chip">Video, audio or chat</span>
                             </div>
                         </div>
                     </div>
