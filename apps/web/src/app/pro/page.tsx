@@ -3,6 +3,20 @@ import { redirect } from "next/navigation";
 import { requireSession } from "@/lib/session";
 import { apiFetch } from "@/lib/api";
 import { isExperienceIncomplete } from "@/lib/experience";
+import MessagePatientButton from "@/components/message-patient-button";
+import { OFF_TRACK_DAYS } from "@physio/shared";
+
+type OffTrackPatient = {
+    patientId: string; name: string; lastLoggedOn: string | null; planStartedOn: string; daysSince: number;
+};
+
+/** "Last logged 4 days ago" / "Nothing logged since the plan started 5 days ago" */
+function offTrackReason(p: OffTrackPatient): string {
+    const days = `${p.daysSince} day${p.daysSince === 1 ? "" : "s"}`;
+    return p.lastLoggedOn
+        ? `Last logged ${days} ago`
+        : `Nothing logged since the plan started ${days} ago`;
+}
 
 type Appointment = {
     id: string; startsAt: string; endsAt?: string; status: string;
@@ -95,6 +109,11 @@ export default async function ProHome() {
             .slice(0, 5);
     } catch { /* empty */ }
 
+    let offTrack: OffTrackPatient[] | null = null;
+    try {
+        offTrack = await apiFetch<OffTrackPatient[]>("/programs/off-track");
+    } catch { /* shown as "—" */ }
+
     const noteCount = unsignedNotes.length;
     const firstName = user.name.split(" ")[0];
 
@@ -175,7 +194,7 @@ export default async function ProHome() {
                 {[
                     { label: "Today",         value: String(today.length) },
                     { label: "Notes to sign", value: String(noteCount)    },
-                    { label: "This month",    value: "—"                  },
+                    { label: "Off track",     value: offTrack ? String(offTrack.length) : "—" },
                 ].map(s => (
                     <div key={s.label} className="card" style={{ flex: 1, minWidth: 0, padding: "14px 12px" }}>
                         <div style={{ font: "600 12px 'Figtree',sans-serif", color: "#4f6478", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
@@ -192,6 +211,33 @@ export default async function ProHome() {
                     <div style={{ font: "700 24px 'Figtree',sans-serif", marginTop: 4, color: "#022449" }}>—</div>
                 </div>
             </div>
+
+            {/* Patients who have stopped logging their home exercises */}
+            {offTrack && offTrack.length > 0 && (
+                <div className="card" style={{ padding: "4px 16px 12px" }}>
+                    <div style={{ padding: "14px 0 2px", display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
+                        <span style={{ font: "700 17px 'Figtree',sans-serif", color: "#022449" }}>Patients off track</span>
+                        <span style={{ font: "400 13px 'Figtree',sans-serif", color: "#4f6478" }}>
+                            No exercises or tasks logged for {OFF_TRACK_DAYS}+ days
+                        </span>
+                    </div>
+                    {offTrack.map(p => (
+                        <div key={p.patientId} className="row" style={{ padding: "12px 0", borderTop: "1px solid #eef3f8", gap: 10, flexWrap: "wrap" }}>
+                            <div style={{ flex: "1 1 180px", minWidth: 0 }}>
+                                <Link href={`/pro/patients/${p.patientId}`}
+                                    style={{ font: "600 15px 'Figtree',sans-serif", color: "#022449", textDecoration: "none" }}>
+                                    {p.name}
+                                </Link>
+                                <div style={{ font: "400 13px 'Figtree',sans-serif", color: "#4f6478", marginTop: 2 }}>
+                                    {offTrackReason(p)}
+                                </div>
+                            </div>
+                            <span className="chip warn" style={{ flexShrink: 0 }}>Off track</span>
+                            <MessagePatientButton patientId={p.patientId} />
+                        </div>
+                    ))}
+                </div>
+            )}
 
             {/* Lower section: Today list + desktop right column */}
             <div style={{ display: "flex", flexWrap: "wrap", gap: 20, alignItems: "flex-start" }}>

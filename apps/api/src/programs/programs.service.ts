@@ -9,6 +9,7 @@ import type { ProgramCreateInput, SessionUser } from "@physio/shared";
 import { PAIN_ALERT_THRESHOLD } from "@physio/shared";
 import { PrismaService } from "../prisma/prisma.service.js";
 import { AuditService } from "../audit/audit.service.js";
+import { findOffTrack, type OffTrackPatient, type PlanActivity } from "./off-track.js";
 
 export type AddItemInput = {
     exerciseId: string;
@@ -346,6 +347,60 @@ export class ProgramsService {
         }
         await this.audit.record({ actorId: user.id, action: "record.view", entity: "Program", entityId: programId });
         return program;
+    }
+
+    /**
+     * Patients of this professional who have an active home plan but have not logged
+     * a completed exercise or practice task for OFF_TRACK_DAYS or more.
+     */
+    async offTrack(user: SessionUser): Promise<OffTrackPatient[]> {
+        const now = new Date();
+        const latestDone = { where: { completed: true }, orderBy: { date: "desc" as const }, take: 1, select: { date: true } };
+        const patientName = { select: { user: { select: { name: true } } } };
+
+        const [programs, goalPlans] = await Promise.all([
+            this.prisma.client.program.findMany({
+                where: {
+                    physioId: user.id,
+                    status: "ACTIVE",
+                    startsAt: { lte: now },
+                    OR: [{ endsAt: null }, { endsAt: { gt: now } }],
+                    items: { some: {} },
+                },
+                select: {
+                    patientId: true,
+                    startsAt: true,
+                    patient: patientName,
+                    items: { select: { logs: latestDone } },
+                },
+            }),
+            this.prisma.client.goalPlan.findMany({
+                where: { professionalId: user.id, status: "ACTIVE", goals: { some: { tasks: { some: {} } } } },
+                select: {
+                    patientId: true,
+                    createdAt: true,
+                    patient: patientName,
+                    goals: { select: { tasks: { select: { logs: latestDone } } } },
+                },
+            }),
+        ]);
+
+        const latest = (dates: Date[]) => dates.reduce<Date | null>((m, d) => (!m || d > m ? d : m), null);
+        const plans: PlanActivity[] = [
+            ...programs.map(p => ({
+                patientId: p.patientId,
+                patientName: p.patient.user.name,
+                planStartedAt: p.startsAt,
+                lastCompletedOn: latest(p.items.flatMap(i => i.logs.map(l => l.date))),
+            })),
+            ...goalPlans.map(g => ({
+                patientId: g.patientId,
+                patientName: g.patient.user.name,
+                planStartedAt: g.createdAt,
+                lastCompletedOn: latest(g.goals.flatMap(goal => goal.tasks.flatMap(t => t.logs.map(l => l.date)))),
+            })),
+        ];
+        return findOffTrack(plans, now);
     }
 
     async listForPatient(user: SessionUser, patientId: string) {

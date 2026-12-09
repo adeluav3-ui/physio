@@ -320,3 +320,12 @@ export const PAIN_ALERT_THRESHOLD = 8;
 
 /** Minimum number of verified reviews before a rating is shown on the public profile. */
 export const MIN_REVIEWS_TO_SHOW_RATING = 3;
+
+// ── Home-programme adherence ──────────────────────────────────────────────────
+
+/**
+ * A patient is "off track" when they have an active home plan and have not logged
+ * a completed exercise or practice task for this many days. With no log yet, the
+ * days are counted from the day the plan started.
+ */
+export const OFF_TRACK_DAYS = 3;

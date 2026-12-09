@@ -26,6 +26,13 @@ export class ProgramsController {
         });
     }
 
+    /** Patients with an active home plan who have stopped logging (see OFF_TRACK_DAYS). */
+    @Get("off-track")
+    @Roles("PHYSIO")
+    offTrack(@CurrentUser() user: SessionUser) {
+        return this.programs.offTrack(user);
+    }
+
     @Get("today")
     @Roles("PATIENT")
     getToday(@CurrentUser() user: SessionUser) {
