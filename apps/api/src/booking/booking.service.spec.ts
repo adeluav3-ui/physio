@@ -77,6 +77,10 @@ function makePrisma(opts: {
             payment: {
                 create: jest.fn().mockResolvedValue({ id: "pay-001" }),
             },
+            // No pilot pricing configured, so standard rates apply.
+            pilotSettings: {
+                findUnique: jest.fn().mockResolvedValue(null),
+            },
             $transaction: jest.fn().mockImplementation((fn: any) =>
                 fn({
                     appointment: { create: jest.fn().mockResolvedValue({ id: "new-appt" }) },

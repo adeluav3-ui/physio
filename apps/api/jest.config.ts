@@ -21,7 +21,9 @@ const config: Config = {
         "^(\\.{1,2}/.+)\\.js$": "$1",
         // Workspace packages use ESM; redirect to CJS stubs for unit tests.
         "^@physio/db$": "<rootDir>/__mocks__/physio-db.js",
-        "^@physio/shared$": "<rootDir>/__mocks__/physio-shared.js",
+        // The real shared package (constants, flags, schemas), compiled from source so tests
+        // never drift from what the app uses.
+        "^@physio/shared$": "<rootDir>/../../../packages/shared/src/index.ts",
         "^@physio/payments$": "<rootDir>/__mocks__/physio-payments.js",
         "^@physio/video$": "<rootDir>/__mocks__/physio-video.js",
     },

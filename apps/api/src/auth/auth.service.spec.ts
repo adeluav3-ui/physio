@@ -6,7 +6,10 @@ function makeMailService() {
 }
 
 function makeTokenService() {
-    return { create: jest.fn().mockResolvedValue("tok-abc") };
+    return {
+        create: jest.fn().mockResolvedValue("tok-abc"),
+        createOtp: jest.fn().mockResolvedValue("123456"),
+    };
 }
 
 function makePrisma(opts: { userExists?: boolean } = {}) {
@@ -14,12 +17,12 @@ function makePrisma(opts: { userExists?: boolean } = {}) {
         client: {
             user: {
                 findUnique: jest.fn().mockResolvedValue(opts.userExists ? { id: "u1" } : null),
-                create: jest.fn().mockResolvedValue({
+                create: jest.fn().mockImplementation(({ data }: any) => Promise.resolve({
                     id: "u1",
-                    email: "a@test.com",
-                    name: "Alice",
-                    role: "PATIENT",
-                }),
+                    email: data.email,
+                    name: data.name,
+                    role: data.role,
+                })),
             },
         },
     };
@@ -32,59 +35,60 @@ function buildService(prisma: any) {
     return new AuthService(prisma as any, jwt as any, tokens as any, mail as any);
 }
 
-describe("AuthService.signUp role hardening", () => {
-    it("always creates a PATIENT account regardless of input", async () => {
+const base = { email: "a@test.com", password: "Password1!", name: "Alice" };
+
+// Sign-up creates a patient account, or a professional account when the person
+// signs up as a professional. It never creates an admin, whatever the input says.
+describe("AuthService.signUp roles", () => {
+    it("creates a PATIENT account with a patient profile by default", async () => {
         const prisma = makePrisma();
-        const svc = buildService(prisma);
-        await svc.signUp({ email: "a@test.com", password: "Password1!", name: "Alice" });
-        const createCall = prisma.client.user.create.mock.calls[0][0];
-        expect(createCall.data.role).toBe("PATIENT");
+        await buildService(prisma).signUp(base);
+        const { data } = prisma.client.user.create.mock.calls[0][0];
+        expect(data.role).toBe("PATIENT");
+        expect(data.patientProfile).toEqual({ create: {} });
     });
 
-    it("always creates a patientProfile", async () => {
+    it("creates a PHYSIO account, without a patient profile, when signing up as a professional", async () => {
         const prisma = makePrisma();
-        const svc = buildService(prisma);
-        await svc.signUp({ email: "a@test.com", password: "Password1!", name: "Alice" });
-        const createCall = prisma.client.user.create.mock.calls[0][0];
-        expect(createCall.data.patientProfile).toEqual({ create: {} });
+        await buildService(prisma).signUp({ ...base, isPro: true });
+        const { data } = prisma.client.user.create.mock.calls[0][0];
+        expect(data.role).toBe("PHYSIO");
+        expect(data.patientProfile).toBeUndefined();
     });
 
-    it("service does not read role from input — PHYSIO in input still creates PATIENT", async () => {
-        const prisma = makePrisma();
-        const svc = buildService(prisma);
-        // Even if a caller somehow constructs the input object with a role field,
-        // the service must ignore it and hardcode PATIENT.
-        const input = { email: "a@test.com", password: "Password1!", name: "Alice" };
-        await svc.signUp(input);
-        const createCall = prisma.client.user.create.mock.calls[0][0];
-        expect(createCall.data.role).toBe("PATIENT");
+    it("starts every new account as PENDING until the email is verified", async () => {
+        for (const input of [base, { ...base, isPro: true }]) {
+            const prisma = makePrisma();
+            await buildService(prisma).signUp(input);
+            expect(prisma.client.user.create.mock.calls[0][0].data.status).toBe("PENDING");
+        }
     });
 
-    it("service never creates an ADMIN account via signUp", async () => {
-        const prisma = makePrisma();
-        const svc = buildService(prisma);
-        await svc.signUp({ email: "a@test.com", password: "Password1!", name: "Alice" });
-        const createCall = prisma.client.user.create.mock.calls[0][0];
-        expect(createCall.data.role).not.toBe("ADMIN");
-        expect(createCall.data.role).not.toBe("PHYSIO");
+    it("never creates an ADMIN account, even if a role is smuggled into the input", async () => {
+        for (const input of [
+            { ...base, role: "ADMIN" },
+            { ...base, isPro: true, role: "ADMIN" },
+        ]) {
+            const prisma = makePrisma();
+            await buildService(prisma).signUp(input as any);
+            expect(prisma.client.user.create.mock.calls[0][0].data.role).not.toBe("ADMIN");
+        }
     });
 
     it("throws ConflictException when email is already taken", async () => {
         const prisma = makePrisma({ userExists: true });
-        const svc = buildService(prisma);
-        await expect(
-            svc.signUp({ email: "a@test.com", password: "Password1!", name: "Alice" }),
-        ).rejects.toBeInstanceOf(ConflictException);
+        await expect(buildService(prisma).signUp(base)).rejects.toBeInstanceOf(ConflictException);
+        expect(prisma.client.user.create).not.toHaveBeenCalled();
     });
 
-    it("sends a verification email after signup", async () => {
+    it("emails a verification code after signup", async () => {
         const prisma = makePrisma();
-        const jwt = { signAsync: jest.fn() };
         const tokens = makeTokenService();
         const mail = makeMailService();
-        const svc = new AuthService(prisma as any, jwt as any, tokens as any, mail as any);
-        await svc.signUp({ email: "a@test.com", password: "Password1!", name: "Alice" });
-        expect(mail.sendEmailVerification).toHaveBeenCalledWith("a@test.com", "Alice", "tok-abc");
+        const svc = new AuthService(prisma as any, { signAsync: jest.fn() } as any, tokens as any, mail as any);
+        await svc.signUp(base);
+        expect(tokens.createOtp).toHaveBeenCalledWith("u1", "verify_email", 10);
+        expect(mail.sendEmailVerification).toHaveBeenCalledWith("a@test.com", "Alice", "123456");
     });
 });
 

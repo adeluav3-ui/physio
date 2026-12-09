@@ -60,55 +60,66 @@ describe("ledger arithmetic — CHARGE + HOLD = 0", () => {
     });
 });
 
-describe("ledger arithmetic — RELEASE sequence nets zero", () => {
-    const PLATFORM_FEE = Math.round((AMOUNT * 1500) / 10_000); // 150,000
-    const PHYSIO_PAYOUT = AMOUNT - PLATFORM_FEE; // 850,000
-
-    it("platform fee is 15% of amountKobo", () => {
-        expect(PLATFORM_FEE).toBe(150_000);
-        expect(PHYSIO_PAYOUT).toBe(850_000);
-    });
-
-    it("RELEASE(-1M) + PLATFORM_FEE(+150k) + PHYSIO_PAYOUT(+850k) = 0 from zero balance", () => {
-        // Simulate running sum
-        let balance = 0;
-        balance += -AMOUNT;       // RELEASE
-        balance += PLATFORM_FEE;  // PLATFORM_FEE
-        balance += PHYSIO_PAYOUT; // PHYSIO_PAYOUT
-        expect(balance).toBe(0);
-    });
-
-    it("releaseToPhysio records PHYSIO_PAYOUT as positive (not negative)", async () => {
+// Releasing a held payment after a session: the patient's payment is split into the
+// professional's payout, the platform commission (10% of the session price) and the
+// service fee (5% of the session price, capped at NGN 500). Worked examples:
+//   Standard session, price NGN 10,000: patient paid 10,500 -> payout 9,000
+//   Standard session, price NGN 20,000: patient paid 20,500 (fee capped) -> payout 18,000
+//   Package session (no service fee), price NGN 10,000 -> payout 9,000
+describe("releaseToPhysio pays the professional the right amount", () => {
+    async function release(payment: { amountKobo: number; serviceFeeBpsPaid?: number }) {
         const prisma = {
             client: {
                 payment: {
-                    findUnique: jest.fn().mockResolvedValue({
-                        id: PAYMENT_ID,
-                        amountKobo: AMOUNT,
-                        status: "HELD",
-                        entries: [],
-                    }),
+                    findUnique: jest.fn().mockResolvedValue({ id: PAYMENT_ID, status: "HELD", entries: [], ...payment }),
                     update: jest.fn().mockResolvedValue({}),
                 },
                 ledgerEntry: {
                     create: jest.fn().mockImplementation(({ data }) => Promise.resolve(data)),
                 },
-                $transaction: jest.fn().mockImplementation((fn: any) =>
-                    fn({ payment: { update: jest.fn() } }),
-                ),
+                $transaction: jest.fn().mockImplementation((fn: any) => fn({ payment: { update: jest.fn() } })),
             },
         };
-        const audit = makeAudit();
-        const events = { emit: jest.fn() };
-        const svc = new PaymentsService(prisma as any, audit as any, events as any);
-
+        const svc = new PaymentsService(prisma as any, makeAudit() as any, { emit: jest.fn() } as any);
         await svc.releaseToPhysio(APPT_ID);
+        const entries: Record<string, number> = {};
+        for (const c of prisma.client.ledgerEntry.create.mock.calls) entries[c[0].data.type] = c[0].data.amountKobo;
+        return entries;
+    }
 
-        const calls = prisma.client.ledgerEntry.create.mock.calls.map(
-            (c: any) => ({ type: c[0].data.type, amount: c[0].data.amountKobo }),
-        );
-        const payoutCall = calls.find((c: any) => c.type === "PHYSIO_PAYOUT");
-        expect(payoutCall).toBeDefined();
-        expect(payoutCall!.amount).toBeGreaterThan(0);
+    it("standard session: NGN 10,500 paid -> NGN 9,000 to the professional", async () => {
+        const e = await release({ amountKobo: 1_050_000, serviceFeeBpsPaid: 500 });
+        expect(e.PHYSIO_PAYOUT).toBe(900_000);
+        expect(e.COMMISSION).toBe(100_000);
+        expect(e.SERVICE_FEE).toBe(50_000);
+    });
+
+    it("standard session with the service fee capped: NGN 20,500 paid -> NGN 18,000", async () => {
+        const e = await release({ amountKobo: 2_050_000, serviceFeeBpsPaid: 500 });
+        expect(e.PHYSIO_PAYOUT).toBe(1_800_000);
+        expect(e.COMMISSION).toBe(200_000);
+        expect(e.SERVICE_FEE).toBe(50_000);
+    });
+
+    it("package session (no service fee): NGN 10,000 -> NGN 9,000", async () => {
+        const e = await release({ amountKobo: 1_000_000, serviceFeeBpsPaid: 0 });
+        expect(e.PHYSIO_PAYOUT).toBe(900_000);
+        expect(e.COMMISSION).toBe(100_000);
+        expect(e.SERVICE_FEE).toBe(0);
+    });
+
+    it("every naira released is accounted for: payout + commission + fee = amount paid", async () => {
+        for (const amountKobo of [1_050_000, 2_050_000, 735_000, 99_999]) {
+            const e = await release({ amountKobo, serviceFeeBpsPaid: 500 });
+            expect(e.RELEASE).toBe(-amountKobo);
+            expect(e.PHYSIO_PAYOUT! + e.COMMISSION! + e.SERVICE_FEE!).toBe(amountKobo);
+            expect(e.PHYSIO_PAYOUT).toBeGreaterThan(0);
+        }
+    });
+
+    it("does nothing if the payment is not being held", async () => {
+        const e = await release({ amountKobo: 1_050_000, serviceFeeBpsPaid: 500, status: "RELEASED" } as any);
+        expect(Object.keys(e)).toHaveLength(0);
     });
 });
+

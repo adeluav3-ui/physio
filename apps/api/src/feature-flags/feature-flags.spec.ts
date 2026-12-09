@@ -116,15 +116,16 @@ describe("PO_MONTHLY_FEE_ENABLED = false (placeholder, not yet built)", () => {
 
 // ── Integration: actual flag values from shared ───────────────────────────────
 
-describe("All launch flags are off by default", () => {
+// Packages are live; every other launch flag stays off until its feature is built.
+describe("Launch flags match what is live", () => {
     it("HOME_VISITS_ENABLED is false", async () => {
         const { HOME_VISITS_ENABLED } = await import("@physio/shared");
         expect(HOME_VISITS_ENABLED).toBe(false);
     });
 
-    it("PACKAGES_ENABLED is false", async () => {
+    it("PACKAGES_ENABLED is true (session packages are live)", async () => {
         const { PACKAGES_ENABLED } = await import("@physio/shared");
-        expect(PACKAGES_ENABLED).toBe(false);
+        expect(PACKAGES_ENABLED).toBe(true);
     });
 
     it("PARTNER_CLINICS_ENABLED is false", async () => {
