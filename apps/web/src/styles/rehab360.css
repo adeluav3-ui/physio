@@ -492,6 +492,17 @@ a { color: var(--green); }
 @media (min-width: 769px) {
   .landing-nav-mobile  { display: none !important; }
 }
+.landing-nav-mobile {
+  background: #fff; border-top: 1px solid var(--line); padding: 8px 24px 24px;
+  display: flex; flex-direction: column; box-shadow: 0 12px 24px rgba(2, 36, 73, 0.10);
+}
+.landing-nav-mobile-links { display: flex; flex-direction: column; }
+.landing-nav-mobile-link {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px;
+  border-bottom: 1px solid #eef3f8; font: 500 16px 'Figtree', sans-serif; color: var(--navy); text-decoration: none;
+}
+.landing-nav-badge { padding: 3px 8px; border-radius: 99px; background: var(--green-tint); color: var(--green-dark); font: 700 11px 'Figtree', sans-serif; }
+.btn.landing-nav-cta { display: flex; width: 100%; margin-top: 16px; font-size: 16px; }
 
 /* ── Waitlist section (dark navy band) ───────────────────────────────────── */
 .dark-band { background: var(--navy); color: #fff; }

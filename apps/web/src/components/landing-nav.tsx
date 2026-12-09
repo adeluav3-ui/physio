@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { LANDING_FOCUS } from "@/lib/landing-config";
 
 const LINKS = [
     { label: "Services", href: "/services" },
@@ -9,6 +10,13 @@ const LINKS = [
     { label: "For professionals", href: "/#specialists" },
     { label: "FAQ", href: "/#faq" },
 ];
+
+/** The one primary action in the mobile menu follows the landing focus. */
+const MENU_CTA = {
+    specialists: { label: "Apply as a Founding Specialist", href: "/auth/signup?as=pro" },
+    patients:    { label: "Book a session",                 href: "/auth/signup?as=patient" },
+    balanced:    { label: "Get started",                    href: "/auth/signup" },
+}[LANDING_FOCUS];
 
 export default function LandingNav() {
     const [menuOpen, setMenuOpen] = useState(false);
@@ -37,10 +45,10 @@ export default function LandingNav() {
                     </nav>
 
                     {/* Mobile hamburger */}
-                    <button type="button" aria-label={menuOpen ? "Close menu" : "Open menu"}
+                    <button type="button" aria-label={menuOpen ? "Close menu" : "Open menu"} aria-expanded={menuOpen}
                         className="landing-nav-burger"
                         onClick={() => setMenuOpen(v => !v)}
-                        style={{ display: "none", background: "none", border: "none", cursor: "pointer", padding: "6px", color: "#022449" }}>
+                        style={{ display: "none", background: "none", border: "none", cursor: "pointer", padding: "8px", minWidth: "44px", minHeight: "44px", justifyContent: "center", color: "#022449" }}>
                         {menuOpen ? (
                             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
                                 <line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" />
@@ -56,16 +64,19 @@ export default function LandingNav() {
 
             {/* Mobile dropdown */}
             {menuOpen && (
-                <div className="landing-nav-mobile" style={{ background: "#fff", borderTop: "1px solid #d9e3ec", padding: "16px 24px 24px", display: "flex", flexDirection: "column", gap: "4px" }}>
-                    {LINKS.map(l => (
-                        <a key={l.href} href={l.href} onClick={() => setMenuOpen(false)}
-                            style={{ display: "block", padding: "12px 0", font: "500 16px 'Figtree',sans-serif", color: "#022449", textDecoration: "none", borderBottom: "1px solid #f4f8fb" }}>
-                            {l.label}
-                        </a>
-                    ))}
-                    <div style={{ display: "flex", gap: "10px", marginTop: "12px" }}>
+                <div className="landing-nav-mobile">
+                    <nav aria-label="Main menu" className="landing-nav-mobile-links">
+                        {LINKS.map(l => (
+                            <a key={l.href} href={l.href} onClick={() => setMenuOpen(false)} className="landing-nav-mobile-link">
+                                {l.label}
+                                {l.href === "/#specialists" && <span className="landing-nav-badge">Applications open</span>}
+                            </a>
+                        ))}
+                    </nav>
+                    <Link href={MENU_CTA.href} className="btn landing-nav-cta" onClick={() => setMenuOpen(false)}>{MENU_CTA.label}</Link>
+                    <div style={{ display: "flex", gap: "10px", marginTop: "10px" }}>
                         <Link href="/auth/login" className="btn btn2" style={{ flex: 1, minHeight: "46px", textAlign: "center", display: "flex", alignItems: "center", justifyContent: "center" }} onClick={() => setMenuOpen(false)}>Log in</Link>
-                        <Link href="/auth/signup" className="btn" style={{ flex: 1, minHeight: "46px", textAlign: "center", display: "flex", alignItems: "center", justifyContent: "center" }} onClick={() => setMenuOpen(false)}>Sign up</Link>
+                        <Link href="/auth/signup" className="btn btn2" style={{ flex: 1, minHeight: "46px", textAlign: "center", display: "flex", alignItems: "center", justifyContent: "center" }} onClick={() => setMenuOpen(false)}>Sign up</Link>
                     </div>
                 </div>
             )}
