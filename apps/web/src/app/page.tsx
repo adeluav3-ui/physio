@@ -91,9 +91,6 @@ export default function LandingPage() {
                             available by enquiry.
                         </p>
                         <AudienceCards focus={LANDING_FOCUS} />
-                        <p className="lp-note">
-                            Pilot currently live · Free to sign up
-                        </p>
                         <p className="muted lp-login">
                             Already a member? <Link href="/auth/login">Log in</Link>
                         </p>
@@ -205,7 +202,7 @@ function HowItWorksSection() {
                     ))}
                 </div>
                 <div className="lp-center">
-                    <Link className="btn lp-btn-block" href="/auth/signup">Create a free account</Link>
+                    <Link className="lp-text-link" href="/auth/signup">Create a free account →</Link>
                 </div>
             </div>
         </section>
