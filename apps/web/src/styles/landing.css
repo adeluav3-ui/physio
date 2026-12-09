@@ -23,8 +23,8 @@
 .lp-wrap { max-width: 1160px; margin: 0 auto; padding: 0 24px; }
 
 /* ── Hero ─────────────────────────────────────────────────────────────────── */
-.lp-hero { display: flex; flex-wrap: wrap; gap: 48px; align-items: center; padding: 56px 0 72px; }
-.lp-hero-text { flex: 1 1 460px; }
+.lp-hero { display: flex; flex-wrap: wrap; gap: 48px; align-items: flex-start; padding: 56px 0; }
+.lp-hero-text { flex: 1 1 520px; }
 .chip.lp-pilot-chip { background: var(--lp-chip-bg); color: var(--lp-chip-text); }
 .lp-h1 { font: 700 52px/1.08 'Figtree', sans-serif; margin-top: 18px; letter-spacing: -0.02em; }
 .lp-h1-accent { color: var(--green); }
@@ -33,17 +33,17 @@
 .lp-login { font: 400 14px 'Figtree', sans-serif; margin-top: 16px; }
 .lp-login a { color: var(--blue); }
 
-.lp-hero-aside { flex: 1 1 380px; }
-.card.lp-hero-card { padding: 28px; }
-.lp-pro { display: flex; align-items: center; gap: 12px; }
-.lp-avatar { width: 48px; height: 48px; border-radius: 50%; background: var(--lp-avatar); color: var(--blue-dark); display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.lp-hero-aside { flex: 1 1 360px; }
+.card.lp-hero-card { padding: 28px; border-radius: 20px; box-shadow: 0 12px 32px rgba(2, 36, 73, 0.08); }
+.lp-pro { display: flex; align-items: center; gap: 12px; margin-top: 18px; }
+.lp-avatar { width: 48px; height: 48px; border-radius: 50%; background: var(--lp-chip-bg); color: var(--green); display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
 .lp-pro-name { font: 700 16px 'Figtree', sans-serif; }
 .lp-pro-meta { font: 400 14px 'Figtree', sans-serif; }
 .lp-plan { margin-top: 20px; padding: 16px; border-radius: 12px; background: var(--lp-plan-bg); }
 .lp-plan-title { font: 600 13px 'Figtree', sans-serif; color: var(--green-dark); }
 .lp-plan-row { display: flex; justify-content: space-between; margin-top: 8px; font: 500 15px 'Figtree', sans-serif; }
 .lp-plan-row.lp-first { margin-top: 12px; }
-.lp-hero-chips { display: flex; gap: 10px; margin-top: 16px; }
+.lp-hero-chips { display: flex; gap: 8px; margin-top: 16px; }
 
 /* ── Shared section pieces ────────────────────────────────────────────────── */
 .lp-h2 { font: 700 34px 'Figtree', sans-serif; }
@@ -123,7 +123,7 @@
 .chip.lp-enquiry { margin-top: 6px; background: var(--warn-bg); color: var(--warn-text); font-size: 11px; padding: 2px 8px; }
 
 /* "Example" label on the hero card */
-.chip.lp-example { margin-bottom: 14px; background: var(--warn-bg); color: var(--warn-text); }
+.chip.lp-example { background: var(--lp-plan-bg); color: var(--muted); font-size: 12px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
 
 /* Home Programme coming-soon teaser */
 .lp-section.lp-teaser-wrap { padding-top: 0; }
@@ -161,5 +161,24 @@
 /* Secondary call to action as a text link */
 .lp-text-link { color: var(--green-dark); font: 600 16px 'Figtree', sans-serif; text-decoration: underline; text-underline-offset: 3px; }
 
-/* Price hint under the patient CTA */
-.lp-price { font: 500 13px 'Figtree', sans-serif; color: var(--muted); text-align: center; }
+
+/* Mockup details: audience card heads and highlights, example-card progress and pills */
+.lp-audiences { gap: 16px; }
+.lp-audience { padding: 20px; border-radius: 16px; gap: 0; }
+.lp-audience.lp-audience-focus { padding: 19px; box-shadow: 0 8px 24px rgba(27, 125, 14, 0.12); }
+.lp-audience-head { display: flex; align-items: center; gap: 10px; }
+.lp-audience-icon { color: var(--green); flex-shrink: 0; }
+.lp-audience-title { font-size: 18px; }
+.lp-audience-text { font-size: 15px; line-height: 1.5; margin-top: 8px; }
+.lp-audience-hl { font: 600 14px 'Figtree', sans-serif; color: var(--green-dark); margin-top: 10px; }
+.lp-audience .btn { margin-top: 16px; min-height: 46px; }
+.lp-progress { height: 8px; border-radius: 99px; background: var(--line); margin-top: 16px; overflow: hidden; }
+.lp-progress-bar { width: 60%; height: 100%; background: var(--green); }
+.lp-progress-text { font: 400 12px 'Figtree', sans-serif; margin-top: 6px; }
+.lp-pill { padding: 6px 12px; border-radius: 99px; background: var(--ground); border: 1px solid var(--line); font: 500 13px 'Figtree', sans-serif; }
+
+/* Trust strip under the hero */
+.lp-trust { background: var(--surface); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.lp-trust-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px 32px; padding-top: 18px; padding-bottom: 18px; }
+.lp-trust-item { display: flex; align-items: center; gap: 8px; font: 500 14px 'Figtree', sans-serif; color: var(--navy); }
+.lp-trust-item svg { color: var(--green); flex-shrink: 0; }

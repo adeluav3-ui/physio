@@ -107,7 +107,7 @@ export default function LandingPage() {
                                     </svg>
                                 </div>
                                 <div>
-                                    <div className="lp-pro-name">Adewale O. — Physiotherapist</div>
+                                    <div className="lp-pro-name">Your physiotherapist</div>
                                     <div className="muted lp-pro-meta">
                                         MRTB verified · Founding Specialist
                                     </div>
@@ -121,14 +121,19 @@ export default function LandingPage() {
                                 <div className="lp-plan-row">
                                     <span>Wall slides</span><span className="muted">10 reps</span>
                                 </div>
+                                <div className="lp-progress" aria-hidden="true"><div className="lp-progress-bar" /></div>
+                                <div className="muted lp-progress-text">3 of 5 sessions done this week</div>
                             </div>
                             <div className="lp-hero-chips">
-                                <span className="chip">Video, audio or chat</span>
+                                <span className="lp-pill">Video, audio or chat</span>
+                                <span className="lp-pill">Messages with your specialist</span>
                             </div>
                         </div>
                     </div>
                 </section>
             </div>
+
+            <TrustStrip />
 
             {SECTION_ORDER[LANDING_FOCUS].map(key => {
                 const Section = SECTIONS[key];
@@ -146,6 +151,29 @@ export default function LandingPage() {
     );
 }
 
+/** Three reassurance points under the hero. Plain spans, not headings. */
+function TrustStrip() {
+    const ico = { width: 18, height: 18, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": true } as const;
+    return (
+        <div className="lp-trust">
+            <div className="lp-wrap lp-trust-row">
+                <span className="lp-trust-item">
+                    <svg {...ico}><path d="M12 2l8 4v6c0 5-3.5 8.5-8 10-4.5-1.5-8-5-8-10V6z" /><path d="M9 12l2 2 4-4" /></svg>
+                    Every specialist verified before going live
+                </span>
+                <span className="lp-trust-item">
+                    <svg {...ico}><rect x="2" y="5" width="20" height="14" rx="2" /><line x1="2" y1="10" x2="22" y2="10" /></svg>
+                    Secure payments through Paystack
+                </span>
+                <span className="lp-trust-item">
+                    <svg {...ico}><rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V7a4 4 0 0 1 8 0v4" /></svg>
+                    Only you and your specialist see your records
+                </span>
+            </div>
+        </div>
+    );
+}
+
 /** Slim bar above the nav; its message follows the focus. Hidden in "balanced". */
 function AnnouncementBar({ focus }: { focus: LandingFocus }) {
     if (focus === "balanced") return null;
@@ -153,10 +181,11 @@ function AnnouncementBar({ focus }: { focus: LandingFocus }) {
         <div className="lp-announce">
             <p className="lp-announce-text">
                 {focus === "specialists" ? (
-                    <>Founding Specialist applications are open for the pilot{" "}
+                    <>Founding Specialist applications are open for the pilot.{" "}
                         <Link href="/auth/signup?as=pro">Apply →</Link></>
                 ) : (
-                    <Link href="/auth/signup?as=patient">Book your first session →</Link>
+                    <>Licensed rehab specialists are taking sessions now.{" "}
+                        <Link href="/auth/signup?as=patient">Book your first session →</Link></>
                 )}
             </p>
         </div>
@@ -172,16 +201,26 @@ function AudienceCards({ focus }: { focus: LandingFocus }) {
     return (
         <div className="lp-audiences">
             <div className={`lp-audience${focus === "patients" ? " lp-audience-focus" : ""}`}>
-                <p className="lp-audience-title">I need rehab care</p>
+                <div className="lp-audience-head">
+                    <svg className="lp-audience-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                        <path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1.1L12 21l7.8-7.5 1-1.1a5.5 5.5 0 0 0 0-7.8z" />
+                    </svg>
+                    <p className="lp-audience-title">I need rehab care</p>
+                </div>
                 <p className="muted lp-audience-text">See a licensed specialist by video, audio or chat, then follow your plan at home.</p>
+                <p className="lp-audience-hl">Follow-up sessions from {FOLLOW_UP_PRICE}</p>
                 <Link className={primary("patients") ? "btn" : "btn btn2"} href="/auth/signup?as=patient">Book a session</Link>
-                <p className="lp-price">Follow-up sessions from {FOLLOW_UP_PRICE}.</p>
             </div>
             <div className={`lp-audience${focus === "specialists" ? " lp-audience-focus" : ""}`}>
-                <p className="lp-audience-title">I&apos;m a rehab specialist</p>
-                <p className="muted lp-audience-text">Join as a Founding Specialist and build your online practice.</p>
+                <div className="lp-audience-head">
+                    <svg className="lp-audience-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                        <path d="M12 2l3 6 6.5 1-4.7 4.6 1.1 6.4L12 17l-5.9 3 1.1-6.4L2.5 9l6.5-1z" />
+                    </svg>
+                    <p className="lp-audience-title">I&apos;m a rehab specialist</p>
+                </div>
+                <p className="muted lp-audience-text">Join as a Founding Specialist and build your online practice from day one.</p>
+                <p className="lp-audience-hl">Reduced commission, for life</p>
                 <a className={primary("specialists") ? "btn" : "btn btn2"} href="#specialists">Apply as a Founding Specialist</a>
-                <p className="lp-price">For licensed rehabilitation professionals.</p>
             </div>
         </div>
     );
