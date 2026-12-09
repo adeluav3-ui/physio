@@ -160,3 +160,6 @@
 
 /* Secondary call to action as a text link */
 .lp-text-link { color: var(--green-dark); font: 600 16px 'Figtree', sans-serif; text-decoration: underline; text-underline-offset: 3px; }
+
+/* Price hint under the patient CTA */
+.lp-price { font: 500 13px 'Figtree', sans-serif; color: var(--muted); text-align: center; }

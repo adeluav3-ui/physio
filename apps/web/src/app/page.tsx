@@ -5,7 +5,7 @@ import LandingNav from "@/components/landing-nav";
 import { ORGANIZATION_LD, SITE_DESCRIPTION, SITE_TITLE, WEBSITE_LD, faqLd, jsonLd, shareMetadata } from "@/lib/site";
 import SiteFooter from "@/components/site-footer";
 import { LANDING_FOCUS, type LandingFocus } from "@/lib/landing-config";
-import { COMMISSION_BPS, PILOT_COMMISSION_BPS } from "@physio/shared";
+import { COMMISSION_BPS, FOLLOW_UP_PRICE_KOBO, PILOT_COMMISSION_BPS } from "@physio/shared";
 
 export const metadata: Metadata = {
     // The root layout supplies the default title, description and share image.
@@ -163,6 +163,9 @@ function AnnouncementBar({ focus }: { focus: LandingFocus }) {
     );
 }
 
+/** "₦5,000" from the platform constant (kobo → naira). */
+const FOLLOW_UP_PRICE = `₦${(FOLLOW_UP_PRICE_KOBO / 100).toLocaleString("en-NG")}`;
+
 /** The two audiences, side by side. The focused one gets the filled button. */
 function AudienceCards({ focus }: { focus: LandingFocus }) {
     const primary = (audience: "patients" | "specialists") => focus === "balanced" || focus === audience;
@@ -172,11 +175,13 @@ function AudienceCards({ focus }: { focus: LandingFocus }) {
                 <p className="lp-audience-title">I need rehab care</p>
                 <p className="muted lp-audience-text">See a licensed specialist by video, audio or chat, then follow your plan at home.</p>
                 <Link className={primary("patients") ? "btn" : "btn btn2"} href="/auth/signup?as=patient">Book a session</Link>
+                <p className="lp-price">Follow-up sessions from {FOLLOW_UP_PRICE}.</p>
             </div>
             <div className={`lp-audience${focus === "specialists" ? " lp-audience-focus" : ""}`}>
                 <p className="lp-audience-title">I&apos;m a rehab specialist</p>
                 <p className="muted lp-audience-text">Join as a Founding Specialist and build your online practice.</p>
                 <a className={primary("specialists") ? "btn" : "btn btn2"} href="#specialists">Apply as a Founding Specialist</a>
+                <p className="lp-price">For licensed rehabilitation professionals.</p>
             </div>
         </div>
     );
