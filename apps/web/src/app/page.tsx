@@ -3,6 +3,7 @@ import Link from "next/link";
 import LandingNav from "@/components/landing-nav";
 import { ORGANIZATION_LD, SITE_DESCRIPTION, SITE_TITLE, WEBSITE_LD, faqLd, jsonLd, shareMetadata } from "@/lib/site";
 import SiteFooter from "@/components/site-footer";
+import { LANDING_FOCUS, type LandingFocus } from "@/lib/landing-config";
 
 export const metadata: Metadata = {
     // The root layout supplies the default title, description and share image.
@@ -33,6 +34,25 @@ const FOUNDING_BENEFITS = [
     { title: "Dedicated onboarding support", desc: "Personal setup call, orientation walkthrough and direct WhatsApp support line." },
 ];
 
+type SectionKey = "how" | "services" | "specialists" | "faq";
+
+/**
+ * Section order for each focus. Every section always renders (so the indexed
+ * content is identical in every mode); only the order changes.
+ */
+const SECTION_ORDER: Record<LandingFocus, SectionKey[]> = {
+    specialists: ["specialists", "how", "services", "faq"],
+    patients: ["how", "services", "specialists", "faq"],
+    balanced: ["how", "services", "specialists", "faq"],
+};
+
+const SECTIONS: Record<SectionKey, () => React.ReactElement> = {
+    how: HowItWorksSection,
+    services: DisciplinesSection,
+    specialists: FoundingSpecialistSection,
+    faq: FaqSection,
+};
+
 export default function LandingPage() {
     return (
         <div className="lp">
@@ -43,6 +63,8 @@ export default function LandingPage() {
 
             {/* 5 px brand strip */}
             <div className="brand-strip" />
+
+            <AnnouncementBar focus={LANDING_FOCUS} />
 
             <LandingNav />
 
@@ -62,10 +84,7 @@ export default function LandingPage() {
                             Talk to a licensed physiotherapist, occupational therapist, speech therapist, prosthetist or
                             orthotist by video — then follow your personalised plan at home.
                         </p>
-                        <div className="lp-cta-row">
-                            <Link className="btn" href="/auth/signup?as=patient">Book a session</Link>
-                            <a className="btn btn2" href="#specialists">Join as a specialist</a>
-                        </div>
+                        <AudienceCards focus={LANDING_FOCUS} />
                         <p className="lp-note">
                             Pilot currently live · Free to sign up
                         </p>
@@ -101,109 +120,162 @@ export default function LandingPage() {
                 </section>
             </div>
 
-            {/* ── How it works ─────────────────────────────────────────── */}
-            <section id="how" className="lp-band">
-                <div className="lp-section">
-                    <h2 className="lp-h2">How it works for patients</h2>
-                    <div className="lp-steps">
-                        {[
-                            { n: "1", title: "Tell us what is wrong", desc: "A short questionnaire checks for red flags and routes you to the right kind of specialist." },
-                            { n: "2", title: "Book your specialist",   desc: "Choose from verified, licensed professionals. See their profile before you pay." },
-                            { n: "3", title: "Session by video",       desc: "Consult from home — your specialist assesses you, answers questions and designs a plan." },
-                            { n: "4", title: "Follow your plan",       desc: "Exercises, goals and reminders on your phone, with direct messaging when you are unsure." },
-                        ].map(s => (
-                            <div key={s.n} className="card lp-step">
-                                <div className="lp-step-n">{s.n}</div>
-                                <h3 className="lp-step-title">{s.title}</h3>
-                                <p className="muted lp-step-desc">{s.desc}</p>
-                            </div>
-                        ))}
-                    </div>
-                    <div className="lp-center">
-                        <Link className="btn lp-btn-block" href="/auth/signup">Create a free account</Link>
-                    </div>
-                </div>
-            </section>
-
-            {/* ── Five disciplines ─────────────────────────────────────── */}
-            <section id="services" className="lp-section">
-                <h2 className="lp-h2">Five rehabilitation disciplines, one platform</h2>
-                <div className="lp-disciplines">
-                    {DISCIPLINES.map((d, i) => (
-                        <Link key={d.key} href={`/services/${d.slug}`} className="card lp-discipline">
-                            <div className="lp-discipline-n">{i + 1}</div>
-                            <h3 className="lp-discipline-title">{d.label}</h3>
-                            <p className="muted lp-discipline-desc">{d.desc}</p>
-                            <span className="lp-discipline-more">Learn more →</span>
-                        </Link>
-                    ))}
-                </div>
-            </section>
-
-            {/* ── Founding Specialist ───────────────────────────────────── */}
-            <section id="specialists" className="lp-navy">
-                <div className="lp-section lp-section-tall">
-                    <div className="lp-fs">
-                        <div className="lp-fs-text">
-                            <span className="lp-fs-badge">
-                                Founding Specialist Programme
-                            </span>
-                            <h2 className="lp-h2 lp-fs-h2">
-                                Build your online practice from day one.
-                            </h2>
-                            <p className="lp-fs-lead">
-                                We are accepting licensed rehabilitation specialists for our pilot.
-                                Founding Specialists get permanent recognition and reduced fees — forever.
-                            </p>
-                            <div className="lp-benefits">
-                                {FOUNDING_BENEFITS.map(b => (
-                                    <div key={b.title} className="lp-benefit">
-                                        <span className="lp-tick">✓</span>
-                                        <div>
-                                            <div className="lp-benefit-title">{b.title}</div>
-                                            <div className="lp-benefit-desc">{b.desc}</div>
-                                        </div>
-                                    </div>
-                                ))}
-                            </div>
-                            <p className="lp-fs-small">
-                                You must hold a valid MRTB registration to apply.
-                            </p>
-                        </div>
-                        {/* Direct signup CTA */}
-                        <div className="lp-fs-aside">
-                            <div className="lp-fs-card">
-                                <div className="lp-fs-card-title">Ready to join the pilot?</div>
-                                <p className="lp-fs-card-text">
-                                    Apply now — it takes about 10 minutes. We verify your MRTB registration before you go live.
-                                </p>
-                                <Link href="/auth/signup?as=pro" className="lp-fs-apply">
-                                    Apply as a Founding Specialist
-                                </Link>
-                                <p className="lp-fs-login">
-                                    Already applied?{" "}
-                                    <Link href="/auth/login">Log in</Link>
-                                </p>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </section>
-
-            {/* ── FAQ ──────────────────────────────────────────────────── */}
-            <section id="faq" className="lp-section">
-                <h2 className="lp-h2">Questions people ask</h2>
-                <div className="lp-faqs">
-                    {FAQS.map(f => (
-                        <div key={f.q} className="card lp-faq">
-                            <h3 className="lp-faq-q">{f.q}</h3>
-                            <p className="muted lp-faq-a">{f.a}</p>
-                        </div>
-                    ))}
-                </div>
-            </section>
+            {SECTION_ORDER[LANDING_FOCUS].map(key => {
+                const Section = SECTIONS[key];
+                return <Section key={key} />;
+            })}
 
             <SiteFooter />
         </div>
+    );
+}
+
+/** Slim bar above the nav; its message follows the focus. Hidden in "balanced". */
+function AnnouncementBar({ focus }: { focus: LandingFocus }) {
+    if (focus === "balanced") return null;
+    return (
+        <div className="lp-announce">
+            <p className="lp-announce-text">
+                {focus === "specialists" ? (
+                    <>Founding Specialist applications are open for the pilot{" "}
+                        <Link href="/auth/signup?as=pro">Apply →</Link></>
+                ) : (
+                    <Link href="/auth/signup?as=patient">Book your first session →</Link>
+                )}
+            </p>
+        </div>
+    );
+}
+
+/** The two audiences, side by side. The focused one gets the filled button. */
+function AudienceCards({ focus }: { focus: LandingFocus }) {
+    const primary = (audience: "patients" | "specialists") => focus === "balanced" || focus === audience;
+    return (
+        <div className="lp-audiences">
+            <div className={`lp-audience${focus === "patients" ? " lp-audience-focus" : ""}`}>
+                <p className="lp-audience-title">I need rehab care</p>
+                <p className="muted lp-audience-text">See a licensed specialist by video, audio or chat, then follow your plan at home.</p>
+                <Link className={primary("patients") ? "btn" : "btn btn2"} href="/auth/signup?as=patient">Book a session</Link>
+            </div>
+            <div className={`lp-audience${focus === "specialists" ? " lp-audience-focus" : ""}`}>
+                <p className="lp-audience-title">I&apos;m a rehab specialist</p>
+                <p className="muted lp-audience-text">Join as a Founding Specialist and build your online practice.</p>
+                <a className={primary("specialists") ? "btn" : "btn btn2"} href="#specialists">Apply as a Founding Specialist</a>
+            </div>
+        </div>
+    );
+}
+
+function HowItWorksSection() {
+    return (
+        <section id="how" className="lp-band">
+            <div className="lp-section">
+                <h2 className="lp-h2">How it works for patients</h2>
+                <div className="lp-steps">
+                    {[
+                        { n: "1", title: "Tell us what is wrong", desc: "A short questionnaire checks for red flags and routes you to the right kind of specialist." },
+                        { n: "2", title: "Book your specialist",   desc: "Choose from verified, licensed professionals. See their profile before you pay." },
+                        { n: "3", title: "Session by video",       desc: "Consult from home — your specialist assesses you, answers questions and designs a plan." },
+                        { n: "4", title: "Follow your plan",       desc: "Exercises, goals and reminders on your phone, with direct messaging when you are unsure." },
+                    ].map(s => (
+                        <div key={s.n} className="card lp-step">
+                            <div className="lp-step-n">{s.n}</div>
+                            <h3 className="lp-step-title">{s.title}</h3>
+                            <p className="muted lp-step-desc">{s.desc}</p>
+                        </div>
+                    ))}
+                </div>
+                <div className="lp-center">
+                    <Link className="btn lp-btn-block" href="/auth/signup">Create a free account</Link>
+                </div>
+            </div>
+        </section>
+    );
+}
+
+function DisciplinesSection() {
+    return (
+        <section id="services" className="lp-section">
+            <h2 className="lp-h2">Five rehabilitation disciplines, one platform</h2>
+            <div className="lp-disciplines">
+                {DISCIPLINES.map((d, i) => (
+                    <Link key={d.key} href={`/services/${d.slug}`} className="card lp-discipline">
+                        <div className="lp-discipline-n">{i + 1}</div>
+                        <h3 className="lp-discipline-title">{d.label}</h3>
+                        <p className="muted lp-discipline-desc">{d.desc}</p>
+                        <span className="lp-discipline-more">Learn more →</span>
+                    </Link>
+                ))}
+            </div>
+        </section>
+    );
+}
+
+function FoundingSpecialistSection() {
+    return (
+        <section id="specialists" className="lp-navy">
+            <div className="lp-section lp-section-tall">
+                <div className="lp-fs">
+                    <div className="lp-fs-text">
+                        <span className="lp-fs-badge">
+                            Founding Specialist Programme
+                        </span>
+                        <h2 className="lp-h2 lp-fs-h2">
+                            Build your online practice from day one.
+                        </h2>
+                        <p className="lp-fs-lead">
+                            We are accepting licensed rehabilitation specialists for our pilot.
+                            Founding Specialists get permanent recognition and reduced fees — forever.
+                        </p>
+                        <div className="lp-benefits">
+                            {FOUNDING_BENEFITS.map(b => (
+                                <div key={b.title} className="lp-benefit">
+                                    <span className="lp-tick">✓</span>
+                                    <div>
+                                        <div className="lp-benefit-title">{b.title}</div>
+                                        <div className="lp-benefit-desc">{b.desc}</div>
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+                        <p className="lp-fs-small">
+                            You must hold a valid MRTB registration to apply.
+                        </p>
+                    </div>
+                    {/* Direct signup CTA */}
+                    <div className="lp-fs-aside">
+                        <div className="lp-fs-card">
+                            <div className="lp-fs-card-title">Ready to join the pilot?</div>
+                            <p className="lp-fs-card-text">
+                                Apply now — it takes about 10 minutes. We verify your MRTB registration before you go live.
+                            </p>
+                            <Link href="/auth/signup?as=pro" className="lp-fs-apply">
+                                Apply as a Founding Specialist
+                            </Link>
+                            <p className="lp-fs-login">
+                                Already applied?{" "}
+                                <Link href="/auth/login">Log in</Link>
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    );
+}
+
+function FaqSection() {
+    return (
+        <section id="faq" className="lp-section">
+            <h2 className="lp-h2">Questions people ask</h2>
+            <div className="lp-faqs">
+                {FAQS.map(f => (
+                    <div key={f.q} className="card lp-faq">
+                        <h3 className="lp-faq-q">{f.q}</h3>
+                        <p className="muted lp-faq-a">{f.a}</p>
+                    </div>
+                ))}
+            </div>
+        </section>
     );
 }

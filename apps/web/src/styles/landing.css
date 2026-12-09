@@ -104,3 +104,19 @@
 .card.lp-faq { padding: 18px 20px; }
 .lp-faq-q { font: 600 17px 'Figtree', sans-serif; }
 .lp-faq-a { font: 400 15px/1.5 'Figtree', sans-serif; margin-top: 6px; }
+
+/* ── Announcement bar (focus-dependent) ───────────────────────────────────── */
+.lp-announce { background: var(--navy); color: #fff; }
+.lp-announce-text { max-width: 1160px; margin: 0 auto; padding: 8px 24px; font: 500 14px/1.4 'Figtree', sans-serif; text-align: center; }
+.lp-announce-text a { color: var(--lp-on-navy-accent); font-weight: 700; text-decoration: underline; text-underline-offset: 2px; white-space: nowrap; }
+
+/* ── Hero audience cards ──────────────────────────────────────────────────── */
+.lp-audiences { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 28px; }
+.lp-audience {
+  display: flex; flex-direction: column; gap: 6px; padding: 16px;
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-card);
+}
+.lp-audience.lp-audience-focus { border: 2px solid var(--green); box-shadow: 0 4px 16px rgba(27, 125, 14, 0.12); padding: 15px; }
+.lp-audience-title { font: 700 17px 'Figtree', sans-serif; }
+.lp-audience-text { font: 400 14px/1.45 'Figtree', sans-serif; flex: 1; }
+.lp-audience .btn { margin-top: 8px; padding: 0 14px; text-align: center; }
