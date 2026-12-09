@@ -120,3 +120,6 @@
 .lp-audience-title { font: 700 17px 'Figtree', sans-serif; }
 .lp-audience-text { font: 400 14px/1.45 'Figtree', sans-serif; flex: 1; }
 .lp-audience .btn { margin-top: 8px; padding: 0 14px; text-align: center; }
+
+/* "By enquiry" badge on prosthetics and orthotics */
+.chip.lp-enquiry { margin-top: 6px; background: var(--warn-bg); color: var(--warn-text); font-size: 11px; padding: 2px 8px; }

@@ -4,6 +4,7 @@ import LandingNav from "@/components/landing-nav";
 import { ORGANIZATION_LD, SITE_DESCRIPTION, SITE_TITLE, WEBSITE_LD, faqLd, jsonLd, shareMetadata } from "@/lib/site";
 import SiteFooter from "@/components/site-footer";
 import { LANDING_FOCUS, type LandingFocus } from "@/lib/landing-config";
+import { COMMISSION_BPS, PILOT_COMMISSION_BPS } from "@physio/shared";
 
 export const metadata: Metadata = {
     // The root layout supplies the default title, description and share image.
@@ -28,11 +29,14 @@ const DISCIPLINES = [
 ] as const;
 
 const FOUNDING_BENEFITS = [
-    { title: "Half-price commission", desc: "5% platform commission during the pilot (standard 10%). Rates locked for the life of the pilot." },
+    { title: "Reduced commission, for life", desc: `${PILOT_COMMISSION_BPS / 100}% platform commission during the pilot (standard ${COMMISSION_BPS / 100}%). Founding Specialists keep a permanently reduced rate after launch.` },
     { title: "Founding Specialist badge", desc: "Permanently displayed on your public profile — visible to every patient who finds you on Rehab360." },
     { title: "Early access to features", desc: "Shape the platform. Your feedback directly influences what we build next." },
     { title: "Dedicated onboarding support", desc: "Personal setup call, orientation walkthrough and direct WhatsApp support line." },
 ];
+
+/** Not booked online at launch: handled by direct enquiry. */
+const BY_ENQUIRY = new Set<string>(["prosthetics", "orthotics"]);
 
 type SectionKey = "how" | "services" | "specialists" | "faq";
 
@@ -81,8 +85,9 @@ export default function LandingPage() {
                             <span className="lp-h1-accent">online, from people you can trust.</span>
                         </h1>
                         <p className="muted lp-lead">
-                            Talk to a licensed physiotherapist, occupational therapist, speech therapist, prosthetist or
-                            orthotist by video — then follow your personalised plan at home.
+                            Talk to a licensed physiotherapist, occupational therapist or speech therapist by video,
+                            audio or chat, then follow your personalised plan at home. Prosthetics and orthotics are
+                            available by enquiry.
                         </p>
                         <AudienceCards focus={LANDING_FOCUS} />
                         <p className="lp-note">
@@ -175,7 +180,7 @@ function HowItWorksSection() {
                     {[
                         { n: "1", title: "Tell us what is wrong", desc: "A short questionnaire checks for red flags and routes you to the right kind of specialist." },
                         { n: "2", title: "Book your specialist",   desc: "Choose from verified, licensed professionals. See their profile before you pay." },
-                        { n: "3", title: "Session by video",       desc: "Consult from home — your specialist assesses you, answers questions and designs a plan." },
+                        { n: "3", title: "Your session",           desc: "By video, audio or chat from home. Your specialist assesses you, answers questions and designs a plan." },
                         { n: "4", title: "Follow your plan",       desc: "Exercises, goals and reminders on your phone, with direct messaging when you are unsure." },
                     ].map(s => (
                         <div key={s.n} className="card lp-step">
@@ -202,6 +207,7 @@ function DisciplinesSection() {
                     <Link key={d.key} href={`/services/${d.slug}`} className="card lp-discipline">
                         <div className="lp-discipline-n">{i + 1}</div>
                         <h3 className="lp-discipline-title">{d.label}</h3>
+                        {BY_ENQUIRY.has(d.slug) && <span className="chip lp-enquiry">By enquiry</span>}
                         <p className="muted lp-discipline-desc">{d.desc}</p>
                         <span className="lp-discipline-more">Learn more →</span>
                     </Link>
@@ -225,7 +231,8 @@ function FoundingSpecialistSection() {
                         </h2>
                         <p className="lp-fs-lead">
                             We are accepting licensed rehabilitation specialists for our pilot.
-                            Founding Specialists get permanent recognition and reduced fees — forever.
+                            Founding Specialists keep a reduced platform commission and the Founding Specialist
+                            badge permanently, after the pilot ends.
                         </p>
                         <div className="lp-benefits">
                             {FOUNDING_BENEFITS.map(b => (
