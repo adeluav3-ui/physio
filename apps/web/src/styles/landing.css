@@ -59,9 +59,9 @@
 .lp-center { margin-top: 28px; text-align: center; }
 
 /* ── Disciplines ──────────────────────────────────────────────────────────── */
-.lp-disciplines { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 16px; margin-top: 28px; }
+.lp-disciplines { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 16px; margin-top: 28px; }
 .card.lp-discipline { display: block; padding: 20px; text-decoration: none; color: var(--navy); }
-.lp-discipline-n { font: 700 13px 'Figtree', sans-serif; color: var(--green); margin-bottom: 6px; }
+.lp-discipline-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .lp-discipline-title { font: 700 17px 'Figtree', sans-serif; }
 .lp-discipline-desc { font: 400 14px/1.5 'Figtree', sans-serif; margin-top: 6px; }
 .lp-discipline-more { display: inline-block; font: 600 13px 'Figtree', sans-serif; color: var(--green); margin-top: 10px; }
@@ -85,7 +85,6 @@
 }
 .lp-benefit-title { font: 600 16px 'Figtree', sans-serif; }
 .lp-benefit-desc { font: 400 14px/1.4 'Figtree', sans-serif; color: var(--lp-on-navy); margin-top: 3px; }
-.lp-fs-small { font: 400 13px 'Figtree', sans-serif; color: var(--lp-on-navy-dim); margin-top: 20px; }
 .lp-fs-aside { flex: 1 1 300px; display: flex; align-items: flex-start; }
 .lp-fs-card { background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 20px; padding: 32px; width: 100%; }
 .lp-fs-card-title { font: 700 22px 'Figtree', sans-serif; color: #fff; }
@@ -120,17 +119,19 @@
 .lp-audience .btn { margin-top: 8px; padding: 0 14px; text-align: center; }
 
 /* "By enquiry" badge on prosthetics and orthotics */
-.chip.lp-enquiry { margin-top: 6px; background: var(--warn-bg); color: var(--warn-text); font-size: 11px; padding: 2px 8px; }
+.chip.lp-enquiry { white-space: nowrap; background: var(--warn-bg); color: var(--warn-text); font-size: 11px; padding: 2px 8px; }
 
 /* "Example" label on the hero card */
 .chip.lp-example { background: var(--lp-plan-bg); color: var(--muted); font-size: 12px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
 
 /* Home Programme coming-soon teaser */
 .lp-section.lp-teaser-wrap { padding-top: 0; }
-.lp-teaser { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 24px; border: 1px dashed var(--line); border-radius: var(--radius-card); background: var(--lp-plan-bg); }
+.lp-teaser { display: flex; flex-wrap: wrap; align-items: center; gap: 20px; padding: 28px; border: 1px dashed var(--line-strong); border-radius: 20px; background: var(--lp-plan-bg); }
+.lp-teaser-icon { width: 56px; height: 56px; border-radius: 16px; background: var(--surface); color: var(--navy); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.lp-teaser-body { flex: 1 1 280px; min-width: 0; }
 .chip.lp-soon { background: var(--navy); color: #fff; }
-.lp-teaser-title { font: 700 22px/1.2 'Figtree', sans-serif; color: var(--navy); overflow-wrap: anywhere; }
-.lp-teaser-text { font: 400 16px/1.5 'Figtree', sans-serif; }
+.lp-teaser-title { margin-top: 8px; font: 700 22px/1.2 'Figtree', sans-serif; color: var(--navy); overflow-wrap: anywhere; }
+.lp-teaser-text { font: 400 15px/1.5 'Figtree', sans-serif; margin-top: 4px; }
 
 /* ── Responsive ───────────────────────────────────────────────────────────── */
 .lp-h1 { font-size: clamp(32px, 8vw, 52px); }

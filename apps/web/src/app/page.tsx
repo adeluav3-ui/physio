@@ -235,7 +235,7 @@ function HowItWorksSection() {
                     {[
                         { n: "1", title: "Tell us what is wrong", desc: "A short questionnaire checks for red flags and routes you to the right kind of specialist." },
                         { n: "2", title: "Book your specialist",   desc: "Choose from verified, licensed professionals. See their profile before you pay." },
-                        { n: "3", title: "Your session",           desc: "By video, audio or chat from home. Your specialist assesses you, answers questions and designs a plan." },
+                        { n: "3", title: "Your session",           desc: "By video, audio or chat, whichever suits your data and your day. Your specialist assesses you and designs a plan." },
                         { n: "4", title: "Follow your plan",       desc: "Exercises, goals and reminders on your phone, with direct messaging when you are unsure." },
                     ].map(s => (
                         <div key={s.n} className="card lp-step">
@@ -258,11 +258,12 @@ function DisciplinesSection() {
         <section id="services" className="lp-section">
             <h2 className="lp-h2">Five rehabilitation disciplines, one platform</h2>
             <div className="lp-disciplines">
-                {DISCIPLINES.map((d, i) => (
+                {DISCIPLINES.map(d => (
                     <Link key={d.key} href={`/services/${d.slug}`} className="card lp-discipline">
-                        <div className="lp-discipline-n">{i + 1}</div>
-                        <h3 className="lp-discipline-title">{d.label}</h3>
-                        {BY_ENQUIRY.has(d.slug) && <span className="chip lp-enquiry">By enquiry</span>}
+                        <div className="lp-discipline-head">
+                            <h3 className="lp-discipline-title">{d.label}</h3>
+                            {BY_ENQUIRY.has(d.slug) && <span className="chip lp-enquiry">By enquiry</span>}
+                        </div>
                         <p className="muted lp-discipline-desc">{d.desc}</p>
                         <span className="lp-discipline-more">Learn more →</span>
                     </Link>
@@ -280,9 +281,16 @@ function HomeProgrammeTeaser() {
     return (
         <aside className="lp-section lp-teaser-wrap" aria-label="Coming soon">
             <div className="lp-teaser">
-                <span className="chip lp-soon">Coming soon</span>
-                <p className="lp-teaser-title">Rehab360 Home Programme</p>
-                <p className="muted lp-teaser-text">A new way to stay on track with your rehabilitation at home.</p>
+                <div className="lp-teaser-icon" aria-hidden="true">
+                    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" />
+                    </svg>
+                </div>
+                <div className="lp-teaser-body">
+                    <span className="chip lp-soon">Coming soon</span>
+                    <p className="lp-teaser-title">Rehab360 Home Programme</p>
+                    <p className="muted lp-teaser-text">A new way to stay on track with your rehabilitation at home.</p>
+                </div>
             </div>
         </aside>
     );
@@ -301,9 +309,9 @@ function FoundingSpecialistSection() {
                             Build your online practice from day one.
                         </h2>
                         <p className="lp-fs-lead">
-                            We are accepting licensed rehabilitation specialists for our pilot.
-                            Founding Specialists keep a reduced platform commission and the Founding Specialist
-                            badge permanently, after the pilot ends.
+                            We are accepting licensed rehabilitation specialists for our pilot. Founding Specialists
+                            keep their badge and a reduced commission permanently. Pilot pricing for patients ends at
+                            full launch.
                         </p>
                         <div className="lp-benefits">
                             {FOUNDING_BENEFITS.map(b => (
@@ -316,22 +324,19 @@ function FoundingSpecialistSection() {
                                 </div>
                             ))}
                         </div>
-                        <p className="lp-fs-small">
-                            You must hold a valid MRTB registration to apply.
-                        </p>
                     </div>
                     {/* Direct signup CTA */}
                     <div className="lp-fs-aside">
                         <div className="lp-fs-card">
                             <div className="lp-fs-card-title">Ready to join the pilot?</div>
                             <p className="lp-fs-card-text">
-                                Apply now — it takes about 10 minutes. We verify your MRTB registration before you go live.
+                                Apply now. It takes about 10 minutes. We verify your MRTB registration before you go live.
                             </p>
                             <Link href="/auth/signup?as=pro" className="lp-fs-apply">
                                 Apply as a Founding Specialist
                             </Link>
                             <p className="lp-fs-login">
-                                Already applied?{" "}
+                                You must hold a valid MRTB registration. Already applied?{" "}
                                 <Link href="/auth/login">Log in</Link>
                             </p>
                         </div>
