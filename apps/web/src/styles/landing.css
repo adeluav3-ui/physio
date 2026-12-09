@@ -133,3 +133,29 @@
 .chip.lp-soon { background: var(--navy); color: #fff; }
 .lp-teaser-title { font: 700 22px/1.2 'Figtree', sans-serif; color: var(--navy); overflow-wrap: anywhere; }
 .lp-teaser-text { font: 400 16px/1.5 'Figtree', sans-serif; }
+
+/* ── Responsive ───────────────────────────────────────────────────────────── */
+.lp-h1 { font-size: clamp(32px, 8vw, 52px); }
+.lp-h2 { font-size: clamp(26px, 6vw, 34px); }
+.lp-h2.lp-fs-h2 { font-size: clamp(26px, 6vw, 36px); }
+.lp-lead { font-size: clamp(16px, 4.2vw, 19px); }
+.lp-h1, .lp-h2, .lp-step-title, .lp-discipline-title, .lp-faq-q, .lp-audience-title, .lp-pro-name { overflow-wrap: anywhere; }
+.lp-hero-text, .lp-hero-aside, .lp-fs-text, .lp-fs-aside { min-width: 0; }
+.lp-hero-chips { flex-wrap: wrap; }
+
+@media (max-width: 767px) {
+  .lp-hero { gap: 32px; padding: 40px 0 48px; }
+  .lp-hero-text, .lp-hero-aside { flex-basis: 100%; }
+  .lp-audiences { grid-template-columns: 1fr; }
+  .lp-fs { gap: 32px; }
+  .lp-fs-text, .lp-fs-aside { flex-basis: 100%; }
+}
+
+@media (max-width: 639px) {
+  .lp-section, .lp-section.lp-section-tall { padding: 40px 16px; }
+  .lp-section.lp-teaser-wrap { padding-top: 0; }
+  .lp-wrap { padding: 0 16px; }
+  .lp .btn, .lp .btn.lp-btn-block { display: flex; width: 100%; align-items: center; justify-content: center; text-align: center; }
+  .card.lp-hero-card, .lp-fs-card { padding: 20px; }
+  .lp-announce-text { padding: 8px 16px; }
+}
