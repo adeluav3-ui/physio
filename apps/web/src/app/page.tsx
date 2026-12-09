@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Fragment } from "react";
 import Link from "next/link";
 import LandingNav from "@/components/landing-nav";
 import { ORGANIZATION_LD, SITE_DESCRIPTION, SITE_TITLE, WEBSITE_LD, faqLd, jsonLd, shareMetadata } from "@/lib/site";
@@ -134,7 +135,13 @@ export default function LandingPage() {
 
             {SECTION_ORDER[LANDING_FOCUS].map(key => {
                 const Section = SECTIONS[key];
-                return <Section key={key} />;
+                return (
+                    <Fragment key={key}>
+                        <Section />
+                        {/* The teaser always follows the disciplines, whatever the order. */}
+                        {key === "services" && <HomeProgrammeTeaser />}
+                    </Fragment>
+                );
             })}
 
             <SiteFooter />
@@ -221,6 +228,22 @@ function DisciplinesSection() {
                 ))}
             </div>
         </section>
+    );
+}
+
+/**
+ * Coming-soon teaser. Deliberately not a heading (keeps the H1 > H2 > H3
+ * outline intact), not in the nav, sitemap or JSON-LD.
+ */
+function HomeProgrammeTeaser() {
+    return (
+        <aside className="lp-section lp-teaser-wrap" aria-label="Coming soon">
+            <div className="lp-teaser">
+                <span className="chip lp-soon">Coming soon</span>
+                <p className="lp-teaser-title">Rehab360 Home Programme</p>
+                <p className="muted lp-teaser-text">A new way to stay on track with your rehabilitation at home.</p>
+            </div>
+        </aside>
     );
 }
 

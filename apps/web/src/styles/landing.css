@@ -126,3 +126,10 @@
 
 /* "Example" label on the hero card */
 .chip.lp-example { margin-bottom: 14px; background: var(--warn-bg); color: var(--warn-text); }
+
+/* Home Programme coming-soon teaser */
+.lp-section.lp-teaser-wrap { padding-top: 0; }
+.lp-teaser { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 24px; border: 1px dashed var(--line); border-radius: var(--radius-card); background: var(--lp-plan-bg); }
+.chip.lp-soon { background: var(--navy); color: #fff; }
+.lp-teaser-title { font: 700 22px/1.2 'Figtree', sans-serif; color: var(--navy); overflow-wrap: anywhere; }
+.lp-teaser-text { font: 400 16px/1.5 'Figtree', sans-serif; }
