@@ -3,8 +3,12 @@
 import { useEffect, useState, useCallback } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
+import ExerciseMedia, { HasVideoBadge } from "@/components/exercise-media";
 
-type Exercise = { id: string; name: string; region: string; cues: string };
+type Exercise = {
+    id: string; name: string; region: string; cues: string;
+    poseKey?: string | null; poseData?: unknown; videoUrl?: string | null;
+};
 
 type ProgramItem = {
     id: string;
@@ -70,6 +74,7 @@ export default function ProProgramDetailPage() {
 
     // Removing state
     const [removingId, setRemovingId] = useState<string | null>(null);
+    const [viewItemId, setViewItemId] = useState<string | null>(null);
 
     // Send plan state
     const [sending, setSending] = useState(false);
@@ -246,6 +251,7 @@ export default function ProProgramDetailPage() {
                                                 >
                                                     <span style={{ fontWeight: 600 }}>{ex.name}</span>
                                                     <span style={{ color: MUTED, marginLeft: 8, fontSize: 12 }}>{ex.region}</span>
+                                                    {ex.videoUrl && <span style={{ marginLeft: 8 }}><HasVideoBadge videoUrl={ex.videoUrl} /></span>}
                                                 </button>
                                             </li>
                                         ))}
@@ -330,6 +336,20 @@ export default function ProProgramDetailPage() {
                                         <span style={{ color: MUTED }}>{item.frequency}</span>
                                     </div>
                                     {item.notes && <div style={{ fontSize: 12, color: MUTED, marginTop: 4, fontStyle: "italic" }}>{item.notes}</div>}
+                                    {(item.exercise.poseKey || item.exercise.videoUrl) && (
+                                        <button type="button" onClick={() => setViewItemId(viewItemId === item.id ? null : item.id)}
+                                            aria-expanded={viewItemId === item.id}
+                                            style={{ marginTop: 6, padding: 0, background: "none", border: "none", cursor: "pointer", color: "#076889", fontSize: 13, fontWeight: 600, display: "inline-flex", alignItems: "center", gap: 6 }}>
+                                            {viewItemId === item.id ? "Hide" : "View exercise"}
+                                            <HasVideoBadge videoUrl={item.exercise.videoUrl} />
+                                        </button>
+                                    )}
+                                    {viewItemId === item.id && (
+                                        <div style={{ marginTop: 10 }}>
+                                            <ExerciseMedia name={item.exercise.name} poseKey={item.exercise.poseKey}
+                                                poseData={item.exercise.poseData} videoUrl={item.exercise.videoUrl} />
+                                        </div>
+                                    )}
                                 </div>
                                 {isActive && (
                                     <button

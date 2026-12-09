@@ -322,7 +322,7 @@ export class AdminController {
 
     @Post("exercises")
     async createExercise(@Body(new ZodBody(exerciseUpsertSchema)) body: ExerciseUpsertInput) {
-        const n = (v: string | undefined): string | null => v ?? null;
+        const n = (v: string | null | undefined): string | null => v ?? null;
         return this.prisma.client.exercise.create({
             data: {
                 name: body.name,
@@ -360,7 +360,7 @@ export class AdminController {
     ) {
         const existing = await this.prisma.client.exercise.findUnique({ where: { id } });
         if (!existing) throw new NotFoundException({ code: "NOT_FOUND", message: "Exercise not found" });
-        const opt = (key: string, v: string | undefined) => v !== undefined ? { [key]: v ?? null } : {};
+        const opt = (key: string, v: string | null | undefined) => v !== undefined ? { [key]: v ?? null } : {};
         return this.prisma.client.exercise.update({
             where: { id },
             data: {

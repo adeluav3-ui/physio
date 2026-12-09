@@ -4,6 +4,8 @@ import dynamic from "next/dynamic";
 import { useEffect, useMemo, useState } from "react";
 
 const ExerciseViewer = dynamic(() => import("@/components/exercise-viewer"), { ssr: false });
+import ExerciseMedia, { HasVideoBadge } from "@/components/exercise-media";
+import { youTubeId, youTubeThumbUrl } from "@physio/shared";
 
 // Read-only view of the exercise library for professionals. Nothing here edits the
 // library: corrections, observations and suggestions go to the admin as feedback.
@@ -75,7 +77,6 @@ function groupBy<T>(arr: T[], key: (item: T) => string) {
     return Array.from(map.entries()).map(([label, items]) => ({ label, items }));
 }
 
-const youTubeId = (v: string | null) => (v && /^[A-Za-z0-9_-]{11}$/.test(v) ? v : null);
 const fmtDate = (s: string) => new Date(s).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
 
 export default function ProLibraryPage() {
@@ -246,29 +247,25 @@ function StatusBadge({ reviewed }: { reviewed: boolean }) {
     );
 }
 
-function Media({ ex, large }: { ex: Exercise; large?: boolean }) {
+function NoMedia() {
+    return (
+        <div style={{ width: "100%", aspectRatio: "4/3", background: "#dfe8f0", display: "flex", alignItems: "center", justifyContent: "center" }}>
+            <span style={{ font: `400 13px ${F}`, color: "#7a93a8" }}>No animation or video yet</span>
+        </div>
+    );
+}
+
+/** Card thumbnail: the animation, or the video's preview image when there is no animation. */
+function Media({ ex }: { ex: Exercise }) {
     const vid = youTubeId(ex.videoUrl);
     if (ex.poseKey) {
         return <ExerciseViewer csvId={ex.poseKey} {...(ex.poseData ? { poseOverride: ex.poseData } : {})} />;
     }
-    if (vid && large) {
-        return (
-            <div style={{ aspectRatio: "16/9", background: "#000" }}>
-                <iframe src={`https://www.youtube-nocookie.com/embed/${vid}?rel=0`} title={ex.name}
-                    allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowFullScreen
-                    style={{ width: "100%", height: "100%", border: "none", display: "block" }} />
-            </div>
-        );
-    }
     if (vid) {
         // eslint-disable-next-line @next/next/no-img-element
-        return <img src={`https://img.youtube.com/vi/${vid}/mqdefault.jpg`} alt="" style={{ width: "100%", aspectRatio: "4/3", objectFit: "cover", display: "block" }} />;
+        return <img src={youTubeThumbUrl(vid)} alt="" style={{ width: "100%", aspectRatio: "4/3", objectFit: "cover", display: "block" }} />;
     }
-    return (
-        <div style={{ width: "100%", aspectRatio: "4/3", background: "#dfe8f0", display: "flex", alignItems: "center", justifyContent: "center" }}>
-            <span style={{ font: `400 13px ${F}`, color: "#7a93a8" }}>No animation yet</span>
-        </div>
-    );
+    return <NoMedia />;
 }
 
 function ExerciseCard({ ex, onOpen }: { ex: Exercise; onOpen: () => void }) {
@@ -278,6 +275,9 @@ function ExerciseCard({ ex, onOpen }: { ex: Exercise; onOpen: () => void }) {
                 <Media ex={ex} />
                 <span style={{ position: "absolute", top: 8, right: 8, zIndex: 10, pointerEvents: "none" }}>
                     <StatusBadge reviewed={ex.clinicalReview} />
+                </span>
+                <span style={{ position: "absolute", bottom: 8, left: 8, zIndex: 10, pointerEvents: "none" }}>
+                    <HasVideoBadge videoUrl={ex.videoUrl} />
                 </span>
             </div>
             <button type="button" onClick={onOpen} style={{
@@ -343,7 +343,10 @@ function ExerciseDetail({ ex, onClose, onFeedback }: { ex: Exercise; onClose: ()
                 <button type="button" onClick={onClose} aria-label="Close" style={{ border: "none", background: "#f0f4f8", borderRadius: 8, width: 34, height: 34, cursor: "pointer", font: `600 18px ${F}`, color: NAVY }}>×</button>
             </div>
             <div style={{ position: "relative" }}>
-                <Media ex={ex} large />
+                <div style={{ padding: "0 18px" }}>
+                    <ExerciseMedia name={ex.name} poseKey={ex.poseKey} poseData={ex.poseData} videoUrl={ex.videoUrl}
+                        fallback={<NoMedia />} />
+                </div>
             </div>
             <div style={{ padding: "6px 18px 18px" }}>
                 <div style={{ marginTop: 12, display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>

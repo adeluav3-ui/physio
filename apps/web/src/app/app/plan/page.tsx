@@ -1,9 +1,8 @@
 "use client";
 
-import dynamic from "next/dynamic";
 import { useEffect, useState } from "react";
 
-const ExerciseViewer = dynamic(() => import("@/components/exercise-viewer"), { ssr: false });
+import ExerciseMedia from "@/components/exercise-media";
 
 type ExerciseItem = {
     id: string;
@@ -151,25 +150,17 @@ export default function PatientPlanPage() {
                         {/* Expanded card */}
                         {isOpen && (
                             <div style={{ padding: "0 16px 16px" }}>
-                                {/* Animation or video */}
-                                {item.exercise.poseKey ? (
+                                {/* Animation and/or YouTube video */}
+                                {(item.exercise.poseKey || item.exercise.videoUrl) && (
                                     <div style={{ marginBottom: 14 }}>
-                                        <ExerciseViewer
-                                            csvId={item.exercise.poseKey}
-                                            poseOverride={item.exercise.poseData ?? undefined}
+                                        <ExerciseMedia
+                                            name={item.exercise.name}
+                                            poseKey={item.exercise.poseKey}
+                                            poseData={item.exercise.poseData}
+                                            videoUrl={item.exercise.videoUrl}
                                         />
                                     </div>
-                                ) : item.exercise.videoUrl && /^[A-Za-z0-9_-]{11}$/.test(item.exercise.videoUrl) ? (
-                                    <div style={{ aspectRatio: "16/9", borderRadius: 12, overflow: "hidden", marginBottom: 14 }}>
-                                        <iframe
-                                            src={`https://www.youtube-nocookie.com/embed/${item.exercise.videoUrl}?rel=0`}
-                                            title={item.exercise.name}
-                                            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                                            allowFullScreen
-                                            style={{ width: "100%", height: "100%", border: "none", display: "block" }}
-                                        />
-                                    </div>
-                                ) : null}
+                                )}
 
                                 <h2 style={{ font: "700 18px 'Figtree', sans-serif", margin: 0 }}>{item.exercise.name}</h2>
                                 <p style={{ font: "400 15px 'Figtree', sans-serif", color: MUTED, margin: "4px 0 14px" }}>

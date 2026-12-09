@@ -3,10 +3,9 @@
 import { upload } from "@vercel/blob/client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
-import dynamic from "next/dynamic";
 import { DailyCallFrame, AudioCallFrame } from "@/components/daily-call";
 
-const ExerciseViewer = dynamic(() => import("@/components/exercise-viewer"), { ssr: false });
+import ExerciseMedia from "@/components/exercise-media";
 
 type VideoJoinData = {
     mode: "VIDEO" | "AUDIO" | "HOME";
@@ -591,9 +590,6 @@ export default function PatientSessionPage() {
 
     // ── VIDEO / AUDIO in-session ──────────────────────────────────────────────
     if (phase === "in-session" && join && join.mode !== "CHAT") {
-        const rawUrl = pendingExercise?.exercise.videoUrl ?? "";
-        const isYouTube = rawUrl.length === 11 && !rawUrl.includes("/");
-        const isHttpUrl = rawUrl.startsWith("http");
 
         return (
             <div style={{ position: "fixed", inset: 0, display: "flex", flexDirection: "column", background: NAV, fontFamily: "'Figtree', system-ui, sans-serif", overflow: "hidden" }}>
@@ -664,30 +660,14 @@ export default function PatientSessionPage() {
                             </div>
 
                             <div style={{ flex: 1, overflowY: "auto" }}>
-                                {pendingExercise.exercise.poseKey ? (
-                                    <div style={{ padding: "12px 20px 0" }}>
-                                        <ExerciseViewer
-                                            csvId={pendingExercise.exercise.poseKey}
-                                            poseOverride={pendingExercise.exercise.poseData ?? undefined}
-                                        />
-                                    </div>
-                                ) : isYouTube ? (
-                                    <iframe
-                                        src={`https://www.youtube-nocookie.com/embed/${rawUrl}?autoplay=0&rel=0`}
-                                        allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                                        allowFullScreen
-                                        style={{ width: "100%", height: 220, border: 0, display: "block" }}
-                                        title={pendingExercise.exercise.name}
+                                <div style={{ padding: "12px 20px 0" }}>
+                                    <ExerciseMedia
+                                        name={pendingExercise.exercise.name}
+                                        poseKey={pendingExercise.exercise.poseKey}
+                                        poseData={pendingExercise.exercise.poseData}
+                                        videoUrl={pendingExercise.exercise.videoUrl}
                                     />
-                                ) : isHttpUrl ? (
-                                    <div style={{ width: "100%", background: "#0a0a0a", display: "flex", justifyContent: "center" }}>
-                                        <img
-                                            src={rawUrl}
-                                            alt={pendingExercise.exercise.name}
-                                            style={{ maxHeight: 220, maxWidth: "100%", objectFit: "contain", display: "block" }}
-                                        />
-                                    </div>
-                                ) : null}
+                                </div>
 
                                 <div style={{ padding: "16px 20px", display: "flex", flexDirection: "column", gap: 14 }}>
                                     <div>

@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { idSchema } from "./common.js";
+import { youTubeVideoInputSchema } from "./video.js";
 
 export const exerciseSchema = z.object({
     id: idSchema,
@@ -19,7 +20,8 @@ export const exerciseSchema = z.object({
     equipment: z.string().nullable(),
     videoStatus: z.string().nullable(),
     poseKey: z.string().nullable(),
-    videoUrl: z.string().url().nullable(),
+    /** YouTube video ID (see youTubeId in video.ts). */
+    videoUrl: z.string().nullable(),
     instructions: z.string().nullable(),
     cues: z.string(),
     contraindications: z.string().nullable(),
@@ -49,7 +51,8 @@ export const exerciseUpsertSchema = z.object({
     equipment: z.string().optional(),
     videoStatus: z.string().optional(),
     poseKey: z.string().optional(),
-    videoUrl: z.string().url().optional(),
+    /** YouTube link or ID, stored as the ID; "" or null removes the video. */
+    videoUrl: youTubeVideoInputSchema.optional(),
     instructions: z.string().optional(),
     cues: z.string().default(""),
     contraindications: z.string().optional(),

@@ -5,6 +5,8 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 
 const ExerciseViewer = dynamic(() => import("@/components/exercise-viewer"), { ssr: false });
+import { HasVideoBadge, YouTubePlayer } from "@/components/exercise-media";
+import { youTubeId, youTubeThumbUrl } from "@physio/shared";
 
 type Exercise = {
     id: string;
@@ -60,12 +62,7 @@ const JOINTS_BY_REGION: Record<string, string[]> = {
 };
 
 /** Extract 11-char YouTube video ID from any YouTube URL form, or return as-is if already an ID. */
-function extractYouTubeId(input: string): string | null {
-    if (!input.trim()) return null;
-    if (/^[A-Za-z0-9_-]{11}$/.test(input.trim())) return input.trim();
-    const m = input.match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/);
-    return m?.[1] ?? null;
-}
+const extractYouTubeId = (input: string): string | null => youTubeId(input);
 
 const EMPTY_FORM = {
     name: "", category: "General", region: "Upper limbs",
@@ -161,9 +158,10 @@ export default function AdminLibraryPage() {
 
     async function handleSave() {
         if (!form.name.trim()) { setErr("Name is required."); return; }
+        const videoId = extractYouTubeId(form.videoInput);
+        if (form.videoInput.trim() && !videoId) { setErr("The video must be a YouTube link or 11-character video ID."); return; }
         setSaving(true);
         setErr("");
-        const videoId = extractYouTubeId(form.videoInput);
         const payload = {
             name: form.name.trim(),
             category: form.category,
@@ -178,7 +176,8 @@ export default function AdminLibraryPage() {
             progression: form.progression.trim() || undefined,
             precautions: form.precautions.trim() || undefined,
             equipment: form.equipment.trim() || undefined,
-            videoUrl: videoId ?? undefined,
+            // null removes a video when the field is cleared
+            videoUrl: videoId ?? null,
             instructions: form.instructions.trim() || undefined,
             cues: form.cues.trim(),
             contraindications: form.contraindications.trim() || undefined,
@@ -370,12 +369,12 @@ export default function AdminLibraryPage() {
                         <label className="flabel">YouTube video URL or ID (optional)</label>
                         <input className="in" placeholder="https://www.youtube.com/watch?v=… or the 11-char ID"
                             value={form.videoInput} onChange={e => setForm(f => ({ ...f, videoInput: e.target.value }))} />
+                        <p className="muted" style={{ font: "400 12px 'Figtree',sans-serif", margin: "6px 0 0" }}>
+                            Shorts, youtu.be and normal YouTube links all work. Clear the field to remove the video.
+                        </p>
                         {previewVideoId && (
-                            <div style={{ marginTop: "12px", borderRadius: "12px", overflow: "hidden", border: "1px solid #d9e3ec", aspectRatio: "16/9", maxWidth: "480px" }}>
-                                <iframe src={`https://www.youtube-nocookie.com/embed/${previewVideoId}?rel=0`}
-                                    title="Exercise video preview"
-                                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                                    allowFullScreen style={{ width: "100%", height: "100%", border: "none", display: "block" }} />
+                            <div style={{ marginTop: "12px", maxWidth: "360px" }}>
+                                <YouTubePlayer videoId={previewVideoId} title={form.name || "Exercise video preview"} />
                             </div>
                         )}
                         {form.videoInput && !previewVideoId && (
@@ -482,7 +481,7 @@ function ExerciseCard({
     onDelete: (id: string) => void;
 }) {
     const isAnimated = !!ex.poseKey;
-    const vid = ex.videoUrl && /^[A-Za-z0-9_-]{11}$/.test(ex.videoUrl) ? ex.videoUrl : null;
+    const vid = youTubeId(ex.videoUrl);
     const isDiag = ex.purpose === "Diagnosis";
 
     return (
@@ -499,7 +498,7 @@ function ExerciseCard({
                     <ExerciseViewer csvId={ex.poseKey!} />
                 ) : vid ? (
                     <img
-                        src={`https://img.youtube.com/vi/${vid}/mqdefault.jpg`}
+                        src={youTubeThumbUrl(vid)}
                         alt={ex.name}
                         style={{ width: "100%", aspectRatio: "4/3", objectFit: "cover", display: "block" }}
                     />
@@ -508,6 +507,11 @@ function ExerciseCard({
                         <span style={{ font: "400 13px 'Figtree',sans-serif", color: "#7a93a8" }}>No animation</span>
                     </div>
                 )}
+
+                {/* Has a YouTube video */}
+                <span style={{ position: "absolute", bottom: 8, left: 8, zIndex: 10, pointerEvents: "none" }}>
+                    <HasVideoBadge videoUrl={ex.videoUrl} />
+                </span>
 
                 {/* Purpose badge */}
                 <span style={{

@@ -7,7 +7,7 @@ import {
 import { EventEmitter2 } from "@nestjs/event-emitter";
 import { z } from "zod";
 import type { SessionUser } from "@physio/shared";
-import { REFERRAL_STALL_DAYS, ReferralStatus } from "@physio/shared";
+import { REFERRAL_STALL_DAYS, ReferralStatus, youTubeId, youTubeWatchUrl } from "@physio/shared";
 import { PrismaService } from "../prisma/prisma.service.js";
 import { AuditService } from "../audit/audit.service.js";
 
@@ -191,7 +191,7 @@ export class ReferralsService {
                 where: { patientId: ref.patientId, physioId: ref.fromProfessionalId, endsAt: null },
                 include: {
                     items: {
-                        include: { exercise: { select: { name: true, region: true, cues: true } } },
+                        include: { exercise: { select: { name: true, region: true, cues: true, videoUrl: true } } },
                     },
                 },
             });
@@ -203,6 +203,7 @@ export class ReferralsService {
                     reps: i.reps,
                     frequency: i.frequency,
                     notes: i.notes,
+                    video: (() => { const id = youTubeId(i.exercise.videoUrl); return id ? youTubeWatchUrl(id) : null; })(),
                 }));
             }
         }

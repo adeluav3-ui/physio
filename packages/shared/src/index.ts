@@ -11,4 +11,6 @@ export * from "./messaging.js";
 export * from "./visits.js";
 export * from "./common.js";
 export * from "./policy.js";
-export * from "./featureFlags.js";export * from "./landing.js";
+export * from "./featureFlags.js";
+export * from "./landing.js";
+export * from "./video.js";

@@ -8,6 +8,10 @@ const prisma = new PrismaClient();
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const CSV_PATH = join(__dirname, "../../exercise-animation/rehab360-anim/data/rehab360-exercise-library.csv");
+// YouTube video ID per library exercise (csvId → ID). Applied only when an exercise is
+// first created, so a video an admin later changes in the app is never overwritten.
+// Existing databases received these through the 20261211000000 migration.
+const VIDEOS_PATH = join(__dirname, "exercise-videos.json");
 
 // ── CSV parser (RFC 4180, handles quoted fields with commas) ──────────────────
 function parseCSVRow(line: string): string[] {
@@ -55,6 +59,12 @@ async function seedExercises() {
         console.warn("CSV not found — skipping exercise seed:", (e as Error).message);
         return;
     }
+    let videos: Record<string, string> = {};
+    try {
+        videos = JSON.parse(readFileSync(VIDEOS_PATH, "utf8")) as Record<string, string>;
+    } catch (e) {
+        console.warn("exercise-videos.json not found — new exercises get no video:", (e as Error).message);
+    }
     for (const row of rows) {
         const csvId = row["id"]!;
         await prisma.exercise.upsert({
@@ -92,6 +102,7 @@ async function seedExercises() {
                 equipment:    row["equipment"] || null,
                 videoStatus:  row["videoStatus"] || null,
                 poseKey:      csvId,
+                videoUrl:     videos[csvId] ?? null,
                 clinicalReview: false,
                 cues:         "",
                 difficulty:   1,

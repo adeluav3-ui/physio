@@ -7,6 +7,7 @@ import dynamic from "next/dynamic";
 import { DailyCallFrame, AudioCallFrame } from "@/components/daily-call";
 
 const ExerciseViewer = dynamic(() => import("@/components/exercise-viewer"), { ssr: false });
+import ExerciseMedia, { HasVideoBadge } from "@/components/exercise-media";
 
 type VideoJoinData = {
     mode: "VIDEO" | "AUDIO" | "HOME";
@@ -647,17 +648,17 @@ export default function PhysioSessionPage() {
                     </div>
                     <button onClick={() => setPreviewEx(null)} style={{ background: "none", border: "none", cursor: "pointer", color: MUTED, font: "400 24px sans-serif", lineHeight: 1, padding: "0 4px" }} aria-label="Close preview">×</button>
                 </div>
-                {previewEx.poseKey ? (
-                    <ExerciseViewer csvId={previewEx.poseKey} poseOverride={previewEx.poseData ?? undefined} />
-                ) : previewEx.videoUrl ? (
-                    <div style={{ aspectRatio: "4/3", borderRadius: 12, overflow: "hidden", background: "#000" }}>
-                        <iframe src={`https://www.youtube.com/embed/${previewEx.videoUrl}?autoplay=1`} allow="autoplay; encrypted-media" allowFullScreen style={{ width: "100%", height: "100%", border: "none" }} />
-                    </div>
-                ) : (
-                    <div style={{ aspectRatio: "4/3", borderRadius: 12, background: "#f0f4f8", display: "flex", alignItems: "center", justifyContent: "center" }}>
-                        <span style={{ font: "400 14px 'Figtree', sans-serif", color: MUTED }}>No animation available</span>
-                    </div>
-                )}
+                <ExerciseMedia
+                    name={previewEx.name}
+                    poseKey={previewEx.poseKey}
+                    poseData={previewEx.poseData}
+                    videoUrl={previewEx.videoUrl}
+                    fallback={
+                        <div style={{ aspectRatio: "4/3", borderRadius: 12, background: "#f0f4f8", display: "flex", alignItems: "center", justifyContent: "center" }}>
+                            <span style={{ font: "400 14px 'Figtree', sans-serif", color: MUTED }}>No animation or video yet</span>
+                        </div>
+                    }
+                />
                 {previewEx.cues && (
                     <div style={{ background: "#f4f8fb", borderRadius: 10, padding: "10px 14px" }}>
                         <div style={{ font: "600 11px 'Figtree', sans-serif", color: MUTED, textTransform: "uppercase", letterSpacing: "0.04em", marginBottom: 4 }}>Cues</div>
@@ -738,7 +739,9 @@ export default function PhysioSessionPage() {
                                 </div>
                                 <div style={{ flex: 1, minWidth: 0 }}>
                                     <div style={{ font: "600 15px 'Figtree', sans-serif", color: NAV }}>{ex.name}</div>
-                                    <div style={{ font: "400 13px 'Figtree', sans-serif", color: MUTED }}>{ex.region}</div>
+                                    <div style={{ font: "400 13px 'Figtree', sans-serif", color: MUTED, display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
+                                        {ex.region}<HasVideoBadge videoUrl={ex.videoUrl} />
+                                    </div>
                                 </div>
                                 <div style={{ display: "flex", gap: 8, flexShrink: 0 }}>
                                     <button
@@ -1261,6 +1264,7 @@ export default function PhysioSessionPage() {
                                                 <div style={{ flex: 1, minWidth: 0 }}>
                                                     <div style={{ font: "600 14px 'Figtree', sans-serif" }}>{ex.name}</div>
                                                     <span style={{ display: "inline-flex", alignItems: "center", padding: "4px 10px", borderRadius: 8, background: "#eef3f8", font: "600 12px 'Figtree', sans-serif", marginTop: 2 }}>{ex.region}</span>
+                                                    {" "}<HasVideoBadge videoUrl={ex.videoUrl} />
                                                 </div>
                                                 <div style={{ display: "flex", gap: 6, flexShrink: 0 }}>
                                                     <button onClick={() => setPreviewEx(ex)} style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", minHeight: 34, padding: "0 12px", borderRadius: 10, background: "#f0f4f8", color: MUTED, border: "1px solid #c3d1de", font: "600 13px 'Figtree', sans-serif", cursor: "pointer" }}>Preview</button>
