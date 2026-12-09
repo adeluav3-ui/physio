@@ -1,12 +1,9 @@
 "use client";
 
-import dynamic from "next/dynamic";
 import { useEffect, useMemo, useState } from "react";
 
-const ExerciseViewer = dynamic(() => import("@/components/exercise-viewer"), { ssr: false });
-import { WatchVideoButton } from "@/components/exercise-media";
+import ExerciseMedia from "@/components/exercise-media";
 import ExerciseDetail, { NoMedia, Overlay, StatusBadge, type DetailExercise } from "@/components/exercise-detail";
-import { youTubeId, youTubeThumbUrl } from "@physio/shared";
 
 // Read-only view of the exercise library for professionals. Nothing here edits the
 // library: corrections, observations and suggestions go to the admin as feedback.
@@ -182,7 +179,7 @@ export default function ProLibraryPage() {
                                     <div style={{ flex: 1, height: 1, background: "#e8f0f7" }} />
                                 </div>
                                 <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(240px, 1fr))", gap: 16 }}>
-                                    {items.map(ex => <ExerciseCard key={ex.id} ex={ex} onOpen={() => setOpen({ ex, view: "animation" })} onWatch={() => setOpen({ ex, view: "video" })} />)}
+                                    {items.map(ex => <ExerciseCard key={ex.id} ex={ex} onOpen={() => setOpen({ ex, view: "animation" })} />)}
                                 </div>
                             </section>
                         ))}
@@ -224,30 +221,13 @@ export default function ProLibraryPage() {
 
 
 
-/** Card thumbnail: the animation, or the video's preview image when there is no animation. */
-function Media({ ex }: { ex: Exercise }) {
-    const vid = youTubeId(ex.videoUrl);
-    if (ex.poseKey) {
-        return <ExerciseViewer csvId={ex.poseKey} {...(ex.poseData ? { poseOverride: ex.poseData } : {})} />;
-    }
-    if (vid) {
-        // eslint-disable-next-line @next/next/no-img-element
-        return <img src={youTubeThumbUrl(vid)} alt="" style={{ width: "100%", aspectRatio: "4/3", objectFit: "cover", display: "block" }} />;
-    }
-    return <NoMedia />;
-}
-
-function ExerciseCard({ ex, onOpen, onWatch }: { ex: Exercise; onOpen: () => void; onWatch: () => void }) {
+function ExerciseCard({ ex, onOpen }: { ex: Exercise; onOpen: () => void }) {
     return (
         <div className="card" style={{ padding: 0, overflow: "hidden", display: "flex", flexDirection: "column" }}>
-            <div style={{ position: "relative" }}>
-                <Media ex={ex} />
-                <span style={{ position: "absolute", top: 8, right: 8, zIndex: 10, pointerEvents: "none" }}>
-                    <StatusBadge reviewed={ex.clinicalReview} />
-                </span>
-                <span style={{ position: "absolute", bottom: 8, left: 8, zIndex: 10 }}>
-                    <WatchVideoButton videoUrl={ex.videoUrl} onWatch={onWatch} compact />
-                </span>
+            {/* Same "Animation | Watch video" switch as the patient's plan: the video plays right here in the card. */}
+            <div style={{ padding: "10px 10px 0" }}>
+                <ExerciseMedia lazyVideo name={ex.name} poseKey={ex.poseKey} poseData={ex.poseData} videoUrl={ex.videoUrl} fallback={<NoMedia />} />
+                <div style={{ marginTop: 8 }}><StatusBadge reviewed={ex.clinicalReview} /></div>
             </div>
             <button type="button" onClick={onOpen} style={{
                 all: "unset", cursor: "pointer", padding: "12px 14px", display: "flex", flexDirection: "column", gap: 4, flex: 1,

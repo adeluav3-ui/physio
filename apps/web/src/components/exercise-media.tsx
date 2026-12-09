@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import dynamic from "next/dynamic";
-import { youTubeEmbedUrl, youTubeId, youTubeWatchUrl } from "@physio/shared";
+import { youTubeEmbedUrl, youTubeId, youTubeThumbUrl, youTubeWatchUrl } from "@physio/shared";
 
 const ExerciseViewer = dynamic(() => import("@/components/exercise-viewer"), { ssr: false });
 
@@ -24,11 +24,15 @@ const BUFFERING = 3;
  * If the browser blocks autoplay with sound (common on iPhones), it plays muted
  * and says how to turn the sound on, rather than appearing to do nothing.
  */
-export function YouTubePlayer({ videoId, title, active }: {
+export function YouTubePlayer({ videoId, title, active, autoplay = false, aspect = "1 / 1" }: {
     videoId: string;
     title: string;
     /** true: play now; false: pause; undefined: just load and wait for the user. */
     active?: boolean | undefined;
+    /** Start playing as soon as it loads (use when it is mounted by a tap). */
+    autoplay?: boolean;
+    /** Player shape, e.g. "4 / 3" to fit a library card. */
+    aspect?: string;
 }) {
     const frameRef = useRef<HTMLIFrameElement>(null);
     const [ready, setReady] = useState(false);
@@ -93,11 +97,12 @@ export function YouTubePlayer({ videoId, title, active }: {
     }, [active, ready, send]);
 
     return (
-        <div style={{ maxWidth: 440, width: "100%" }}>
-            <div style={{ position: "relative", width: "100%", aspectRatio: "1 / 1", maxHeight: "70vh", background: "#000", borderRadius: 12, overflow: "hidden" }}>
+        // Taps on the player stay inside it (it may sit in a tappable card).
+        <div style={{ maxWidth: 440, width: "100%" }} onClick={e => e.stopPropagation()}>
+            <div style={{ position: "relative", width: "100%", aspectRatio: aspect, maxHeight: "70vh", background: "#000", borderRadius: 12, overflow: "hidden" }}>
                 <iframe
                     ref={frameRef}
-                    src={`${youTubeEmbedUrl(videoId)}&enablejsapi=1${typeof window !== "undefined" ? `&origin=${encodeURIComponent(window.location.origin)}` : ""}`}
+                    src={`${youTubeEmbedUrl(videoId, autoplay)}&enablejsapi=1${typeof window !== "undefined" ? `&origin=${encodeURIComponent(window.location.origin)}` : ""}`}
                     title={`${title}: video`}
                     allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                     allowFullScreen
@@ -137,6 +142,11 @@ export interface ExerciseMediaProps {
     initial?: Tab;
     /** Shown when the exercise has neither an animation nor a video. */
     fallback?: ReactNode;
+    /**
+     * For lists of many exercises (library cards): load the YouTube player only when
+     * "Watch video" is tapped, then play it at once. Uses a 4:3 shape to fit a card.
+     */
+    lazyVideo?: boolean;
 }
 
 const ICON_FIGURE = (
@@ -155,7 +165,7 @@ const ICON_PLAY = (
  * video. When both exist, a clear "Animation | Watch video" switch sits on top;
  * tapping "Watch video" switches and starts the video straight away.
  */
-export default function ExerciseMedia({ name, poseKey, poseData, videoUrl, initial = "animation", fallback = null }: ExerciseMediaProps) {
+export default function ExerciseMedia({ name, poseKey, poseData, videoUrl, initial = "animation", fallback = null, lazyVideo = false }: ExerciseMediaProps) {
     const videoId = youTubeId(videoUrl);
     const hasAnim = Boolean(poseKey);
     const both = hasAnim && !!videoId;
@@ -174,13 +184,32 @@ export default function ExerciseMedia({ name, poseKey, poseData, videoUrl, initi
         return <>{fallback}</>;
     }
 
+    const aspect = lazyVideo ? "4 / 3" : "1 / 1";
+
     if (!both) {
-        return hasAnim
-            ? <ExerciseViewer csvId={poseKey!} {...(poseData ? { poseOverride: poseData } : {})} />
-            : <YouTubePlayer videoId={videoId!} title={name} />;
+        if (hasAnim) return <ExerciseViewer csvId={poseKey!} {...(poseData ? { poseOverride: poseData } : {})} />;
+        if (lazyVideo && !played) {
+            // Video only, in a card: its preview image with a big play button.
+            return (
+                <button type="button" aria-label={`Watch video: ${name}`}
+                    onClick={e => { e.stopPropagation(); setPlayed(true); }}
+                    style={{ all: "unset", cursor: "pointer", display: "block", position: "relative", width: "100%", aspectRatio: aspect, borderRadius: 12, overflow: "hidden", background: "#000" }}>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={youTubeThumbUrl(videoId!)} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block", opacity: .85 }} />
+                    <span style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center" }}>
+                        <span style={{ display: "inline-flex", alignItems: "center", gap: 8, padding: "12px 18px", borderRadius: 99, background: "#fff", color: NAVY, font: `700 15px ${F}`, boxShadow: "0 4px 14px rgba(0,0,0,.3)" }}>
+                            {ICON_PLAY} Watch video
+                        </span>
+                    </span>
+                </button>
+            );
+        }
+        return <YouTubePlayer videoId={videoId!} title={name} aspect={aspect} autoplay={lazyVideo} active={lazyVideo ? true : undefined} />;
     }
 
     const choose = (t: Tab) => { setTab(t); if (t === "video") setPlayed(true); };
+    // In lazy mode the player exists only once the video has been chosen.
+    const mountPlayer = !lazyVideo || played;
 
     return (
         <div>
@@ -189,7 +218,7 @@ export default function ExerciseMedia({ name, poseKey, poseData, videoUrl, initi
                 {(["animation", "video"] as const).map(t => {
                     const on = tab === t;
                     return (
-                        <button key={t} type="button" role="tab" aria-selected={on} onClick={() => choose(t)}
+                        <button key={t} type="button" role="tab" aria-selected={on} onClick={e => { e.stopPropagation(); choose(t); }}
                             style={{
                                 minHeight: 48, padding: "0 12px", borderRadius: 10, cursor: "pointer",
                                 border: on ? `2px solid ${t === "video" ? "#e62117" : GREEN}` : "2px solid transparent",
@@ -214,7 +243,10 @@ export default function ExerciseMedia({ name, poseKey, poseData, videoUrl, initi
                     ? { position: "relative" }
                     : { position: "absolute", inset: 0, visibility: "hidden", pointerEvents: "none", overflow: "hidden" }}
                     aria-hidden={tab !== "video"}>
-                    <YouTubePlayer videoId={videoId!} title={name} active={played ? tab === "video" : undefined} />
+                    {mountPlayer && (
+                        <YouTubePlayer videoId={videoId!} title={name} aspect={aspect} autoplay={lazyVideo}
+                            active={played ? tab === "video" : undefined} />
+                    )}
                 </div>
             </div>
         </div>

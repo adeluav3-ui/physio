@@ -1,13 +1,11 @@
 "use client";
 
-import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 
-const ExerciseViewer = dynamic(() => import("@/components/exercise-viewer"), { ssr: false });
-import { WatchVideoButton, YouTubePlayer } from "@/components/exercise-media";
+import ExerciseMedia, { YouTubePlayer } from "@/components/exercise-media";
 import ExerciseDetail from "@/components/exercise-detail";
-import { youTubeId, youTubeThumbUrl } from "@physio/shared";
+import { youTubeId } from "@physio/shared";
 
 type Exercise = {
     id: string;
@@ -514,7 +512,6 @@ function ExerciseCard({
     onDelete: (id: string) => void;
 }) {
     const isAnimated = !!ex.poseKey;
-    const vid = youTubeId(ex.videoUrl);
     const isDiag = ex.purpose === "Diagnosis";
 
     return (
@@ -526,55 +523,29 @@ function ExerciseCard({
             onKeyDown={e => { if (e.key === "Enter") onOpen(ex, "animation"); }}
             style={{ padding: 0, overflow: "hidden", display: "flex", flexDirection: "column", cursor: "pointer" }}
         >
-            {/* Media — live animation or YouTube thumbnail.
-                View-change buttons inside ExerciseViewer call e.stopPropagation()
-                so they don't open the details. */}
-            <div style={{ position: "relative" }}>
-                {isAnimated ? (
-                    <ExerciseViewer csvId={ex.poseKey!} />
-                ) : vid ? (
-                    <img
-                        src={youTubeThumbUrl(vid)}
-                        alt={ex.name}
-                        style={{ width: "100%", aspectRatio: "4/3", objectFit: "cover", display: "block" }}
-                    />
-                ) : (
-                    <div style={{ width: "100%", aspectRatio: "4/3", background: "#dfe8f0", display: "flex", alignItems: "center", justifyContent: "center" }}>
-                        <span style={{ font: "400 13px 'Figtree',sans-serif", color: "#7a93a8" }}>No animation</span>
-                    </div>
-                )}
-
-                {/* Has a YouTube video: tap to open the details on the video */}
-                <span style={{ position: "absolute", bottom: 8, left: 8, zIndex: 10 }}>
-                    <WatchVideoButton videoUrl={ex.videoUrl} onWatch={() => onOpen(ex, "video")} compact />
-                </span>
-
-                {/* Purpose badge */}
-                <span style={{
-                    position: "absolute", top: 8, left: 8, zIndex: 10,
-                    padding: "2px 8px", borderRadius: 6,
-                    font: "600 11px 'Figtree',sans-serif",
-                    background: isDiag ? "#fdf1d8" : "#e8f4fd",
-                    color: isDiag ? "#92400e" : "#1565c0",
-                    border: `1px solid ${isDiag ? "#fcd34d" : "#bfdbfe"}`,
-                    pointerEvents: "none",
-                }}>
-                    {ex.purpose ?? "—"}
-                </span>
-
-                {/* Reviewed badge */}
-                {ex.clinicalReview && (
+            {/* Same "Animation | Watch video" switch as everywhere else: the video plays in the card.
+                Taps on the switch and the player don't open the details. */}
+            <div style={{ padding: "10px 10px 0" }}>
+                <ExerciseMedia lazyVideo name={ex.name} poseKey={ex.poseKey} poseData={ex.poseData} videoUrl={ex.videoUrl}
+                    fallback={
+                        <div style={{ width: "100%", aspectRatio: "4/3", background: "#dfe8f0", borderRadius: 12, display: "flex", alignItems: "center", justifyContent: "center" }}>
+                            <span style={{ font: "400 13px 'Figtree',sans-serif", color: "#7a93a8" }}>No animation or video</span>
+                        </div>
+                    } />
+                <div style={{ display: "flex", gap: 6, marginTop: 8, flexWrap: "wrap" }}>
                     <span style={{
-                        position: "absolute", top: 8, right: 8, zIndex: 10,
-                        padding: "2px 8px", borderRadius: 6,
-                        font: "600 11px 'Figtree',sans-serif",
-                        background: "#f0fdf4", color: "#166534",
-                        border: "1px solid #bbf7d0",
-                        pointerEvents: "none",
+                        padding: "2px 8px", borderRadius: 6, font: "600 11px 'Figtree',sans-serif",
+                        background: isDiag ? "#fdf1d8" : "#e8f4fd", color: isDiag ? "#92400e" : "#1565c0",
+                        border: `1px solid ${isDiag ? "#fcd34d" : "#bfdbfe"}`,
                     }}>
-                        Reviewed
+                        {ex.purpose ?? "—"}
                     </span>
-                )}
+                    {ex.clinicalReview && (
+                        <span style={{ padding: "2px 8px", borderRadius: 6, font: "600 11px 'Figtree',sans-serif", background: "#f0fdf4", color: "#166534", border: "1px solid #bbf7d0" }}>
+                            Reviewed
+                        </span>
+                    )}
+                </div>
             </div>
 
             {/* Info */}
