@@ -23,7 +23,9 @@ export type AuditAction =
     | "booking.dispute"
     | "note.sign"
     | "note.addendum"
-    | "wallet.deposit";
+    | "wallet.deposit"
+    | "library.feedback"
+    | "library.feedback.update";
 
 @Injectable()
 export class AuditService {

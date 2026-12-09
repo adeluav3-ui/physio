@@ -45,6 +45,11 @@ const IC_WALLET = (
         <rect x="1" y="4" width="22" height="16" rx="2"/><path d="M1 10h22"/><circle cx="17" cy="15" r="1" fill="currentColor"/>
     </svg>
 );
+const IC_LIBRARY = (
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+        <path d="M4 19.5V5a2 2 0 0 1 2-2h14v16H6.5A2.5 2.5 0 0 0 4 21.5"/><path d="M20 19v3H6.5A2.5 2.5 0 0 1 4 19.5"/><path d="M9 7h7M9 11h5"/>
+    </svg>
+);
 const IC_MORE = (
     <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
         <circle cx="5" cy="12" r="1.5" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.5" fill="currentColor" stroke="none"/>
@@ -67,6 +72,7 @@ const PRIMARY_TABS = [
 
 // Additional items only shown in desktop sidebar
 const EXTRA_TABS = [
+    { href: "/pro/library",      label: "Exercise library", icon: IC_LIBRARY },
     { href: "/pro/availability", label: "Availability", icon: IC_AVAIL },
     { href: "/pro/wallet",       label: "Wallet",       icon: IC_WALLET },
     { href: "/pro/profile",      label: "My profile",   icon: IC_ME },
@@ -91,7 +97,7 @@ export default function ProShell({
     if (BARE.some(p => pathname.startsWith(p))) return <>{children}</>;
 
     const isActive = (href: string) =>
-        href === "/pro" ? pathname === "/pro" : pathname.startsWith(href);
+        href === "/pro" ? pathname === "/pro" : pathname === href || pathname.startsWith(href + "/");
 
     return (
         <div className="app-shell">

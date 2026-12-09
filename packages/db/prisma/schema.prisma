@@ -177,6 +177,7 @@ model User {
   patientThreads  Thread[]   @relation("patient")
   physioThreads   Thread[]   @relation("physio")
   feedback        SessionFeedback[]
+  exerciseFeedback ExerciseFeedback[]
 
   @@index([role, status])
 }
@@ -574,10 +575,44 @@ model Exercise {
 
   programItems       ProgramItem[]
   sessionExercises   SessionExercise[]
+  feedback           ExerciseFeedback[]
   @@index([csvId])
   @@index([region, difficulty])
   @@index([clinicalReview])
   @@index([category])
+}
+
+// Corrections, observations and suggestions professionals send the admin about the
+// exercise library. Professionals can only read the library; the admin decides what changes.
+enum ExerciseFeedbackKind {
+  CORRECTION
+  OBSERVATION
+  ADDITION
+  OTHER
+}
+
+enum ExerciseFeedbackStatus {
+  OPEN
+  RESOLVED
+}
+
+model ExerciseFeedback {
+  id          String                 @id @default(uuid())
+  exerciseId  String?                // null for a suggestion that isn't about one exercise
+  exercise    Exercise?              @relation(fields: [exerciseId], references: [id], onDelete: SetNull)
+  physioId    String
+  physio      User                   @relation(fields: [physioId], references: [id], onDelete: Cascade)
+  kind        ExerciseFeedbackKind
+  message     String
+  status      ExerciseFeedbackStatus @default(OPEN)
+  adminNote   String?
+  resolvedAt  DateTime?
+  createdAt   DateTime               @default(now())
+  updatedAt   DateTime               @updatedAt
+
+  @@index([status, createdAt])
+  @@index([physioId, createdAt])
+  @@index([exerciseId])
 }
 
 model Program {

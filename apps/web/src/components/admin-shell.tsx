@@ -16,6 +16,7 @@ const NAV = [
     { href: "/admin/payments",       label: "Payments & ledger" },
     { href: "/admin/incidents",      label: "Incidents" },
     { href: "/admin/library",        label: "Library" },
+    { href: "/admin/library-feedback", label: "Library feedback" },
     { href: "/admin/waitlist",        label: "Waitlist" },
     { href: "/admin/fallback-cases",  label: "Fallback queue" },
     { href: "/admin/audit",           label: "Audit log" },
@@ -42,7 +43,7 @@ export function AdminShell({ children, userName }: { children: React.ReactNode; 
     const [open, setOpen] = useState(false);
 
     const isActive = (href: string) =>
-        href === "/admin" ? pathname === "/admin" : pathname.startsWith(href);
+        href === "/admin" ? pathname === "/admin" : pathname === href || pathname.startsWith(href + "/");
 
     const sidebarContent = (
         <>

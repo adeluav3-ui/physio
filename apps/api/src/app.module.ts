@@ -27,6 +27,7 @@ import { ReviewsModule } from "./reviews/reviews.module.js";
 import { PackagesModule } from "./packages/packages.module.js";
 import { WalletModule } from "./wallet/wallet.module.js";
 import { FeedbackModule } from "./feedback/feedback.module.js";
+import { LibraryFeedbackModule } from "./library-feedback/library-feedback.module.js";
 
 @Module({
     imports: [
@@ -62,6 +63,7 @@ import { FeedbackModule } from "./feedback/feedback.module.js";
         PackagesModule,
         WalletModule,
         FeedbackModule,
+        LibraryFeedbackModule,
     ],
     providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
 })

@@ -86,3 +86,21 @@ export const exerciseLogSchema = z.object({
     notes: z.string().optional(),
 });
 export type ExerciseLogInput = z.infer<typeof exerciseLogSchema>;
+// ── Exercise library feedback ──────────────────────────────────────────────
+// Professionals view the library read-only and send corrections, observations or
+// suggestions to the admin, who decides what changes.
+export const EXERCISE_FEEDBACK_KINDS = ["CORRECTION", "OBSERVATION", "ADDITION", "OTHER"] as const;
+export type ExerciseFeedbackKind = (typeof EXERCISE_FEEDBACK_KINDS)[number];
+
+export const exerciseFeedbackCreateSchema = z.object({
+    exerciseId: idSchema.optional(),
+    kind: z.enum(EXERCISE_FEEDBACK_KINDS),
+    message: z.string().trim().min(5, "Please describe it in a few words").max(4000),
+});
+export type ExerciseFeedbackCreateInput = z.infer<typeof exerciseFeedbackCreateSchema>;
+
+export const exerciseFeedbackUpdateSchema = z.object({
+    status: z.enum(["OPEN", "RESOLVED"]),
+    adminNote: z.string().trim().max(4000).optional(),
+});
+export type ExerciseFeedbackUpdateInput = z.infer<typeof exerciseFeedbackUpdateSchema>;
