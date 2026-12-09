@@ -477,9 +477,9 @@ export default function PatientSessionPage() {
         };
     }, [phase, camOk, isAudio, isChat]);
 
-    // Poll for diagnostic exercises during video/audio session
+    // Poll for exercises the professional sends during the session (video, audio or chat)
     useEffect(() => {
-        if (phase !== "in-session" || isChat) return;
+        if (phase !== "in-session") return;
         const id = params.id;
         let seenIds = new Set<string>();
 
@@ -502,7 +502,7 @@ export default function PatientSessionPage() {
         poll();
         const timer = setInterval(poll, 4000);
         return () => clearInterval(timer);
-    }, [phase, params.id, isChat]);
+    }, [phase, params.id]);
 
     async function submitDxFeedback() {
         if (!pendingExercise || !dxFeel) return;
@@ -575,16 +575,150 @@ export default function PatientSessionPage() {
         );
     }
 
+    // Exercise the professional sent: shown over the call, and over the chat in chat sessions.
+    const exerciseOverlay = pendingExercise ? (
+            <div style={{
+                position: "fixed", inset: 0, zIndex: 50,
+                background: "rgba(2,36,73,0.72)",
+                display: "flex", alignItems: "flex-end", justifyContent: "center",
+                padding: 16,
+            }}>
+                <div style={{
+                    width: "100%", maxWidth: 480,
+                    background: "#fff", borderRadius: "24px 24px 16px 16px",
+                    overflow: "hidden", maxHeight: "90vh", display: "flex", flexDirection: "column",
+                }}>
+                    <div style={{ padding: "16px 20px 12px", borderBottom: "1px solid #d9e3ec", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                        <div>
+                            <div style={{ font: "700 17px 'Figtree', sans-serif", color: NAV }}>
+                                {pendingExercise.exercise.name}
+                            </div>
+                            <div style={{ font: "400 13px 'Figtree', sans-serif", color: MUTED, marginTop: 2 }}>
+                                Your specialist wants you to try this movement
+                            </div>
+                        </div>
+                        <span style={{ padding: "3px 10px", borderRadius: 99, background: "#eef3f8", font: "600 12px 'Figtree', sans-serif", color: MUTED }}>
+                            {pendingExercise.exercise.region}
+                        </span>
+                    </div>
+
+                    <div style={{ flex: 1, overflowY: "auto" }}>
+                        <div style={{ padding: "12px 20px 0" }}>
+                            <ExerciseMedia
+                                name={pendingExercise.exercise.name}
+                                poseKey={pendingExercise.exercise.poseKey}
+                                poseData={pendingExercise.exercise.poseData}
+                                videoUrl={pendingExercise.exercise.videoUrl}
+                            />
+                        </div>
+
+                        <div style={{ padding: "16px 20px", display: "flex", flexDirection: "column", gap: 14 }}>
+                            <div>
+                                <div style={{ font: "600 12px 'Figtree', sans-serif", color: MUTED, textTransform: "uppercase", letterSpacing: "0.04em", marginBottom: 6 }}>Instructions</div>
+                                <p style={{ font: "400 15px/1.5 'Figtree', sans-serif", color: NAV, margin: 0 }}>
+                                    {pendingExercise.exercise.cues}
+                                </p>
+                            </div>
+
+                            {pendingExercise.exercise.contraindications && (
+                                <div style={{ background: "#fdf1d8", border: "1px solid #ecd49b", borderRadius: 10, padding: "10px 14px", font: "400 13px/1.4 'Figtree', sans-serif", color: "#5f3f00" }}>
+                                    ⚠ {pendingExercise.exercise.contraindications}
+                                </div>
+                            )}
+
+                            <div>
+                                <div style={{ font: "600 13px 'Figtree', sans-serif", color: NAV, marginBottom: 8 }}>
+                                    Perform the movement, then tell your specialist how it felt:
+                                </div>
+                                <div style={{ display: "flex", gap: 8 }}>
+                                    {(["easy", "okay", "painful"] as const).map((f) => (
+                                        <button
+                                            key={f}
+                                            onClick={() => setDxFeel(f)}
+                                            style={{
+                                                flex: 1, padding: "11px 8px", borderRadius: 10, textAlign: "center",
+                                                border: dxFeel === f
+                                                    ? `2px solid ${f === "painful" ? "#b91c1c" : f === "easy" ? GREEN : "#c8930a"}`
+                                                    : "1.5px solid #c3d1de",
+                                                background: dxFeel === f
+                                                    ? (f === "painful" ? "#fee2e2" : f === "easy" ? "#e3f4e8" : "#fdf1d8")
+                                                    : "#fff",
+                                                color: dxFeel === f
+                                                    ? (f === "painful" ? "#7f1d1d" : f === "easy" ? "#1d5c34" : "#7a4f00")
+                                                    : NAV,
+                                                font: "600 14px 'Figtree', sans-serif",
+                                                cursor: "pointer",
+                                            }}
+                                        >
+                                            {f === "easy" ? "Easy" : f === "okay" ? "OK" : "Painful"}
+                                        </button>
+                                    ))}
+                                </div>
+                            </div>
+
+                            {(dxFeel === "painful" || dxFeel === "okay") && (
+                                <div>
+                                    <div style={{ font: "600 13px 'Figtree', sans-serif", color: NAV, marginBottom: 6 }}>
+                                        Pain score: <span style={{ color: dxFeel === "painful" ? "#b91c1c" : NAV }}>{dxPain}/10</span>
+                                    </div>
+                                    <input
+                                        type="range"
+                                        min={0}
+                                        max={10}
+                                        value={dxPain}
+                                        onChange={(e) => setDxPain(Number(e.target.value))}
+                                        style={{ width: "100%", accentColor: dxFeel === "painful" ? "#b91c1c" : GREEN }}
+                                    />
+                                    <div style={{ display: "flex", justifyContent: "space-between", font: "400 11px 'Figtree', sans-serif", color: MUTED }}>
+                                        <span>No pain</span><span>Worst pain</span>
+                                    </div>
+                                </div>
+                            )}
+
+                            <div>
+                                <input
+                                    value={dxNote}
+                                    onChange={(e) => setDxNote(e.target.value)}
+                                    placeholder="Anything else to tell your specialist? (optional)"
+                                    style={{ display: "block", width: "100%", border: "1px solid #c3d1de", borderRadius: 10, padding: "10px 12px", font: "14px 'Figtree', sans-serif", color: NAV, background: "#fff" }}
+                                />
+                            </div>
+
+                            <button
+                                onClick={submitDxFeedback}
+                                disabled={!dxFeel || dxSubmitting}
+                                style={{
+                                    display: "flex", alignItems: "center", justifyContent: "center",
+                                    minHeight: 50, borderRadius: 12,
+                                    background: dxFeel && !dxSubmitting ? GREEN : "#9db8a0",
+                                    color: "#fff",
+                                    font: "600 16px 'Figtree', sans-serif",
+                                    border: 0,
+                                    cursor: dxFeel && !dxSubmitting ? "pointer" : "not-allowed",
+                                    marginBottom: 4,
+                                }}
+                            >
+                                {dxSubmitting ? "Sending…" : "Send feedback to specialist"}
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+    ) : null;
+
     // ── CHAT in-session ───────────────────────────────────────────────────────
     if (phase === "in-session" && join?.mode === "CHAT") {
         return (
-            <ChatSession
-                appointmentId={params.id}
-                threadId={join.threadId}
-                endsAt={join.appointment.endsAt}
-                myId={myId}
-                onEnd={leaveSession}
-            />
+            <>
+                <ChatSession
+                    appointmentId={params.id}
+                    threadId={join.threadId}
+                    endsAt={join.appointment.endsAt}
+                    myId={myId}
+                    onEnd={leaveSession}
+                />
+                {exerciseOverlay}
+            </>
         );
     }
 
@@ -632,136 +766,7 @@ export default function PatientSessionPage() {
                     </button>
                 </div>
 
-                {/* ── Diagnostic exercise overlay ── */}
-                {pendingExercise && (
-                    <div style={{
-                        position: "fixed", inset: 0, zIndex: 50,
-                        background: "rgba(2,36,73,0.72)",
-                        display: "flex", alignItems: "flex-end", justifyContent: "center",
-                        padding: 16,
-                    }}>
-                        <div style={{
-                            width: "100%", maxWidth: 480,
-                            background: "#fff", borderRadius: "24px 24px 16px 16px",
-                            overflow: "hidden", maxHeight: "90vh", display: "flex", flexDirection: "column",
-                        }}>
-                            <div style={{ padding: "16px 20px 12px", borderBottom: "1px solid #d9e3ec", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                                <div>
-                                    <div style={{ font: "700 17px 'Figtree', sans-serif", color: NAV }}>
-                                        {pendingExercise.exercise.name}
-                                    </div>
-                                    <div style={{ font: "400 13px 'Figtree', sans-serif", color: MUTED, marginTop: 2 }}>
-                                        Your specialist wants you to try this movement
-                                    </div>
-                                </div>
-                                <span style={{ padding: "3px 10px", borderRadius: 99, background: "#eef3f8", font: "600 12px 'Figtree', sans-serif", color: MUTED }}>
-                                    {pendingExercise.exercise.region}
-                                </span>
-                            </div>
-
-                            <div style={{ flex: 1, overflowY: "auto" }}>
-                                <div style={{ padding: "12px 20px 0" }}>
-                                    <ExerciseMedia
-                                        name={pendingExercise.exercise.name}
-                                        poseKey={pendingExercise.exercise.poseKey}
-                                        poseData={pendingExercise.exercise.poseData}
-                                        videoUrl={pendingExercise.exercise.videoUrl}
-                                    />
-                                </div>
-
-                                <div style={{ padding: "16px 20px", display: "flex", flexDirection: "column", gap: 14 }}>
-                                    <div>
-                                        <div style={{ font: "600 12px 'Figtree', sans-serif", color: MUTED, textTransform: "uppercase", letterSpacing: "0.04em", marginBottom: 6 }}>Instructions</div>
-                                        <p style={{ font: "400 15px/1.5 'Figtree', sans-serif", color: NAV, margin: 0 }}>
-                                            {pendingExercise.exercise.cues}
-                                        </p>
-                                    </div>
-
-                                    {pendingExercise.exercise.contraindications && (
-                                        <div style={{ background: "#fdf1d8", border: "1px solid #ecd49b", borderRadius: 10, padding: "10px 14px", font: "400 13px/1.4 'Figtree', sans-serif", color: "#5f3f00" }}>
-                                            ⚠ {pendingExercise.exercise.contraindications}
-                                        </div>
-                                    )}
-
-                                    <div>
-                                        <div style={{ font: "600 13px 'Figtree', sans-serif", color: NAV, marginBottom: 8 }}>
-                                            Perform the movement, then tell your specialist how it felt:
-                                        </div>
-                                        <div style={{ display: "flex", gap: 8 }}>
-                                            {(["easy", "okay", "painful"] as const).map((f) => (
-                                                <button
-                                                    key={f}
-                                                    onClick={() => setDxFeel(f)}
-                                                    style={{
-                                                        flex: 1, padding: "11px 8px", borderRadius: 10, textAlign: "center",
-                                                        border: dxFeel === f
-                                                            ? `2px solid ${f === "painful" ? "#b91c1c" : f === "easy" ? GREEN : "#c8930a"}`
-                                                            : "1.5px solid #c3d1de",
-                                                        background: dxFeel === f
-                                                            ? (f === "painful" ? "#fee2e2" : f === "easy" ? "#e3f4e8" : "#fdf1d8")
-                                                            : "#fff",
-                                                        color: dxFeel === f
-                                                            ? (f === "painful" ? "#7f1d1d" : f === "easy" ? "#1d5c34" : "#7a4f00")
-                                                            : NAV,
-                                                        font: "600 14px 'Figtree', sans-serif",
-                                                        cursor: "pointer",
-                                                    }}
-                                                >
-                                                    {f === "easy" ? "Easy" : f === "okay" ? "OK" : "Painful"}
-                                                </button>
-                                            ))}
-                                        </div>
-                                    </div>
-
-                                    {(dxFeel === "painful" || dxFeel === "okay") && (
-                                        <div>
-                                            <div style={{ font: "600 13px 'Figtree', sans-serif", color: NAV, marginBottom: 6 }}>
-                                                Pain score: <span style={{ color: dxFeel === "painful" ? "#b91c1c" : NAV }}>{dxPain}/10</span>
-                                            </div>
-                                            <input
-                                                type="range"
-                                                min={0}
-                                                max={10}
-                                                value={dxPain}
-                                                onChange={(e) => setDxPain(Number(e.target.value))}
-                                                style={{ width: "100%", accentColor: dxFeel === "painful" ? "#b91c1c" : GREEN }}
-                                            />
-                                            <div style={{ display: "flex", justifyContent: "space-between", font: "400 11px 'Figtree', sans-serif", color: MUTED }}>
-                                                <span>No pain</span><span>Worst pain</span>
-                                            </div>
-                                        </div>
-                                    )}
-
-                                    <div>
-                                        <input
-                                            value={dxNote}
-                                            onChange={(e) => setDxNote(e.target.value)}
-                                            placeholder="Anything else to tell your specialist? (optional)"
-                                            style={{ display: "block", width: "100%", border: "1px solid #c3d1de", borderRadius: 10, padding: "10px 12px", font: "14px 'Figtree', sans-serif", color: NAV, background: "#fff" }}
-                                        />
-                                    </div>
-
-                                    <button
-                                        onClick={submitDxFeedback}
-                                        disabled={!dxFeel || dxSubmitting}
-                                        style={{
-                                            display: "flex", alignItems: "center", justifyContent: "center",
-                                            minHeight: 50, borderRadius: 12,
-                                            background: dxFeel && !dxSubmitting ? GREEN : "#9db8a0",
-                                            color: "#fff",
-                                            font: "600 16px 'Figtree', sans-serif",
-                                            border: 0,
-                                            cursor: dxFeel && !dxSubmitting ? "pointer" : "not-allowed",
-                                            marginBottom: 4,
-                                        }}
-                                    >
-                                        {dxSubmitting ? "Sending…" : "Send feedback to specialist"}
-                                    </button>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                )}
+                {exerciseOverlay}
             </div>
         );
     }

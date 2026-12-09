@@ -7,7 +7,7 @@ import dynamic from "next/dynamic";
 import { DailyCallFrame, AudioCallFrame } from "@/components/daily-call";
 
 const ExerciseViewer = dynamic(() => import("@/components/exercise-viewer"), { ssr: false });
-import ExerciseMedia, { HasVideoBadge } from "@/components/exercise-media";
+import ExerciseMedia, { WatchVideoButton } from "@/components/exercise-media";
 
 type VideoJoinData = {
     mode: "VIDEO" | "AUDIO" | "HOME";
@@ -432,6 +432,12 @@ export default function PhysioSessionPage() {
     const [planSent, setPlanSent] = useState(false);
     const [planError, setPlanError] = useState<string | null>(null);
     const [previewEx, setPreviewEx] = useState<Exercise | null>(null);
+    // "Watch video" opens the preview straight onto the video.
+    const [previewView, setPreviewView] = useState<"animation" | "video">("animation");
+    function openPreview(ex: Exercise, view: "animation" | "video" = "animation") {
+        setPreviewView(view);
+        setPreviewEx(ex);
+    }
     const [showExerciseLibrary, setShowExerciseLibrary] = useState(false);
     const saveTimer = useRef<ReturnType<typeof setTimeout>>();
 
@@ -649,6 +655,8 @@ export default function PhysioSessionPage() {
                     <button onClick={() => setPreviewEx(null)} style={{ background: "none", border: "none", cursor: "pointer", color: MUTED, font: "400 24px sans-serif", lineHeight: 1, padding: "0 4px" }} aria-label="Close preview">×</button>
                 </div>
                 <ExerciseMedia
+                    key={previewEx.id + previewView}
+                    initial={previewView}
                     name={previewEx.name}
                     poseKey={previewEx.poseKey}
                     poseData={previewEx.poseData}
@@ -740,12 +748,12 @@ export default function PhysioSessionPage() {
                                 <div style={{ flex: 1, minWidth: 0 }}>
                                     <div style={{ font: "600 15px 'Figtree', sans-serif", color: NAV }}>{ex.name}</div>
                                     <div style={{ font: "400 13px 'Figtree', sans-serif", color: MUTED, display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
-                                        {ex.region}<HasVideoBadge videoUrl={ex.videoUrl} />
+                                        {ex.region}<WatchVideoButton compact videoUrl={ex.videoUrl} onWatch={() => openPreview(ex, "video")} />
                                     </div>
                                 </div>
                                 <div style={{ display: "flex", gap: 8, flexShrink: 0 }}>
                                     <button
-                                        onClick={() => setPreviewEx(ex)}
+                                        onClick={() => openPreview(ex)}
                                         style={{ minHeight: 44, padding: "0 12px", borderRadius: 10, border: `1px solid ${BORDER}`, background: "#fff", color: NAV, font: "600 14px 'Figtree', sans-serif", cursor: "pointer" }}>
                                         Preview
                                     </button>
@@ -975,7 +983,7 @@ export default function PhysioSessionPage() {
                                                 <button
                                                     onClick={() => {
                                                         const ex = exercises.find(e => e.id === item.exerciseId);
-                                                        if (ex) setPreviewEx(ex);
+                                                        if (ex) openPreview(ex);
                                                     }}
                                                     style={{ minHeight: 44, padding: "0 12px", borderRadius: 10, border: `1px solid ${BORDER}`, background: "#fff", color: NAV, font: "600 14px 'Figtree', sans-serif", cursor: "pointer" }}>
                                                     Preview
@@ -1264,10 +1272,10 @@ export default function PhysioSessionPage() {
                                                 <div style={{ flex: 1, minWidth: 0 }}>
                                                     <div style={{ font: "600 14px 'Figtree', sans-serif" }}>{ex.name}</div>
                                                     <span style={{ display: "inline-flex", alignItems: "center", padding: "4px 10px", borderRadius: 8, background: "#eef3f8", font: "600 12px 'Figtree', sans-serif", marginTop: 2 }}>{ex.region}</span>
-                                                    {" "}<HasVideoBadge videoUrl={ex.videoUrl} />
+                                                    {" "}<WatchVideoButton compact videoUrl={ex.videoUrl} onWatch={() => openPreview(ex, "video")} />
                                                 </div>
                                                 <div style={{ display: "flex", gap: 6, flexShrink: 0 }}>
-                                                    <button onClick={() => setPreviewEx(ex)} style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", minHeight: 34, padding: "0 12px", borderRadius: 10, background: "#f0f4f8", color: MUTED, border: "1px solid #c3d1de", font: "600 13px 'Figtree', sans-serif", cursor: "pointer" }}>Preview</button>
+                                                    <button onClick={() => openPreview(ex)} style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", minHeight: 34, padding: "0 12px", borderRadius: 10, background: "#f0f4f8", color: MUTED, border: "1px solid #c3d1de", font: "600 13px 'Figtree', sans-serif", cursor: "pointer" }}>Preview</button>
                                                     <button onClick={() => sendDiagnosticExercise(ex.id)} disabled={isSending || alreadySent} style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", minHeight: 34, padding: "0 12px", borderRadius: 10, background: alreadySent ? "#e3f4e8" : isSending ? "#eaf1f8" : "#fff", color: alreadySent ? "#1d5c34" : NAV, border: `1px solid ${alreadySent ? "#a3d9b1" : "#c3d1de"}`, font: "600 13px 'Figtree', sans-serif", cursor: (isSending || alreadySent) ? "default" : "pointer" }}>
                                                         {alreadySent ? "Sent ✓" : isSending ? "…" : "Send to try"}
                                                     </button>

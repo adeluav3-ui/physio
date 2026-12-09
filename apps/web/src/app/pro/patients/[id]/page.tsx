@@ -6,7 +6,7 @@ import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 
 const ExerciseViewer = dynamic(() => import("@/components/exercise-viewer"), { ssr: false });
-import ExerciseMedia, { HasVideoBadge } from "@/components/exercise-media";
+import ExerciseMedia, { WatchVideoButton } from "@/components/exercise-media";
 
 // ── Types ──────────────────────────────────────────────────────────────────
 
@@ -121,6 +121,8 @@ export default function PatientRecordPage() {
     const [sent, setSent] = useState(false);
     const [previewLibId, setPreviewLibId] = useState<string | null>(null);
     const [viewItemId, setViewItemId] = useState<string | null>(null);
+    // Which pane an opened exercise starts on: "Watch video" opens straight onto the video.
+    const [viewMode, setViewMode] = useState<"animation" | "video">("animation");
     const [threadId, setThreadId] = useState<string | null>(null);
     const [openingThread, setOpeningThread] = useState(false);
     const [notes, setNotes] = useState<SessionNote[] | null>(null);
@@ -565,14 +567,14 @@ export default function PatientRecordPage() {
                                 )}
                                 <div style={{ flex: "1 1 160px" }}>
                                     <div style={{ font: "600 15px 'Figtree',sans-serif", display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
-                                        {item.exercise.name}<HasVideoBadge videoUrl={item.exercise.videoUrl} />
+                                        {item.exercise.name}<WatchVideoButton compact videoUrl={item.exercise.videoUrl} onWatch={() => { setViewMode("video"); setViewItemId(item.id); }} />
                                     </div>
                                     <div className="muted" style={{ font: "400 13px 'Figtree',sans-serif" }}>
                                         {item.reps ? `${item.reps} reps` : ""}{item.sets ? ` · ${item.sets} sets` : ""}{item.frequency ? ` · ${item.frequency}` : ""}
                                     </div>
                                 </div>
                                 {(item.exercise.poseKey || item.exercise.videoUrl) && (
-                                    <button type="button" onClick={() => setViewItemId(viewItemId === item.id ? null : item.id)}
+                                    <button type="button" onClick={() => { setViewMode("animation"); setViewItemId(viewItemId === item.id ? null : item.id); }}
                                         aria-expanded={viewItemId === item.id}
                                         style={{ color: "#076889", font: "500 13px 'Figtree',sans-serif", background: "none", border: "none", cursor: "pointer", padding: "4px 8px" }}>
                                         {viewItemId === item.id ? "Hide" : "View"}
@@ -584,7 +586,7 @@ export default function PatientRecordPage() {
                                 </button>
                                 {viewItemId === item.id && (
                                     <div style={{ flexBasis: "100%" }}>
-                                        <ExerciseMedia name={item.exercise.name} poseKey={item.exercise.poseKey}
+                                        <ExerciseMedia key={viewMode} initial={viewMode} name={item.exercise.name} poseKey={item.exercise.poseKey}
                                             poseData={item.exercise.poseData} videoUrl={item.exercise.videoUrl} />
                                     </div>
                                 )}
@@ -620,12 +622,12 @@ export default function PatientRecordPage() {
                                             <div style={{ flex: 1, minWidth: 0 }}>
                                                 <div style={{ font: "600 14px 'Figtree',sans-serif" }}>{ex.name}</div>
                                                 <div className="muted" style={{ font: "400 12px 'Figtree',sans-serif", display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
-                                                    {ex.region}{ex.joint ? ` · ${ex.joint}` : ""}<HasVideoBadge videoUrl={ex.videoUrl} />
+                                                    {ex.region}{ex.joint ? ` · ${ex.joint}` : ""}<WatchVideoButton compact videoUrl={ex.videoUrl} onWatch={() => { setViewMode("video"); setPreviewLibId(ex.id); }} />
                                                 </div>
                                             </div>
                                             <div style={{ display: "flex", gap: "6px", flexShrink: 0 }}>
                                                 {(ex.poseKey || ex.videoUrl) && (
-                                                    <button type="button" onClick={() => setPreviewLibId(isPreviewing ? null : ex.id)}
+                                                    <button type="button" onClick={() => { setViewMode("animation"); setPreviewLibId(isPreviewing ? null : ex.id); }}
                                                         style={{ font: "500 12px 'Figtree',sans-serif", color: "#4f6478", background: "none", border: "1px solid #d9e3ec", borderRadius: "6px", padding: "3px 8px", cursor: "pointer" }}>
                                                         {isPreviewing ? "Hide" : "Preview"}
                                                     </button>
@@ -638,7 +640,7 @@ export default function PatientRecordPage() {
                                         </div>
                                         {isPreviewing && (
                                             <div style={{ padding: "0 10px 10px" }}>
-                                                <ExerciseMedia name={ex.name} poseKey={ex.poseKey} poseData={ex.poseData} videoUrl={ex.videoUrl} />
+                                                <ExerciseMedia key={viewMode} initial={viewMode} name={ex.name} poseKey={ex.poseKey} poseData={ex.poseData} videoUrl={ex.videoUrl} />
                                             </div>
                                         )}
                                         {isAdding && adding && (

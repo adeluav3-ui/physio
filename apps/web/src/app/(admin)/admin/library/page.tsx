@@ -5,7 +5,8 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 
 const ExerciseViewer = dynamic(() => import("@/components/exercise-viewer"), { ssr: false });
-import { HasVideoBadge, YouTubePlayer } from "@/components/exercise-media";
+import { WatchVideoButton, YouTubePlayer } from "@/components/exercise-media";
+import ExerciseDetail from "@/components/exercise-detail";
 import { youTubeId, youTubeThumbUrl } from "@physio/shared";
 
 type Exercise = {
@@ -26,6 +27,7 @@ type Exercise = {
     equipment: string | null;
     videoStatus: string | null;
     poseKey: string | null;
+    poseData: unknown;
     videoUrl: string | null;
     instructions: string | null;
     cues: string;
@@ -101,6 +103,8 @@ export default function AdminLibraryPage() {
     const [deleting, setDeleting] = useState<string | null>(null);
     const [err, setErr] = useState("");
     const [approving, setApproving] = useState(false);
+    // The exercise whose details are open, and whether it opened on the video.
+    const [viewing, setViewing] = useState<{ ex: Exercise; view: "animation" | "video" } | null>(null);
     const formRef = useRef<HTMLDivElement>(null);
 
     async function load() {
@@ -456,6 +460,7 @@ export default function AdminLibraryPage() {
                                     key={ex.id}
                                     ex={ex}
                                     deleting={deleting}
+                                    onOpen={(e, view) => setViewing({ ex: e, view })}
                                     onEdit={openEdit}
                                     onDelete={handleDelete}
                                 />
@@ -464,6 +469,32 @@ export default function AdminLibraryPage() {
                     </div>
                 ))}
             </div>
+
+            {viewing && (
+                <ExerciseDetail
+                    key={viewing.ex.id + viewing.view}
+                    ex={viewing.ex}
+                    initialView={viewing.view}
+                    note="Admin view"
+                    onClose={() => setViewing(null)}
+                    footer={
+                        <>
+                            <button type="button" className="btn"
+                                style={{ minHeight: 44, padding: "0 18px" }}
+                                onClick={() => { const ex = viewing.ex; setViewing(null); openEdit(ex); }}>
+                                Edit exercise
+                            </button>
+                            {viewing.ex.poseKey && (
+                                <Link href={`/admin/library/${viewing.ex.id}/animation`}
+                                    style={{ font: "500 13px 'Figtree',sans-serif", color: "#1b7d0e", textDecoration: "none",
+                                        padding: "10px 14px", borderRadius: 8, border: "1px solid #bbf7d0", background: "#f0fdf4" }}>
+                                    Edit animation
+                                </Link>
+                            )}
+                        </>
+                    }
+                />
+            )}
         </>
     );
 }
@@ -472,11 +503,13 @@ export default function AdminLibraryPage() {
 function ExerciseCard({
     ex,
     deleting,
+    onOpen,
     onEdit,
     onDelete,
 }: {
     ex: Exercise;
     deleting: string | null;
+    onOpen: (ex: Exercise, view: "animation" | "video") => void;
     onEdit: (ex: Exercise) => void;
     onDelete: (id: string) => void;
 }) {
@@ -487,12 +520,15 @@ function ExerciseCard({
     return (
         <div
             className="card"
-            onClick={() => onEdit(ex)}
+            onClick={() => onOpen(ex, "animation")}
+            role="button"
+            tabIndex={0}
+            onKeyDown={e => { if (e.key === "Enter") onOpen(ex, "animation"); }}
             style={{ padding: 0, overflow: "hidden", display: "flex", flexDirection: "column", cursor: "pointer" }}
         >
             {/* Media — live animation or YouTube thumbnail.
                 View-change buttons inside ExerciseViewer call e.stopPropagation()
-                so they don't trigger the card's edit handler. */}
+                so they don't open the details. */}
             <div style={{ position: "relative" }}>
                 {isAnimated ? (
                     <ExerciseViewer csvId={ex.poseKey!} />
@@ -508,9 +544,9 @@ function ExerciseCard({
                     </div>
                 )}
 
-                {/* Has a YouTube video */}
-                <span style={{ position: "absolute", bottom: 8, left: 8, zIndex: 10, pointerEvents: "none" }}>
-                    <HasVideoBadge videoUrl={ex.videoUrl} />
+                {/* Has a YouTube video: tap to open the details on the video */}
+                <span style={{ position: "absolute", bottom: 8, left: 8, zIndex: 10 }}>
+                    <WatchVideoButton videoUrl={ex.videoUrl} onWatch={() => onOpen(ex, "video")} compact />
                 </span>
 
                 {/* Purpose badge */}
@@ -566,7 +602,7 @@ function ExerciseCard({
                 )}
             </div>
 
-            {/* Actions — stop propagation so these don't trigger the card's edit handler */}
+            {/* Actions — stop propagation so these don't open the details */}
             <div
                 style={{ display: "flex", gap: 6, padding: "0 14px 12px", flexWrap: "wrap" }}
                 onClick={e => e.stopPropagation()}

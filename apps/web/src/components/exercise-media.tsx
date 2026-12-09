@@ -1,55 +1,126 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import dynamic from "next/dynamic";
-import { youTubeEmbedUrl, youTubeId, youTubeThumbUrl, youTubeWatchUrl } from "@physio/shared";
+import { youTubeEmbedUrl, youTubeId, youTubeWatchUrl } from "@physio/shared";
 
 const ExerciseViewer = dynamic(() => import("@/components/exercise-viewer"), { ssr: false });
 
 const F = "'Figtree', system-ui, sans-serif";
+const YT_ORIGIN = "https://www.youtube-nocookie.com";
+const GREEN = "#1b7d0e";
+const NAVY = "#022449";
+
+// YouTube player states (IFrame API)
+const PLAYING = 1;
+const BUFFERING = 3;
 
 /**
- * YouTube player that costs no data until tapped: shows the video's preview image
- * with a play button, and loads the (privacy-enhanced) player only on tap.
- * The frame suits both vertical Shorts and landscape videos.
+ * Embedded YouTube player, driven through YouTube's IFrame API by postMessage.
+ *
+ * The player loads as soon as this renders (even while hidden), so when it is
+ * shown with `active` it starts playing at once instead of loading first. Only
+ * the player loads up front; the video itself streams once it plays.
+ * If the browser blocks autoplay with sound (common on iPhones), it plays muted
+ * and says how to turn the sound on, rather than appearing to do nothing.
  */
-export function YouTubePlayer({ videoId, title, autoplay = false }: { videoId: string; title: string; autoplay?: boolean }) {
-    const [playing, setPlaying] = useState(autoplay);
+export function YouTubePlayer({ videoId, title, active }: {
+    videoId: string;
+    title: string;
+    /** true: play now; false: pause; undefined: just load and wait for the user. */
+    active?: boolean | undefined;
+}) {
+    const frameRef = useRef<HTMLIFrameElement>(null);
+    const [ready, setReady] = useState(false);
+    const [mutedFallback, setMutedFallback] = useState(false);
+    const stateRef = useRef<number>(-1);
+    const gotStateRef = useRef(false); // true once the player reports its state
+    const wantPlayRef = useRef(false);
+    const readyRef = useRef(false);
+    useEffect(() => { readyRef.current = ready; }, [ready]);
+
+    const send = useCallback((func: string, args: unknown[] = []) => {
+        frameRef.current?.contentWindow?.postMessage(JSON.stringify({ event: "command", func, args }), YT_ORIGIN);
+    }, []);
+
+    // Listen to the player: it reports readiness and its play state.
+    useEffect(() => {
+        function onMessage(e: MessageEvent) {
+            if (e.origin !== YT_ORIGIN || e.source !== frameRef.current?.contentWindow) return;
+            let data: { event?: string; info?: { playerState?: number } | number } | null = null;
+            try { data = typeof e.data === "string" ? JSON.parse(e.data) : e.data; } catch { return; }
+            if (!data) return;
+            if (data.event === "onReady" || data.event === "initialDelivery") setReady(true);
+            const state = typeof data.info === "object" ? data.info?.playerState : data.event === "onStateChange" ? (data.info as number) : undefined;
+            if (typeof state === "number") {
+                stateRef.current = state;
+                gotStateRef.current = true;
+                setReady(true);
+            }
+        }
+        window.addEventListener("message", onMessage);
+        return () => window.removeEventListener("message", onMessage);
+    }, []);
+
+    // Ask the player to report events (it needs this before it sends anything).
+    // If it never answers, carry on after a few seconds: commands still reach it.
+    const startListening = useCallback(() => {
+        let tries = 0;
+        const ping = () => {
+            frameRef.current?.contentWindow?.postMessage(JSON.stringify({ event: "listening", id: videoId, channel: "widget" }), YT_ORIGIN);
+            if (++tries < 12 && !readyRef.current) setTimeout(ping, 250);
+        };
+        ping();
+        setTimeout(() => setReady(true), 3000);
+    }, [videoId]);
+
+    // Play or pause when the viewer switches to or away from the video.
+    useEffect(() => {
+        if (active === undefined) return;
+        wantPlayRef.current = active;
+        if (!active) { send("pauseVideo"); return; }
+        if (!ready) return; // played as soon as it is ready (below)
+        send("playVideo");
+        // If sound-on autoplay is blocked, the state never reaches playing: retry muted.
+        const t = setTimeout(() => {
+            if (wantPlayRef.current && gotStateRef.current && stateRef.current !== PLAYING && stateRef.current !== BUFFERING) {
+                send("mute");
+                send("playVideo");
+                setMutedFallback(true);
+            }
+        }, 1500);
+        return () => clearTimeout(t);
+    }, [active, ready, send]);
+
     return (
-        <div style={{ maxWidth: 440 }}>
+        <div style={{ maxWidth: 440, width: "100%" }}>
             <div style={{ position: "relative", width: "100%", aspectRatio: "1 / 1", maxHeight: "70vh", background: "#000", borderRadius: 12, overflow: "hidden" }}>
-                {playing ? (
-                    <iframe
-                        src={youTubeEmbedUrl(videoId, true)}
-                        title={`${title}: video`}
-                        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                        allowFullScreen
-                        style={{ position: "absolute", inset: 0, width: "100%", height: "100%", border: 0, display: "block" }}
-                    />
-                ) : (
-                    <button
-                        type="button"
-                        onClick={() => setPlaying(true)}
-                        aria-label={`Play video: ${title}`}
-                        style={{ position: "absolute", inset: 0, width: "100%", height: "100%", padding: 0, border: 0, cursor: "pointer", background: "#000" }}
-                    >
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img src={youTubeThumbUrl(videoId)} alt="" loading="lazy"
-                            style={{ width: "100%", height: "100%", objectFit: "contain", display: "block", opacity: 0.9 }} />
-                        <span aria-hidden="true" style={{
-                            position: "absolute", left: "50%", top: "50%", transform: "translate(-50%, -50%)",
-                            width: 68, height: 48, borderRadius: 14, background: "#e62117",
-                            display: "flex", alignItems: "center", justifyContent: "center", boxShadow: "0 4px 16px rgba(0,0,0,.35)",
-                        }}>
-                            <svg width="22" height="22" viewBox="0 0 24 24" fill="#fff"><path d="M8 5v14l11-7z" /></svg>
-                        </span>
-                    </button>
+                <iframe
+                    ref={frameRef}
+                    src={`${youTubeEmbedUrl(videoId)}&enablejsapi=1${typeof window !== "undefined" ? `&origin=${encodeURIComponent(window.location.origin)}` : ""}`}
+                    title={`${title}: video`}
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                    allowFullScreen
+                    onLoad={startListening}
+                    style={{ position: "absolute", inset: 0, width: "100%", height: "100%", border: 0, display: "block" }}
+                />
+                {!ready && (
+                    <div aria-hidden="true" style={{ position: "absolute", inset: 0, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 10, color: "#fff", font: `500 14px ${F}`, pointerEvents: "none" }}>
+                        <span className="yt-spin" style={{ width: 28, height: 28, borderRadius: "50%", border: "3px solid rgba(255,255,255,.25)", borderTopColor: "#fff" }} />
+                        Loading video…
+                    </div>
                 )}
             </div>
+            {mutedFallback && (
+                <p role="status" style={{ margin: "8px 0 0", font: `500 13px ${F}`, color: "#7a4f00", background: "#fdf1d8", padding: "6px 10px", borderRadius: 8 }}>
+                    Playing without sound. Tap the speaker icon on the video to turn sound on.
+                </p>
+            )}
             <a href={youTubeWatchUrl(videoId)} target="_blank" rel="noopener noreferrer"
                 style={{ display: "inline-block", marginTop: 6, font: `500 13px ${F}`, color: "#076889" }}>
-                Watch on YouTube ↗
+                Open in YouTube ↗
             </a>
+            <style>{`@keyframes yt-spin{to{transform:rotate(360deg)}}.yt-spin{animation:yt-spin .8s linear infinite}`}</style>
         </div>
     );
 }
@@ -62,22 +133,35 @@ export interface ExerciseMediaProps {
     poseData?: unknown;
     /** Stored YouTube video ID (a YouTube link also works). */
     videoUrl?: string | null | undefined;
-    /** Which to show first when both exist. Defaults to the animation. */
+    /** Which to show first when both exist. "video" also starts playing. Defaults to the animation. */
     initial?: Tab;
     /** Shown when the exercise has neither an animation nor a video. */
     fallback?: ReactNode;
-    /** Start the video straight away when it is the only media (e.g. after "Watch video"). */
-    autoplayVideo?: boolean;
 }
+
+const ICON_FIGURE = (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <circle cx="12" cy="4.5" r="2" /><path d="M12 7v7" /><path d="M7 10l5-2 5 2" /><path d="M9 21l3-7 3 7" />
+    </svg>
+);
+const ICON_PLAY = (
+    <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+        <rect x="1" y="4" width="22" height="16" rx="5" fill="#e62117" /><path d="M10 8.5v7l6-3.5z" fill="#fff" />
+    </svg>
+);
 
 /**
  * How an exercise is shown everywhere in the app: its animation and/or its YouTube
- * video. When both exist, an "Animation | Video" switch lets the viewer choose.
+ * video. When both exist, a clear "Animation | Watch video" switch sits on top;
+ * tapping "Watch video" switches and starts the video straight away.
  */
-export default function ExerciseMedia({ name, poseKey, poseData, videoUrl, initial = "animation", fallback = null, autoplayVideo = false }: ExerciseMediaProps) {
+export default function ExerciseMedia({ name, poseKey, poseData, videoUrl, initial = "animation", fallback = null }: ExerciseMediaProps) {
     const videoId = youTubeId(videoUrl);
     const hasAnim = Boolean(poseKey);
-    const [tab, setTab] = useState<Tab>(hasAnim && videoId ? initial : hasAnim ? "animation" : "video");
+    const both = hasAnim && !!videoId;
+    const [tab, setTab] = useState<Tab>(both ? initial : hasAnim ? "animation" : "video");
+    // Play as soon as the user picks the video (or opened straight onto it).
+    const [played, setPlayed] = useState(both && initial === "video");
 
     // Legacy: a non-YouTube web address (e.g. an image) stored before videos were YouTube-only.
     const legacyImage = !videoId && videoUrl && /^https?:\/\//.test(videoUrl) ? videoUrl : null;
@@ -90,45 +174,78 @@ export default function ExerciseMedia({ name, poseKey, poseData, videoUrl, initi
         return <>{fallback}</>;
     }
 
-    const animation = hasAnim ? (
-        <ExerciseViewer csvId={poseKey!} {...(poseData ? { poseOverride: poseData } : {})} />
-    ) : null;
-    const video = videoId ? <YouTubePlayer videoId={videoId} title={name} autoplay={autoplayVideo} /> : null;
+    if (!both) {
+        return hasAnim
+            ? <ExerciseViewer csvId={poseKey!} {...(poseData ? { poseOverride: poseData } : {})} />
+            : <YouTubePlayer videoId={videoId!} title={name} />;
+    }
 
-    if (!(hasAnim && videoId)) return animation ?? video;
+    const choose = (t: Tab) => { setTab(t); if (t === "video") setPlayed(true); };
 
     return (
         <div>
-            <div role="tablist" aria-label={`${name}: how to view`}
-                style={{ display: "inline-flex", gap: 4, padding: 4, marginBottom: 10, background: "#eef3f8", borderRadius: 10 }}>
+            <div role="tablist" aria-label={`${name}: animation or video`}
+                style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6, padding: 5, marginBottom: 12, background: "#e8eef4", borderRadius: 14 }}>
                 {(["animation", "video"] as const).map(t => {
                     const on = tab === t;
                     return (
-                        <button key={t} type="button" role="tab" aria-selected={on} onClick={() => setTab(t)}
+                        <button key={t} type="button" role="tab" aria-selected={on} onClick={() => choose(t)}
                             style={{
-                                minHeight: 36, padding: "0 14px", borderRadius: 8, border: 0, cursor: "pointer",
-                                background: on ? "#fff" : "transparent", color: on ? "#022449" : "#4f6478",
-                                boxShadow: on ? "0 1px 3px rgba(2,36,73,.12)" : "none", font: `600 14px ${F}`,
-                                display: "inline-flex", alignItems: "center", gap: 6,
+                                minHeight: 48, padding: "0 12px", borderRadius: 10, cursor: "pointer",
+                                border: on ? `2px solid ${t === "video" ? "#e62117" : GREEN}` : "2px solid transparent",
+                                background: on ? "#fff" : "transparent", color: on ? NAVY : "#4f6478",
+                                boxShadow: on ? "0 2px 6px rgba(2,36,73,.14)" : "none", font: `700 15px ${F}`,
+                                display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 8,
+                                touchAction: "manipulation", WebkitTapHighlightColor: "transparent",
                             }}>
-                            {t === "video" && (
-                                <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z" /></svg>
-                            )}
-                            {t === "animation" ? "Animation" : "Video"}
+                            {t === "animation" ? ICON_FIGURE : ICON_PLAY}
+                            {t === "animation" ? "Animation" : "Watch video"}
                         </button>
                     );
                 })}
             </div>
-            <div role="tabpanel">
-                {/* Keep the animation mounted so switching back does not reload it. */}
-                <div style={{ display: tab === "animation" ? "block" : "none" }}>{animation}</div>
-                {tab === "video" && video}
+            <div role="tabpanel" style={{ position: "relative" }}>
+                {/* Both stay mounted: the animation keeps its place, and the video player
+                    loads in the background so "Watch video" plays immediately. */}
+                <div style={{ display: tab === "animation" ? "block" : "none" }}>
+                    <ExerciseViewer csvId={poseKey!} {...(poseData ? { poseOverride: poseData } : {})} />
+                </div>
+                <div style={tab === "video"
+                    ? { position: "relative" }
+                    : { position: "absolute", inset: 0, visibility: "hidden", pointerEvents: "none", overflow: "hidden" }}
+                    aria-hidden={tab !== "video"}>
+                    <YouTubePlayer videoId={videoId!} title={name} active={played ? tab === "video" : undefined} />
+                </div>
             </div>
         </div>
     );
 }
 
-/** Small "Video" label for list cards: shows that an exercise has a YouTube video. */
+/**
+ * "Watch video" button for exercise cards and lists. Renders nothing when the
+ * exercise has no YouTube video. Use `onWatch` to open the exercise on its video.
+ */
+export function WatchVideoButton({ videoUrl, onWatch, compact = false }: {
+    videoUrl?: string | null | undefined;
+    onWatch: () => void;
+    compact?: boolean;
+}) {
+    if (!youTubeId(videoUrl)) return null;
+    return (
+        <button type="button" onClick={e => { e.stopPropagation(); onWatch(); }}
+            style={{
+                display: "inline-flex", alignItems: "center", gap: 6, cursor: "pointer",
+                minHeight: compact ? 30 : 36, padding: compact ? "0 10px" : "0 12px", borderRadius: 99,
+                border: "1px solid #f5c2c0", background: "#fff", color: "#b0160e", font: `700 ${compact ? 12 : 13}px ${F}`,
+                boxShadow: "0 1px 3px rgba(2,36,73,.12)", whiteSpace: "nowrap", touchAction: "manipulation",
+            }}>
+            {ICON_PLAY}
+            Watch video
+        </button>
+    );
+}
+
+/** Small non-clickable "Video" label for dense lists: shows that an exercise has a YouTube video. */
 export function HasVideoBadge({ videoUrl }: { videoUrl?: string | null | undefined }) {
     if (!youTubeId(videoUrl)) return null;
     return (

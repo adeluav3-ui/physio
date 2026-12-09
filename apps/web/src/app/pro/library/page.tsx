@@ -4,35 +4,14 @@ import dynamic from "next/dynamic";
 import { useEffect, useMemo, useState } from "react";
 
 const ExerciseViewer = dynamic(() => import("@/components/exercise-viewer"), { ssr: false });
-import ExerciseMedia, { HasVideoBadge } from "@/components/exercise-media";
+import { WatchVideoButton } from "@/components/exercise-media";
+import ExerciseDetail, { NoMedia, Overlay, StatusBadge, type DetailExercise } from "@/components/exercise-detail";
 import { youTubeId, youTubeThumbUrl } from "@physio/shared";
 
 // Read-only view of the exercise library for professionals. Nothing here edits the
 // library: corrections, observations and suggestions go to the admin as feedback.
 
-type Exercise = {
-    id: string;
-    csvId: string | null;
-    name: string;
-    region: string;
-    joint: string | null;
-    purpose: string | null;
-    goal: string | null;
-    conditions: string | null;
-    position: string | null;
-    howTo: string | null;
-    dose: string | null;
-    progression: string | null;
-    precautions: string | null;
-    equipment: string | null;
-    poseKey: string | null;
-    poseData: unknown;
-    videoUrl: string | null;
-    instructions: string | null;
-    cues: string;
-    contraindications: string | null;
-    clinicalReview: boolean;
-};
+type Exercise = DetailExercise;
 
 type Feedback = {
     id: string;
@@ -86,7 +65,7 @@ export default function ProLibraryPage() {
     const [search, setSearch] = useState("");
     const [regionTab, setRegionTab] = useState("All");
     const [view, setView] = useState<"library" | "feedback">("library");
-    const [open, setOpen] = useState<Exercise | null>(null);
+    const [open, setOpen] = useState<{ ex: Exercise; view: "animation" | "video" } | null>(null);
     // `undefined` = form closed; `null` = general feedback not tied to one exercise
     const [feedbackFor, setFeedbackFor] = useState<Exercise | null | undefined>(undefined);
     const [mine, setMine] = useState<Feedback[]>([]);
@@ -203,7 +182,7 @@ export default function ProLibraryPage() {
                                     <div style={{ flex: 1, height: 1, background: "#e8f0f7" }} />
                                 </div>
                                 <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(240px, 1fr))", gap: 16 }}>
-                                    {items.map(ex => <ExerciseCard key={ex.id} ex={ex} onOpen={() => setOpen(ex)} />)}
+                                    {items.map(ex => <ExerciseCard key={ex.id} ex={ex} onOpen={() => setOpen({ ex, view: "animation" })} onWatch={() => setOpen({ ex, view: "video" })} />)}
                                 </div>
                             </section>
                         ))}
@@ -212,7 +191,11 @@ export default function ProLibraryPage() {
             )}
 
             {open && (
-                <ExerciseDetail ex={open} onClose={() => setOpen(null)} onFeedback={() => setFeedbackFor(open)} />
+                <ExerciseDetail key={open.ex.id + open.view} ex={open.ex} initialView={open.view} onClose={() => setOpen(null)}
+                    footer={<>
+                        <span style={{ font: `400 13px ${F}`, color: MUTED, flex: "1 1 200px" }}>Something to correct, note or add?</span>
+                        <button type="button" className="btn" onClick={() => setFeedbackFor(open.ex)}>Send feedback to admin</button>
+                    </>} />
             )}
 
             {feedbackFor !== undefined && (
@@ -239,21 +222,7 @@ export default function ProLibraryPage() {
     );
 }
 
-function StatusBadge({ reviewed }: { reviewed: boolean }) {
-    return reviewed ? (
-        <span style={{ padding: "2px 8px", borderRadius: 6, font: `600 11px ${F}`, background: "#f0fdf4", color: "#166534", border: "1px solid #bbf7d0" }}>Reviewed</span>
-    ) : (
-        <span style={{ padding: "2px 8px", borderRadius: 6, font: `600 11px ${F}`, background: "#fdf1d8", color: "#92400e", border: "1px solid #fcd34d" }}>Draft: needs review</span>
-    );
-}
 
-function NoMedia() {
-    return (
-        <div style={{ width: "100%", aspectRatio: "4/3", background: "#dfe8f0", display: "flex", alignItems: "center", justifyContent: "center" }}>
-            <span style={{ font: `400 13px ${F}`, color: "#7a93a8" }}>No animation or video yet</span>
-        </div>
-    );
-}
 
 /** Card thumbnail: the animation, or the video's preview image when there is no animation. */
 function Media({ ex }: { ex: Exercise }) {
@@ -268,7 +237,7 @@ function Media({ ex }: { ex: Exercise }) {
     return <NoMedia />;
 }
 
-function ExerciseCard({ ex, onOpen }: { ex: Exercise; onOpen: () => void }) {
+function ExerciseCard({ ex, onOpen, onWatch }: { ex: Exercise; onOpen: () => void; onWatch: () => void }) {
     return (
         <div className="card" style={{ padding: 0, overflow: "hidden", display: "flex", flexDirection: "column" }}>
             <div style={{ position: "relative" }}>
@@ -276,8 +245,8 @@ function ExerciseCard({ ex, onOpen }: { ex: Exercise; onOpen: () => void }) {
                 <span style={{ position: "absolute", top: 8, right: 8, zIndex: 10, pointerEvents: "none" }}>
                     <StatusBadge reviewed={ex.clinicalReview} />
                 </span>
-                <span style={{ position: "absolute", bottom: 8, left: 8, zIndex: 10, pointerEvents: "none" }}>
-                    <HasVideoBadge videoUrl={ex.videoUrl} />
+                <span style={{ position: "absolute", bottom: 8, left: 8, zIndex: 10 }}>
+                    <WatchVideoButton videoUrl={ex.videoUrl} onWatch={onWatch} compact />
                 </span>
             </div>
             <button type="button" onClick={onOpen} style={{
@@ -297,81 +266,8 @@ function ExerciseCard({ ex, onOpen }: { ex: Exercise; onOpen: () => void }) {
     );
 }
 
-function Overlay({ children, onClose, label }: { children: React.ReactNode; onClose: () => void; label: string }) {
-    useEffect(() => {
-        const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
-        document.addEventListener("keydown", onKey);
-        const prev = document.body.style.overflow;
-        document.body.style.overflow = "hidden";
-        return () => { document.removeEventListener("keydown", onKey); document.body.style.overflow = prev; };
-    }, [onClose]);
-    return (
-        <div role="dialog" aria-modal="true" aria-label={label} onClick={onClose} style={{
-            position: "fixed", inset: 0, zIndex: 50, background: "rgba(2,36,73,.45)",
-            display: "flex", alignItems: "center", justifyContent: "center", padding: 12,
-        }}>
-            <div onClick={e => e.stopPropagation()} style={{
-                background: "#fff", width: "100%", maxWidth: 720, maxHeight: "calc(100dvh - 24px)", overflowY: "auto",
-                borderRadius: 16, boxShadow: "0 8px 30px rgba(2,36,73,.25)",
-            }}>
-                {children}
-            </div>
-        </div>
-    );
-}
 
-function Section({ title, text }: { title: string; text: string | null | undefined }) {
-    if (!text || !text.trim()) return null;
-    return (
-        <div style={{ marginTop: 14 }}>
-            <h3 style={{ font: `700 13px ${F}`, color: NAVY, margin: "0 0 4px", textTransform: "uppercase", letterSpacing: ".03em" }}>{title}</h3>
-            <p style={{ font: `400 14px/1.55 ${F}`, color: "#1f3b57", margin: 0, whiteSpace: "pre-line" }}>{text}</p>
-        </div>
-    );
-}
 
-function ExerciseDetail({ ex, onClose, onFeedback }: { ex: Exercise; onClose: () => void; onFeedback: () => void }) {
-    return (
-        <Overlay onClose={onClose} label={ex.name}>
-            <div style={{ position: "sticky", top: 0, zIndex: 20, background: "#fff", padding: "14px 18px", borderBottom: "1px solid #e8f0f7", display: "flex", alignItems: "center", gap: 10 }}>
-                <div style={{ flex: 1, minWidth: 0 }}>
-                    <div style={{ font: `700 18px ${F}`, color: NAVY }}>{ex.name}</div>
-                    <div style={{ font: `400 12px ${F}`, color: "#7a93a8", marginTop: 2 }}>
-                        {[ex.csvId, ex.joint ?? ex.region, ex.purpose].filter(Boolean).join(" · ")}
-                    </div>
-                </div>
-                <button type="button" onClick={onClose} aria-label="Close" style={{ border: "none", background: "#f0f4f8", borderRadius: 8, width: 34, height: 34, cursor: "pointer", font: `600 18px ${F}`, color: NAVY }}>×</button>
-            </div>
-            <div style={{ position: "relative" }}>
-                <div style={{ padding: "0 18px" }}>
-                    <ExerciseMedia name={ex.name} poseKey={ex.poseKey} poseData={ex.poseData} videoUrl={ex.videoUrl}
-                        fallback={<NoMedia />} />
-                </div>
-            </div>
-            <div style={{ padding: "6px 18px 18px" }}>
-                <div style={{ marginTop: 12, display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
-                    <StatusBadge reviewed={ex.clinicalReview} />
-                    <span style={{ font: `400 12px ${F}`, color: "#7a93a8" }}>View only</span>
-                </div>
-                <Section title="Goal" text={ex.goal} />
-                <Section title="Dose" text={ex.dose} />
-                <Section title="Starting position" text={ex.position} />
-                <Section title="How to do it" text={ex.howTo} />
-                <Section title="Instructions" text={ex.instructions} />
-                <Section title="Stop if / precautions" text={ex.precautions} />
-                <Section title="Contraindications" text={ex.contraindications} />
-                <Section title="Equipment" text={ex.equipment} />
-                <Section title="Conditions / indications" text={ex.conditions} />
-                <Section title="Progression" text={ex.progression} />
-                <Section title="Clinical cues" text={ex.cues} />
-            </div>
-            <div style={{ position: "sticky", bottom: 0, background: "#fff", borderTop: "1px solid #e8f0f7", padding: "12px 18px", display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center" }}>
-                <span style={{ font: `400 13px ${F}`, color: MUTED, flex: "1 1 200px" }}>Something to correct, note or add?</span>
-                <button type="button" className="btn" onClick={onFeedback}>Send feedback to admin</button>
-            </div>
-        </Overlay>
-    );
-}
 
 function FeedbackForm({ exercise, onClose, onSent }: { exercise: Exercise | null; onClose: () => void; onSent: () => void }) {
     const [kind, setKind] = useState<Kind>(exercise ? "CORRECTION" : "ADDITION");
