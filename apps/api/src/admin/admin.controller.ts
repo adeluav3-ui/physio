@@ -14,7 +14,7 @@ import {
 } from "@nestjs/common";
 import { Prisma } from "@physio/db";
 import type { ExerciseUpsertInput, SessionUser, SetUserRoleInput } from "@physio/shared";
-import { exerciseUpsertSchema, setUserRoleSchema, hasRedFlagWords } from "@physio/shared";
+import { exerciseUpsertSchema, setUserRoleSchema, hasRedFlagWords, DEFAULT_LANDING_FOCUS, isLandingFocus } from "@physio/shared";
 import { CurrentUser } from "../common/current-user.decorator.js";
 import { ZodBody } from "../common/zod-validation.pipe.js";
 import { JwtAuthGuard } from "../auth/jwt-auth.guard.js";
@@ -581,6 +581,7 @@ export class AdminController {
             freeIntroVideoSessions: 2,
             videoAddonKobo: 50000,
             sessionTarget: 200,
+            landingFocus: DEFAULT_LANDING_FOCUS,
             updatedBy: null,
         };
     }
@@ -597,9 +598,13 @@ export class AdminController {
             freeIntroVideoSessions?: number;
             videoAddonKobo?: number;
             sessionTarget?: number;
+            landingFocus?: string;
         },
         @CurrentUser() caller: SessionUser,
     ) {
+        if (body.landingFocus !== undefined && !isLandingFocus(body.landingFocus)) {
+            throw new BadRequestException({ code: "INVALID_LANDING_FOCUS", message: "landingFocus must be specialists, patients or balanced" });
+        }
         if (body.commissionBps !== undefined && body.commissionBps > 1000) {
             throw new BadRequestException({ code: "COMMISSION_CEILING", message: "commissionBps cannot exceed 1000 bps (10%)" });
         }
@@ -613,6 +618,7 @@ export class AdminController {
             ...(body.freeIntroVideoSessions !== undefined && { freeIntroVideoSessions: body.freeIntroVideoSessions }),
             ...(body.videoAddonKobo !== undefined && { videoAddonKobo: body.videoAddonKobo }),
             ...(body.sessionTarget !== undefined && { sessionTarget: body.sessionTarget }),
+            ...(body.landingFocus !== undefined && { landingFocus: body.landingFocus }),
             updatedBy: caller.id,
         };
         return this.prisma.client.pilotSettings.upsert({

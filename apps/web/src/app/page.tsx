@@ -4,7 +4,7 @@ import Link from "next/link";
 import LandingNav from "@/components/landing-nav";
 import { ORGANIZATION_LD, SITE_DESCRIPTION, SITE_TITLE, WEBSITE_LD, faqLd, jsonLd, shareMetadata } from "@/lib/site";
 import SiteFooter from "@/components/site-footer";
-import { LANDING_FOCUS, type LandingFocus } from "@/lib/landing-config";
+import { getLandingFocus, type LandingFocus } from "@/lib/landing-config";
 import { COMMISSION_BPS, FOLLOW_UP_PRICE_KOBO, PILOT_COMMISSION_BPS } from "@physio/shared";
 
 export const metadata: Metadata = {
@@ -58,7 +58,8 @@ const SECTIONS: Record<SectionKey, () => React.ReactElement> = {
     faq: FaqSection,
 };
 
-export default function LandingPage() {
+export default async function LandingPage() {
+    const focus = await getLandingFocus();
     return (
         <div className="lp">
 
@@ -69,9 +70,9 @@ export default function LandingPage() {
             {/* 5 px brand strip */}
             <div className="brand-strip" />
 
-            <AnnouncementBar focus={LANDING_FOCUS} />
+            <AnnouncementBar focus={focus} />
 
-            <LandingNav />
+            <LandingNav focus={focus} />
 
             <div className="lp-wrap">
 
@@ -90,7 +91,7 @@ export default function LandingPage() {
                             audio or chat, then follow your personalised plan at home. Prosthetics and orthotics are
                             available by enquiry.
                         </p>
-                        <AudienceCards focus={LANDING_FOCUS} />
+                        <AudienceCards focus={focus} />
                         <p className="muted lp-login">
                             Already a member? <Link href="/auth/login">Log in</Link>
                         </p>
@@ -135,7 +136,7 @@ export default function LandingPage() {
 
             <TrustStrip />
 
-            {SECTION_ORDER[LANDING_FOCUS].map(key => {
+            {SECTION_ORDER[focus].map(key => {
                 const Section = SECTIONS[key];
                 return (
                     <Fragment key={key}>

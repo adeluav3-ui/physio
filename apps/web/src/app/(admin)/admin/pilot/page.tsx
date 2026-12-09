@@ -1,6 +1,8 @@
 import { apiFetch } from "@/lib/api";
 import { requireSession } from "@/lib/session";
 import PilotSettingsForm from "./pilot-settings-form";
+import LandingFocusForm from "./landing-focus-form";
+import { DEFAULT_LANDING_FOCUS, isLandingFocus } from "@physio/shared";
 
 type PilotDashboard = {
     pilotActive: boolean;
@@ -27,6 +29,7 @@ type PilotSettings = {
     freeIntroVideoSessions: number;
     videoAddonKobo: number;
     sessionTarget: number;
+    landingFocus?: string;
 };
 
 export default async function PilotPage() {
@@ -101,6 +104,16 @@ export default async function PilotPage() {
                 <div className="muted" style={{ font: "400 13px 'Figtree',sans-serif", marginTop: "6px" }}>
                     {dash.completedSessions} of {dash.sessionTarget} sessions completed
                 </div>
+            </div>
+
+            {/* Landing page focus */}
+            <div className="card" style={{ marginBottom: "24px" }}>
+                <h2 style={{ font: "700 18px 'Figtree',sans-serif", margin: "0 0 6px" }}>Landing page focus</h2>
+                <p className="muted" style={{ font: "400 13px/1.5 'Figtree',sans-serif", margin: "0 0 14px" }}>
+                    Choose who the home page speaks to first. This only changes the order of sections, the top bar
+                    and which button is highlighted. The page&apos;s text and links stay the same, so search results are not affected.
+                </p>
+                <LandingFocusForm initial={isLandingFocus(settings.landingFocus) ? settings.landingFocus : DEFAULT_LANDING_FOCUS} />
             </div>
 
             {/* Settings form */}
