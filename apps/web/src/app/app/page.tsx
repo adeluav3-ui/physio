@@ -128,6 +128,12 @@ export default async function PatientDashboard() {
                                         Book follow-up
                                     </Link>
                                     <Link
+                                        href={`/app/book/express/${s.physio.userId}`}
+                                        style={{ flex: 1, minWidth: 120, display: "flex", alignItems: "center", justifyContent: "center", minHeight: 40, borderRadius: 10, background: "#0d6e8a", color: "#fff", font: "600 14px 'Figtree',sans-serif", textDecoration: "none" }}
+                                    >
+                                        Express session
+                                    </Link>
+                                    <Link
                                         href={`/app/packages/buy/${s.physio.userId}`}
                                         style={{ flex: 1, minWidth: 120, display: "flex", alignItems: "center", justifyContent: "center", minHeight: 40, borderRadius: 10, background: "#fff", border: `1px solid ${BORDER}`, color: NAV, font: "600 14px 'Figtree',sans-serif", textDecoration: "none" }}
                                     >
@@ -145,9 +151,9 @@ export default async function PatientDashboard() {
                 <div style={{ background: "#fff", border: `1px solid ${BORDER}`, borderRadius: 16, padding: 16 }}>
                     <p style={{ font: "600 15px 'Figtree',sans-serif", margin: 0 }}>New problem?</p>
                     <p style={{ font: "400 14px 'Figtree',sans-serif", color: MUTED, margin: "4px 0 12px" }}>
-                        Start a new intake to tell us about it and get matched to the right specialist.
+                        Start a new intake to tell us about it. Afterwards you can book with your current specialist or choose a new one.
                     </p>
-                    <Link href="/app/intake/complaint" style={{ font: "600 14px 'Figtree',sans-serif", color: GREEN }}>
+                    <Link href="/app/intake/complaint" style={{ display: "flex", alignItems: "center", justifyContent: "center", minHeight: 46, borderRadius: 10, background: GREEN, color: "#fff", font: "600 15px 'Figtree',sans-serif", textDecoration: "none" }}>
                         Start new intake
                     </Link>
                 </div>
@@ -223,16 +229,20 @@ export default async function PatientDashboard() {
 
             {/* Find a specialist — two cards, stacked on mobile, side-by-side on desktop */}
             <div style={{ display: "flex", flexWrap: "wrap", gap: 14 }}>
-                <div style={{ flex: "1 1 280px", background: "#fff", border: `1px solid ${BORDER}`, borderRadius: 16, padding: 16, display: "flex", flexDirection: "column", gap: 12 }}>
-                    <div style={{ font: "700 17px 'Figtree', sans-serif", color: NAV }}>What is causing your pain or problem?</div>
-                    <div style={{ font: "400 14px 'Figtree', sans-serif", color: MUTED, lineHeight: 1.4 }}>
-                        Start your intake: answer a few short questions about what you are feeling. It only takes a few minutes,
-                        helps us understand your problem, and matches you to the right specialist.
+                {/* First intake: only before the patient has a specialist. Afterwards the
+                    "New problem?" card above starts a new intake instead. */}
+                {specialists.length === 0 && (
+                    <div style={{ flex: "1 1 280px", background: "#fff", border: `1px solid ${BORDER}`, borderRadius: 16, padding: 16, display: "flex", flexDirection: "column", gap: 12 }}>
+                        <div style={{ font: "700 17px 'Figtree', sans-serif", color: NAV }}>What is causing your pain or problem?</div>
+                        <div style={{ font: "400 14px 'Figtree', sans-serif", color: MUTED, lineHeight: 1.4 }}>
+                            Start your intake: answer a few short questions about what you are feeling. It only takes a few minutes,
+                            helps us understand your problem, and matches you to the right specialist.
+                        </div>
+                        <Link href="/app/intake/complaint" style={{ display: "flex", alignItems: "center", justifyContent: "center", minHeight: 48, borderRadius: 10, background: GREEN, color: "#fff", font: "600 15px 'Figtree', sans-serif", textDecoration: "none" }}>
+                            Start my intake
+                        </Link>
                     </div>
-                    <Link href="/app/intake/complaint" style={{ display: "flex", alignItems: "center", justifyContent: "center", minHeight: 48, borderRadius: 10, background: GREEN, color: "#fff", font: "600 15px 'Figtree', sans-serif", textDecoration: "none" }}>
-                        Start my intake
-                    </Link>
-                </div>
+                )}
                 <div style={{ flex: "1 1 280px", background: "#fff", border: `1px solid ${BORDER}`, borderRadius: 16, padding: 16, display: "flex", flexDirection: "column", gap: 12 }}>
                     <div style={{ font: "700 17px 'Figtree', sans-serif", color: NAV }}>Browse everyone</div>
                     <div style={{ font: "400 14px 'Figtree', sans-serif", color: MUTED, lineHeight: 1.4 }}>

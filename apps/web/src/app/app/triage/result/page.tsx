@@ -103,6 +103,17 @@ export default function TriageResultPage() {
         ? `Book with ${existingSpecialist.physio.user.name.split(" ")[0]}`
         : "Find a specialist";
 
+    // A patient with a specialist can keep them for this new problem or choose someone else.
+    const chooseOther = existingSpecialist ? (
+        <button onClick={() => router.push("/app/physios")} style={{
+            display: "block", width: "100%", padding: "14px 24px", borderRadius: 12, marginTop: 10,
+            border: `1.5px solid ${GREEN_BTN}`, background: "#fff", color: GREEN_BTN,
+            font: "600 16px 'Figtree',sans-serif", cursor: "pointer", textAlign: "center",
+        }}>
+            Choose a different specialist
+        </button>
+    ) : null;
+
     const wrapper: React.CSSProperties = {
         maxWidth: 520,
         margin: "0 auto",
@@ -178,6 +189,7 @@ export default function TriageResultPage() {
                     </div>
 
                     <button onClick={() => router.push(bookUrl)} style={primaryBtn}>{bookLabel}</button>
+                    {chooseOther}
                     <button onClick={() => router.push("/app")} style={secondaryBtn}>Back to home</button>
                 </div>
             </div>
@@ -220,6 +232,7 @@ export default function TriageResultPage() {
                     </div>
 
                     <button onClick={() => router.push(bookUrl)} style={primaryBtn}>{bookLabel}</button>
+                    {chooseOther}
                     <button onClick={() => router.push("/app")} style={secondaryBtn}>Back to home</button>
                 </div>
             </div>
@@ -264,8 +277,9 @@ export default function TriageResultPage() {
                 </div>
 
                 <button onClick={() => router.push(bookUrl)} style={{ ...primaryBtn, marginTop: 20 }}>
-                    Continue and book a consultation
+                    {existingSpecialist ? `Continue with ${existingSpecialist.physio.user.name.split(" ")[0]}` : "Continue and book a consultation"}
                 </button>
+                {chooseOther}
                 <button onClick={() => router.push("/app")} style={secondaryBtn}>
                     I&apos;ll seek in-person care first
                 </button>
