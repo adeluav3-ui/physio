@@ -145,7 +145,7 @@ export default async function PatientDashboard() {
                 <div style={{ background: "#fff", border: `1px solid ${BORDER}`, borderRadius: 16, padding: 16 }}>
                     <p style={{ font: "600 15px 'Figtree',sans-serif", margin: 0 }}>New problem?</p>
                     <p style={{ font: "400 14px 'Figtree',sans-serif", color: MUTED, margin: "4px 0 12px" }}>
-                        Report a new complaint and get matched to a specialist.
+                        Start a new intake to tell us about it and get matched to the right specialist.
                     </p>
                     <Link href="/app/intake/complaint" style={{ font: "600 14px 'Figtree',sans-serif", color: GREEN }}>
                         Start new intake
@@ -224,12 +224,13 @@ export default async function PatientDashboard() {
             {/* Find a specialist — two cards, stacked on mobile, side-by-side on desktop */}
             <div style={{ display: "flex", flexWrap: "wrap", gap: 14 }}>
                 <div style={{ flex: "1 1 280px", background: "#fff", border: `1px solid ${BORDER}`, borderRadius: 16, padding: 16, display: "flex", flexDirection: "column", gap: 12 }}>
-                    <div style={{ font: "700 17px 'Figtree', sans-serif", color: NAV }}>Start your intake</div>
+                    <div style={{ font: "700 17px 'Figtree', sans-serif", color: NAV }}>What is causing your pain or problem?</div>
                     <div style={{ font: "400 14px 'Figtree', sans-serif", color: MUTED, lineHeight: 1.4 }}>
-                        Tell us about your problem in a few short questions and we will match you to the right specialist.
+                        Start your intake: answer a few short questions about what you are feeling. It only takes a few minutes,
+                        helps us understand your problem, and matches you to the right specialist.
                     </div>
                     <Link href="/app/intake/complaint" style={{ display: "flex", alignItems: "center", justifyContent: "center", minHeight: 48, borderRadius: 10, background: GREEN, color: "#fff", font: "600 15px 'Figtree', sans-serif", textDecoration: "none" }}>
-                        Start intake
+                        Start my intake
                     </Link>
                 </div>
                 <div style={{ flex: "1 1 280px", background: "#fff", border: `1px solid ${BORDER}`, borderRadius: 16, padding: 16, display: "flex", flexDirection: "column", gap: 12 }}>
