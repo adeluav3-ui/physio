@@ -8,6 +8,8 @@ import { DailyCallFrame, AudioCallFrame } from "@/components/daily-call";
 
 const ExerciseViewer = dynamic(() => import("@/components/exercise-viewer"), { ssr: false });
 import ExerciseMedia, { WatchVideoButton } from "@/components/exercise-media";
+import { doseText, FrequencySelect, Stepper } from "@/components/program-item-editor";
+import { FREQUENCY_OPTIONS, frequencyLabel } from "@physio/shared";
 
 type VideoJoinData = {
     mode: "VIDEO" | "AUDIO" | "HOME";
@@ -392,6 +394,44 @@ const IC_EX = (
     </svg>
 );
 
+/** What the patient said after trying each exercise sent during the session. */
+function DiagnosticFeedbackList({ items }: { items: DiagnosticEntry[] }) {
+    if (items.length === 0) return null;
+    const answered = items.filter(d => d.feedbackAt).length;
+    return (
+        <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+            <div style={{ font: "600 12px 'Figtree', sans-serif", color: MUTED, textTransform: "uppercase", letterSpacing: "0.04em" }}>
+                Exercises sent to try · {answered} of {items.length} answered
+            </div>
+            {items.map((d) => {
+                const feel = d.feel === "painful" ? { bg: "#fce4e4", fg: "#7f1d1d", label: "Painful" }
+                    : d.feel === "easy" ? { bg: "#e3f4e8", fg: "#1d5c34", label: "Easy" }
+                    : d.feel === "okay" ? { bg: "#fdf1d8", fg: "#7a4f00", label: "OK" } : null;
+                return (
+                    <div key={d.id} style={{ padding: "10px 12px", borderRadius: 10, background: d.feedbackAt ? "#fff" : "#f4f8fb", border: `1px solid ${d.feedbackAt ? "#a3d9b1" : BORDER}` }}>
+                        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+                            <div style={{ font: "600 14px 'Figtree', sans-serif", color: NAV }}>{d.exercise.name}</div>
+                            {d.feedbackAt ? (
+                                <div style={{ display: "flex", alignItems: "center", gap: 8, font: "400 13px 'Figtree', sans-serif" }}>
+                                    {feel && <span style={{ padding: "2px 10px", borderRadius: 99, background: feel.bg, color: feel.fg, fontWeight: 700 }}>{feel.label}</span>}
+                                    {d.painScore !== null && <span style={{ color: NAV, fontWeight: 600 }}>Pain {d.painScore}/10</span>}
+                                </div>
+                            ) : (
+                                <span style={{ font: "400 13px 'Figtree', sans-serif", color: MUTED }}>Waiting for the patient…</span>
+                            )}
+                        </div>
+                        {d.feedbackNote && (
+                            <p style={{ margin: "6px 0 0", font: "400 14px/1.45 'Figtree', sans-serif", color: NAV, whiteSpace: "pre-line" }}>
+                                “{d.feedbackNote}”
+                            </p>
+                        )}
+                    </div>
+                );
+            })}
+        </div>
+    );
+}
+
 export default function PhysioSessionPage() {
     const router = useRouter();
     const params = useParams<{ id: string }>();
@@ -424,10 +464,14 @@ export default function PhysioSessionPage() {
     const [referError, setReferError] = useState<string | null>(null);
     const [diagnostics, setDiagnostics] = useState<DiagnosticEntry[]>([]);
     const [sendingDx, setSendingDx] = useState<string | null>(null);
+    // Feedback that just arrived from the patient, shown as an alert until dismissed.
+    const [dxAlert, setDxAlert] = useState<DiagnosticEntry | null>(null);
+    const seenFeedbackRef = useRef<Set<string> | null>(null);
     const [chatOpen, setChatOpen] = useState(false);
     const [unreadCount, setUnreadCount] = useState(0);
     const [screenShareOn, setScreenShareOn] = useState(false);
     const [planItems, setPlanItems] = useState<PlanItem[]>([]);
+    const [editPlanId, setEditPlanId] = useState<string | null>(null);
     const [sendingPlan, setSendingPlan] = useState(false);
     const [planSent, setPlanSent] = useState(false);
     const [planError, setPlanError] = useState<string | null>(null);
@@ -528,14 +572,27 @@ export default function PhysioSessionPage() {
             .catch(() => setNoteStatus("idle"));
     }, [params.id]);
 
+    // Patient feedback on exercises sent to try: checked in every kind of session
+    // (video, audio and chat).
     useEffect(() => {
-        if (!join || join.mode === "CHAT") return;
+        if (!join) return;
         const id = params.id;
         const poll = () => {
             if (document.visibilityState === "hidden") return;
             fetch(`/api/proxy/sessions/${id}/diagnostic`)
                 .then((r) => (r.ok ? (r.json() as Promise<DiagnosticEntry[]>) : []))
-                .then(setDiagnostics)
+                .then((list) => {
+                    const answered = list.filter((d) => d.feedbackAt);
+                    if (seenFeedbackRef.current === null) {
+                        // First load: what was already answered is not news.
+                        seenFeedbackRef.current = new Set(answered.map((d) => d.id));
+                    } else {
+                        const fresh = answered.filter((d) => !seenFeedbackRef.current!.has(d.id));
+                        fresh.forEach((d) => seenFeedbackRef.current!.add(d.id));
+                        if (fresh.length) setDxAlert(fresh[fresh.length - 1]!);
+                    }
+                    setDiagnostics(list);
+                })
                 .catch(() => {});
         };
         poll();
@@ -637,6 +694,26 @@ export default function PhysioSessionPage() {
     const modeLabels: Record<string, string> = { VIDEO: "Video", AUDIO: "Audio", CHAT: "Chat", HOME: "Home visit" };
     const modeName = session ? (modeLabels[session.mode] ?? session.mode) : (join.mode === "AUDIO" ? "Audio" : join.mode === "CHAT" ? "Chat" : "Video");
 
+    // ── NEW FEEDBACK ALERT (shared mobile + desktop) ──────────────────────────
+    const feedbackAlert = dxAlert && (
+        <div role="status" style={{ position: "fixed", left: "50%", top: 72, transform: "translateX(-50%)", zIndex: 120, width: "min(440px, calc(100vw - 24px))", background: NAV, color: "#fff", borderRadius: 14, padding: "12px 14px", boxShadow: "0 12px 32px rgba(2,36,73,.35)", display: "flex", gap: 12, alignItems: "center" }}>
+            <div style={{ flex: 1, minWidth: 0 }}>
+                <div style={{ font: "700 14px 'Figtree', sans-serif" }}>Patient feedback: {dxAlert.exercise.name}</div>
+                <div style={{ font: "400 13px 'Figtree', sans-serif", opacity: .9, marginTop: 2, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                    {[dxAlert.feel === "okay" ? "OK" : dxAlert.feel ? dxAlert.feel[0]!.toUpperCase() + dxAlert.feel.slice(1) : null,
+                      dxAlert.painScore !== null ? `pain ${dxAlert.painScore}/10` : null,
+                      dxAlert.feedbackNote ? `“${dxAlert.feedbackNote}”` : null].filter(Boolean).join(" · ")}
+                </div>
+            </div>
+            <button type="button" onClick={() => { setDxAlert(null); if (isMobile) setMobileTab("patient"); else setDesktopTab("exercises"); }}
+                style={{ flexShrink: 0, minHeight: 40, padding: "0 14px", borderRadius: 10, border: 0, background: "#fff", color: NAV, font: "700 14px 'Figtree', sans-serif", cursor: "pointer" }}>
+                View
+            </button>
+            <button type="button" aria-label="Dismiss" onClick={() => setDxAlert(null)}
+                style={{ flexShrink: 0, width: 32, height: 32, borderRadius: 8, border: 0, background: "rgba(255,255,255,.15)", color: "#fff", font: "600 18px sans-serif", cursor: "pointer" }}>×</button>
+        </div>
+    );
+
     // ── EXERCISE PREVIEW MODAL (shared mobile + desktop) ──────────────────────
     const exercisePreviewModal = previewEx && (
         <div
@@ -684,7 +761,7 @@ export default function PhysioSessionPage() {
                     <button
                         onClick={() => {
                             const inPlan = planItems.some(p => p.exerciseId === previewEx.id);
-                            if (!inPlan) setPlanItems(prev => [...prev, { exerciseId: previewEx.id, name: previewEx.name, sets: 3, reps: 10, frequency: "DAILY" }]);
+                            if (!inPlan) setPlanItems(prev => [...prev, { exerciseId: previewEx.id, name: previewEx.name, sets: 3, reps: 10, frequency: "Daily" }]);
                             setPreviewEx(null);
                         }}
                         style={{ minHeight: 48, padding: "0 18px", borderRadius: 10, border: `1px solid ${BORDER}`, background: planItems.some(p => p.exerciseId === previewEx.id) ? "#e6f4e1" : "#fff", color: planItems.some(p => p.exerciseId === previewEx.id) ? "#0f5a08" : NAV, font: "600 15px 'Figtree', sans-serif", cursor: "pointer" }}
@@ -759,7 +836,7 @@ export default function PhysioSessionPage() {
                                     </button>
                                     <button
                                         onClick={() => {
-                                            if (!inPlan) setPlanItems(prev => [...prev, { exerciseId: ex.id, name: ex.name, sets: 3, reps: 10, frequency: "DAILY" }]);
+                                            if (!inPlan) setPlanItems(prev => [...prev, { exerciseId: ex.id, name: ex.name, sets: 3, reps: 10, frequency: "Daily" }]);
                                             else setPlanItems(prev => prev.filter(p => p.exerciseId !== ex.id));
                                         }}
                                         style={{ minHeight: 44, padding: "0 12px", borderRadius: 10, border: 0, background: inPlan ? "#e3f4e8" : GREEN, color: inPlan ? "#1d5c34" : "#fff", font: "600 14px 'Figtree', sans-serif", cursor: "pointer" }}>
@@ -871,6 +948,11 @@ export default function PhysioSessionPage() {
                     {/* Patient tab */}
                     {mobileTab === "patient" && (
                         <div style={{ flex: 1, overflowY: "auto", padding: 16, display: "flex", flexDirection: "column", gap: 12 }}>
+                            {diagnostics.length > 0 && (
+                                <div style={{ background: "#fff", border: `1px solid ${BORDER}`, borderRadius: 16, padding: "14px 16px" }}>
+                                    <DiagnosticFeedbackList items={diagnostics} />
+                                </div>
+                            )}
                             {intake ? (
                                 <>
                                     <div style={{ background: "#fff", border: `1px solid ${BORDER}`, borderRadius: 16, padding: "14px 16px", display: "flex", flexDirection: "column", gap: 6 }}>
@@ -970,15 +1052,36 @@ export default function PhysioSessionPage() {
                                 {planItems.length > 0 && (
                                     <div style={{ background: "#fff", border: `1px solid ${BORDER}`, borderRadius: 16, padding: "4px 16px" }}>
                                         {planItems.map((item, idx) => (
-                                            <div key={item.exerciseId} style={{ display: "flex", alignItems: "center", gap: 12, padding: "12px 0", borderTop: idx === 0 ? "none" : `1px solid ${BORDER}` }}>
+                                            <div key={item.exerciseId} style={{ display: "flex", alignItems: "flex-start", gap: 12, padding: "12px 0", borderTop: idx === 0 ? "none" : `1px solid ${BORDER}` }}>
                                                 <div style={{ width: 56, height: 56, borderRadius: 10, background: "#e3f1f6", display: "flex", alignItems: "center", justifyContent: "center", color: "#07506b", flexShrink: 0 }}>
                                                     {IC_EX}
                                                 </div>
                                                 <div style={{ flex: 1, minWidth: 0 }}>
                                                     <div style={{ font: "600 16px 'Figtree', sans-serif" }}>{item.name}</div>
                                                     <div style={{ font: "400 14px 'Figtree', sans-serif", color: MUTED }}>
-                                                        {item.sets} sets × {item.reps} reps
+                                                        {doseText(item)}
                                                     </div>
+                                                    <button type="button" onClick={() => setEditPlanId(editPlanId === item.exerciseId ? null : item.exerciseId)}
+                                                        aria-expanded={editPlanId === item.exerciseId}
+                                                        style={{ marginTop: 6, minHeight: 36, padding: "0 12px", borderRadius: 8, border: `1px solid ${BORDER}`, background: "#fff", color: NAV, font: "600 13px 'Figtree', sans-serif", cursor: "pointer" }}>
+                                                        {editPlanId === item.exerciseId ? "Done" : "Edit sets, reps & frequency"}
+                                                    </button>
+                                                    {editPlanId === item.exerciseId && (
+                                                        <div style={{ marginTop: 10, display: "flex", flexDirection: "column", gap: 10 }}>
+                                                            <div style={{ display: "flex", flexWrap: "wrap", gap: 12 }}>
+                                                                <Stepper label="Sets" value={item.sets} min={1} max={20}
+                                                                    onChange={(v) => setPlanItems((prev) => prev.map((p) => p.exerciseId === item.exerciseId ? { ...p, sets: v } : p))} />
+                                                                <Stepper label="Reps" value={item.reps} min={1} max={100}
+                                                                    onChange={(v) => setPlanItems((prev) => prev.map((p) => p.exerciseId === item.exerciseId ? { ...p, reps: v } : p))} />
+                                                            </div>
+                                                            <FrequencySelect value={item.frequency}
+                                                                onChange={(v) => setPlanItems((prev) => prev.map((p) => p.exerciseId === item.exerciseId ? { ...p, frequency: v } : p))} />
+                                                            <button type="button" onClick={() => setPlanItems((prev) => prev.filter((p) => p.exerciseId !== item.exerciseId))}
+                                                                style={{ alignSelf: "flex-start", background: "none", border: "none", padding: 0, color: "#b91c1c", font: "600 13px 'Figtree', sans-serif", cursor: "pointer" }}>
+                                                                Remove from plan
+                                                            </button>
+                                                        </div>
+                                                    )}
                                                 </div>
                                                 <button
                                                     onClick={() => {
@@ -1048,6 +1151,7 @@ export default function PhysioSessionPage() {
 
                 {exerciseLibrarySheet}
                 {exercisePreviewModal}
+                {feedbackAlert}
             </div>
         );
     }
@@ -1282,7 +1386,7 @@ export default function PhysioSessionPage() {
                                                     {(() => {
                                                         const inPlan = planItems.some((p) => p.exerciseId === ex.id);
                                                         return (
-                                                            <button onClick={() => setPlanItems((prev) => inPlan ? prev.filter((p) => p.exerciseId !== ex.id) : [...prev, { exerciseId: ex.id, name: ex.name, sets: 3, reps: 10, frequency: "DAILY" }])} style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", minHeight: 34, padding: "0 12px", borderRadius: 10, background: inPlan ? "#e3f4e8" : GREEN, color: inPlan ? "#1d5c34" : "#fff", border: inPlan ? "1px solid #a3d9b1" : 0, font: "600 13px 'Figtree', sans-serif", cursor: "pointer" }}>
+                                                            <button onClick={() => setPlanItems((prev) => inPlan ? prev.filter((p) => p.exerciseId !== ex.id) : [...prev, { exerciseId: ex.id, name: ex.name, sets: 3, reps: 10, frequency: "Daily" }])} style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", minHeight: 34, padding: "0 12px", borderRadius: 10, background: inPlan ? "#e3f4e8" : GREEN, color: inPlan ? "#1d5c34" : "#fff", border: inPlan ? "1px solid #a3d9b1" : 0, font: "600 13px 'Figtree', sans-serif", cursor: "pointer" }}>
                                                                 {inPlan ? "✓ Added" : "Add"}
                                                             </button>
                                                         );
@@ -1293,21 +1397,8 @@ export default function PhysioSessionPage() {
                                     })}
                                 </div>
                                 {diagnostics.length > 0 && (
-                                    <div style={{ flexShrink: 0, borderTop: `1px solid ${BORDER}`, paddingTop: 12, display: "flex", flexDirection: "column", gap: 8 }}>
-                                        <div style={{ font: "600 12px 'Figtree', sans-serif", color: MUTED, textTransform: "uppercase", letterSpacing: "0.04em" }}>Sent for testing ({diagnostics.length})</div>
-                                        {diagnostics.map((d) => (
-                                            <div key={d.id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "8px 10px", borderRadius: 8, background: d.feedbackAt ? "#e3f4e8" : "#f4f8fb", border: `1px solid ${d.feedbackAt ? "#a3d9b1" : BORDER}` }}>
-                                                <div style={{ font: "600 13px 'Figtree', sans-serif" }}>{d.exercise.name}</div>
-                                                {d.feedbackAt ? (
-                                                    <div style={{ display: "flex", alignItems: "center", gap: 8, font: "400 12px 'Figtree', sans-serif" }}>
-                                                        <span style={{ padding: "2px 8px", borderRadius: 99, background: d.feel === "painful" ? "#fce4e4" : d.feel === "easy" ? "#e3f4e8" : "#fdf1d8", color: d.feel === "painful" ? "#7f1d1d" : d.feel === "easy" ? "#1d5c34" : "#7a4f00", fontWeight: 600 }}>{d.feel ?? "—"}</span>
-                                                        {d.painScore !== null && <span style={{ color: MUTED }}>Pain {d.painScore}/10</span>}
-                                                    </div>
-                                                ) : (
-                                                    <span style={{ font: "400 12px 'Figtree', sans-serif", color: MUTED }}>Waiting…</span>
-                                                )}
-                                            </div>
-                                        ))}
+                                    <div style={{ flexShrink: 0, borderTop: `1px solid ${BORDER}`, paddingTop: 12, maxHeight: "45%", overflowY: "auto" }}>
+                                        <DiagnosticFeedbackList items={diagnostics} />
                                     </div>
                                 )}
                             </div>
@@ -1336,12 +1427,8 @@ export default function PhysioSessionPage() {
                                             ))}
                                             <div>
                                                 <label style={{ display: "block", font: "600 11px 'Figtree', sans-serif", color: MUTED, textTransform: "uppercase", marginBottom: 2 }}>Freq</label>
-                                                <select value={item.frequency} onChange={(e) => setPlanItems((prev) => prev.map((p) => p.exerciseId === item.exerciseId ? { ...p, frequency: e.target.value } : p))} style={{ width: "100%", border: "1px solid #c3d1de", borderRadius: 8, padding: "5px 8px", font: "13px 'Figtree', sans-serif", color: NAV }}>
-                                                    <option value="DAILY">Daily</option>
-                                                    <option value="TWICE_DAILY">2× daily</option>
-                                                    <option value="ALTERNATE_DAYS">Alt days</option>
-                                                    <option value="THREE_TIMES_WEEKLY">3×/week</option>
-                                                    <option value="WEEKLY">Weekly</option>
+                                                <select value={frequencyLabel(item.frequency)} onChange={(e) => setPlanItems((prev) => prev.map((p) => p.exerciseId === item.exerciseId ? { ...p, frequency: e.target.value } : p))} style={{ width: "100%", border: "1px solid #c3d1de", borderRadius: 8, padding: "5px 8px", font: "13px 'Figtree', sans-serif", color: NAV }}>
+                                                    {FREQUENCY_OPTIONS.map((o) => <option key={o} value={o}>{o}</option>)}
                                                 </select>
                                             </div>
                                         </div>
@@ -1430,6 +1517,7 @@ export default function PhysioSessionPage() {
             </div>
 
             {exercisePreviewModal}
+            {feedbackAlert}
         </div>
     );
 }

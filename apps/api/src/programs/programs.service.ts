@@ -5,7 +5,7 @@ import {
     NotFoundException,
 } from "@nestjs/common";
 import { EventEmitter2 } from "@nestjs/event-emitter";
-import type { ProgramCreateInput, SessionUser } from "@physio/shared";
+import type { ProgramCreateInput, ProgramItemUpdateInput, SessionUser } from "@physio/shared";
 import { PAIN_ALERT_THRESHOLD } from "@physio/shared";
 import { PrismaService } from "../prisma/prisma.service.js";
 import { AuditService } from "../audit/audit.service.js";
@@ -140,6 +140,48 @@ export class ProgramsService {
         return newItem;
     }
 
+    /** Change the sets, reps, hold, frequency or notes of an exercise in a programme. */
+    async updateItem(user: SessionUser, programId: string, itemId: string, input: ProgramItemUpdateInput) {
+        if (user.role !== "PHYSIO") throw new ForbiddenException({ code: "FORBIDDEN", message: "Physio only" });
+
+        const program = await this.prisma.client.program.findUnique({ where: { id: programId } });
+        if (!program) throw new NotFoundException({ code: "NOT_FOUND", message: "Program not found" });
+        if (program.status === "DISCHARGED") {
+            throw new BadRequestException({ code: "PROGRAM_CLOSED", message: "This programme has ended and can no longer be changed" });
+        }
+
+        const appt = await this.prisma.client.appointment.findFirst({
+            where: { physioId: user.id, patientId: program.patientId },
+        });
+        if (!appt) throw new ForbiddenException({ code: "FORBIDDEN", message: "No appointment with this patient" });
+
+        const item = await this.prisma.client.programItem.findUnique({ where: { id: itemId } });
+        if (!item || item.programId !== programId) {
+            throw new NotFoundException({ code: "NOT_FOUND", message: "Exercise not found in this programme" });
+        }
+
+        const [updated] = await this.prisma.client.$transaction([
+            this.prisma.client.programItem.update({
+                where: { id: itemId },
+                data: {
+                    ...(input.sets !== undefined && { sets: input.sets }),
+                    ...(input.reps !== undefined && { reps: input.reps }),
+                    ...(input.holdSeconds !== undefined && { holdSeconds: input.holdSeconds }),
+                    ...(input.frequency !== undefined && { frequency: input.frequency }),
+                    ...(input.notes !== undefined && { notes: input.notes || null }),
+                },
+                include: { exercise: true },
+            }),
+            this.prisma.client.program.update({
+                where: { id: programId },
+                data: { version: { increment: 1 } },
+            }),
+        ]);
+
+        await this.audit.record({ actorId: user.id, action: "record.update", entity: "Program", entityId: programId });
+        return updated;
+    }
+
     async removeItem(user: SessionUser, programId: string, itemId: string) {
         if (user.role !== "PHYSIO") throw new ForbiddenException({ code: "FORBIDDEN", message: "Physio only" });
 
@@ -150,6 +192,11 @@ export class ProgramsService {
             where: { physioId: user.id, patientId: program.patientId },
         });
         if (!appt) throw new ForbiddenException({ code: "FORBIDDEN", message: "No appointment with this patient" });
+
+        const item = await this.prisma.client.programItem.findUnique({ where: { id: itemId } });
+        if (!item || item.programId !== programId) {
+            throw new NotFoundException({ code: "NOT_FOUND", message: "Exercise not found in this programme" });
+        }
 
         await this.prisma.client.$transaction([
             this.prisma.client.programItem.delete({ where: { id: itemId } }),

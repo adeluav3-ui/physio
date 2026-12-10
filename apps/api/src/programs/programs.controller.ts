@@ -1,5 +1,5 @@
-import { Body, Controller, Delete, Get, Param, Post, Query, UseGuards } from "@nestjs/common";
-import { programCreateSchema, type ProgramCreateInput, type SessionUser } from "@physio/shared";
+import { Body, Controller, Delete, Get, Param, Patch, Post, Query, UseGuards } from "@nestjs/common";
+import { programCreateSchema, programItemUpdateSchema, type ProgramCreateInput, type ProgramItemUpdateInput, type SessionUser } from "@physio/shared";
 import { ProgramsService, type AddItemInput, type LogInput } from "./programs.service.js";
 import { JwtAuthGuard } from "../auth/jwt-auth.guard.js";
 import { Roles, RolesGuard } from "../auth/roles.guard.js";
@@ -63,6 +63,17 @@ export class ProgramsController {
         @Body() body: AddItemInput,
     ) {
         return this.programs.addItem(user, id, body);
+    }
+
+    @Patch(":id/items/:itemId")
+    @Roles("PHYSIO")
+    updateItem(
+        @CurrentUser() user: SessionUser,
+        @Param("id") id: string,
+        @Param("itemId") itemId: string,
+        @Body(new ZodBody(programItemUpdateSchema)) body: ProgramItemUpdateInput,
+    ) {
+        return this.programs.updateItem(user, id, itemId, body);
     }
 
     @Delete(":id/items/:itemId")

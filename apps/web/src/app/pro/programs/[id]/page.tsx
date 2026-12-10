@@ -4,6 +4,8 @@ import { useEffect, useState, useCallback } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import ExerciseMedia, { HasVideoBadge, WatchVideoButton } from "@/components/exercise-media";
+import ProgramItemEditor, { doseText } from "@/components/program-item-editor";
+import { FREQUENCY_OPTIONS } from "@physio/shared";
 
 type Exercise = {
     id: string; name: string; region: string; cues: string;
@@ -47,7 +49,7 @@ const BORDER = "#d9e3ec";
 const GROUND = "#f4f8fb";
 const BLUE = "#076889";
 
-const FREQ_OPTIONS = ["Daily", "Every other day", "3× / week", "2× / week", "Weekly"];
+const FREQ_OPTIONS = FREQUENCY_OPTIONS;
 
 function statusChip(status: string) {
     if (status === "DISCHARGED") return { label: "Discharged", bg: "#e3f4e8", color: "#1d5c34" };
@@ -76,6 +78,7 @@ export default function ProProgramDetailPage() {
     const [removingId, setRemovingId] = useState<string | null>(null);
     const [viewItemId, setViewItemId] = useState<string | null>(null);
     const [viewMode, setViewMode] = useState<"animation" | "video">("animation");
+    const [editItemId, setEditItemId] = useState<string | null>(null);
 
     // Send plan state
     const [sending, setSending] = useState(false);
@@ -331,11 +334,24 @@ export default function ProProgramDetailPage() {
                                 <div style={{ flex: 1, minWidth: 0 }}>
                                     <div style={{ fontWeight: 600, fontSize: 14 }}>{item.exercise.name}</div>
                                     <div style={{ fontSize: 12, color: MUTED, marginTop: 2 }}>{item.exercise.region}</div>
-                                    <div style={{ fontSize: 13, color: NAV, marginTop: 6, display: "flex", flexWrap: "wrap", gap: "4px 12px" }}>
-                                        <span>{item.sets} sets × {item.reps} reps{item.holdSeconds > 0 ? ` · Hold ${item.holdSeconds}s` : ""}</span>
-                                        <span style={{ color: MUTED }}>·</span>
-                                        <span style={{ color: MUTED }}>{item.frequency}</span>
+                                    <div style={{ fontSize: 13, color: NAV, marginTop: 6, display: "flex", flexWrap: "wrap", alignItems: "center", gap: "6px 12px" }}>
+                                        <span>{doseText(item)}</span>
+                                        {isActive && (
+                                            <button type="button" onClick={() => setEditItemId(editItemId === item.id ? null : item.id)}
+                                                aria-expanded={editItemId === item.id}
+                                                style={{ minHeight: 32, padding: "0 12px", borderRadius: 8, border: `1px solid ${BORDER}`, background: "#fff", color: NAV, fontSize: 13, fontWeight: 600, cursor: "pointer" }}>
+                                                {editItemId === item.id ? "Close" : "Edit sets, reps & frequency"}
+                                            </button>
+                                        )}
                                     </div>
+                                    {editItemId === item.id && (
+                                        <ProgramItemEditor programId={program.id} item={item}
+                                            onCancel={() => setEditItemId(null)}
+                                            onSaved={updated => {
+                                                setProgram(p => p ? { ...p, items: p.items.map(i => i.id === updated.id ? { ...i, ...updated, exercise: i.exercise } : i) } : p);
+                                                setEditItemId(null);
+                                            }} />
+                                    )}
                                     {item.notes && <div style={{ fontSize: 12, color: MUTED, marginTop: 4, fontStyle: "italic" }}>{item.notes}</div>}
                                     {(item.exercise.poseKey || item.exercise.videoUrl) && (
                                         <div style={{ marginTop: 6, display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>

@@ -7,6 +7,8 @@ import Link from "next/link";
 
 const ExerciseViewer = dynamic(() => import("@/components/exercise-viewer"), { ssr: false });
 import ExerciseMedia, { WatchVideoButton } from "@/components/exercise-media";
+import ProgramItemEditor, { doseText } from "@/components/program-item-editor";
+import { FREQUENCY_OPTIONS } from "@physio/shared";
 
 // ── Types ──────────────────────────────────────────────────────────────────
 
@@ -64,15 +66,56 @@ type Referral = {
     receiver: { user: { name: string } } | null;
 };
 
+type ExerciseFeedback = {
+    id: string; sentAt: string; feel: "easy" | "okay" | "painful" | null; painScore: number | null;
+    feedbackNote: string | null; feedbackAt: string | null;
+    exercise: { id: string; name: string };
+    appointment: { id: string; startsAt: string };
+};
+
 type Chart = {
     profile: PatientProfile;
     latestIntake: Intake | null;
     appointments: Appointment[];
     referrals: Referral[];
+    exerciseFeedback?: ExerciseFeedback[];
 };
 
+const FEEL: Record<string, { label: string; bg: string; fg: string }> = {
+    easy: { label: "Easy", bg: "#e3f4e8", fg: "#1d5c34" },
+    okay: { label: "OK", bg: "#fdf1d8", fg: "#7a4f00" },
+    painful: { label: "Painful", bg: "#fce4e4", fg: "#7f1d1d" },
+};
+
+/** The patient's answers on exercises sent to try during one session. */
+function SessionExerciseFeedback({ items }: { items: ExerciseFeedback[] }) {
+    if (!items.length) return null;
+    return (
+        <div style={{ flexBasis: "100%", borderTop: "1px solid #e8f0f7", paddingTop: 10, display: "grid", gap: 8 }}>
+            <div style={{ font: "600 12px 'Figtree',sans-serif", color: "#4f6478", textTransform: "uppercase", letterSpacing: ".03em" }}>Exercises tried in this session</div>
+            {items.map(f => {
+                const feel = f.feel ? FEEL[f.feel] : undefined;
+                return (
+                    <div key={f.id} style={{ display: "grid", gap: 4 }}>
+                        <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", font: "600 14px 'Figtree',sans-serif" }}>
+                            {f.exercise.name}
+                            {f.feedbackAt ? (
+                                <>
+                                    {feel && <span style={{ padding: "2px 10px", borderRadius: 99, background: feel.bg, color: feel.fg, font: "700 12px 'Figtree',sans-serif" }}>{feel.label}</span>}
+                                    {f.painScore !== null && <span style={{ font: "600 13px 'Figtree',sans-serif" }}>Pain {f.painScore}/10</span>}
+                                </>
+                            ) : <span className="muted" style={{ font: "400 13px 'Figtree',sans-serif" }}>No answer</span>}
+                        </div>
+                        {f.feedbackNote && <div style={{ font: "400 14px/1.45 'Figtree',sans-serif", color: "#1f3b57" }}>“{f.feedbackNote}”</div>}
+                    </div>
+                );
+            })}
+        </div>
+    );
+}
+
 type ExerciseItem = {
-    id: string; sets: number | null; reps: number | null; holdSeconds: number | null; frequency: string;
+    id: string; sets: number | null; reps: number | null; holdSeconds: number | null; frequency: string; notes?: string | null;
     exercise: { id: string; name: string; region: string; joint: string | null; poseKey: string | null; poseData: unknown; videoUrl: string | null };
 };
 type Program = { id: string; startsAt: string; items: ExerciseItem[] };
@@ -122,6 +165,7 @@ export default function PatientRecordPage() {
     const [previewLibId, setPreviewLibId] = useState<string | null>(null);
     const [viewItemId, setViewItemId] = useState<string | null>(null);
     // Which pane an opened exercise starts on: "Watch video" opens straight onto the video.
+    const [editItemId, setEditItemId] = useState<string | null>(null);
     const [viewMode, setViewMode] = useState<"animation" | "video">("animation");
     const [threadId, setThreadId] = useState<string | null>(null);
     const [openingThread, setOpeningThread] = useState(false);
@@ -409,6 +453,7 @@ export default function PatientRecordPage() {
                             <span className={`chip${a.status === "CANCELLED" ? " bad" : a.status === "COMPLETED" ? " ok" : ""}`}>
                                 {a.status.replace(/_/g, " ").toLowerCase()}
                             </span>
+                            <SessionExerciseFeedback items={(chart.exerciseFeedback ?? []).filter(f => f.appointment.id === a.id)} />
                         </div>
                     ))}
                 </div>
@@ -570,8 +615,9 @@ export default function PatientRecordPage() {
                                         {item.exercise.name}<WatchVideoButton compact videoUrl={item.exercise.videoUrl} onWatch={() => { setViewMode("video"); setViewItemId(item.id); }} />
                                     </div>
                                     <div className="muted" style={{ font: "400 13px 'Figtree',sans-serif" }}>
-                                        {item.reps ? `${item.reps} reps` : ""}{item.sets ? ` · ${item.sets} sets` : ""}{item.frequency ? ` · ${item.frequency}` : ""}
+                                        {doseText(item)}
                                     </div>
+                                    {item.notes && <div className="muted" style={{ font: "italic 400 13px 'Figtree',sans-serif", marginTop: 2 }}>{item.notes}</div>}
                                 </div>
                                 {(item.exercise.poseKey || item.exercise.videoUrl) && (
                                     <button type="button" onClick={() => { setViewMode("animation"); setViewItemId(viewItemId === item.id ? null : item.id); }}
@@ -580,10 +626,25 @@ export default function PatientRecordPage() {
                                         {viewItemId === item.id ? "Hide" : "View"}
                                     </button>
                                 )}
+                                <button type="button" onClick={() => setEditItemId(editItemId === item.id ? null : item.id)}
+                                    aria-expanded={editItemId === item.id}
+                                    style={{ color: "#022449", font: "600 13px 'Figtree',sans-serif", background: "#fff", border: "1px solid #d9e3ec", borderRadius: 8, cursor: "pointer", padding: "6px 12px", minHeight: 36 }}>
+                                    {editItemId === item.id ? "Close" : "Edit"}
+                                </button>
                                 <button type="button" onClick={() => handleRemoveItem(item.id)} disabled={removingId === item.id}
                                     style={{ color: "#991b1b", font: "500 13px 'Figtree',sans-serif", background: "none", border: "none", cursor: "pointer", padding: "4px 8px", opacity: removingId === item.id ? 0.5 : 1 }}>
                                     {removingId === item.id ? "…" : "Remove"}
                                 </button>
+                                {editItemId === item.id && prog && (
+                                    <div style={{ flexBasis: "100%" }}>
+                                        <ProgramItemEditor programId={prog.id} item={item}
+                                            onCancel={() => setEditItemId(null)}
+                                            onSaved={updated => {
+                                                setPrograms(ps => ps.map(p => p.id === prog.id ? { ...p, items: p.items.map(i => i.id === updated.id ? { ...i, ...updated, exercise: i.exercise } : i) } : p));
+                                                setEditItemId(null);
+                                            }} />
+                                    </div>
+                                )}
                                 {viewItemId === item.id && (
                                     <div style={{ flexBasis: "100%" }}>
                                         <ExerciseMedia key={viewMode} initial={viewMode} name={item.exercise.name} poseKey={item.exercise.poseKey}
@@ -662,7 +723,7 @@ export default function PatientRecordPage() {
                                                         <select className="in" value={adding.frequency}
                                                             onChange={e => setAdding(a => a ? { ...a, frequency: e.target.value } : a)}
                                                             style={{ padding: "6px 8px" }}>
-                                                            {["Daily", "Twice daily", "Every other day", "3×/week", "2×/week", "Weekly"].map(f => (
+                                                            {FREQUENCY_OPTIONS.map(f => (
                                                                 <option key={f}>{f}</option>
                                                             ))}
                                                         </select>

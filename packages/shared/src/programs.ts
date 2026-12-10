@@ -73,6 +73,37 @@ export const programItemInputSchema = z.object({
     notes: z.string().optional(),
 });
 
+/** How often a programme exercise is done. Stored as the label itself. */
+export const FREQUENCY_OPTIONS = ["Daily", "Twice daily", "Every other day", "3× / week", "2× / week", "Weekly"] as const;
+
+const LEGACY_FREQUENCY: Record<string, string> = {
+    DAILY: "Daily",
+    TWICE_DAILY: "Twice daily",
+    ALTERNATE_DAYS: "Every other day",
+    THREE_TIMES_WEEKLY: "3× / week",
+    WEEKLY: "Weekly",
+    "3×/week": "3× / week",
+    "2×/week": "2× / week",
+};
+
+/** A readable frequency, also for older items saved as codes such as "TWICE_DAILY". */
+export const frequencyLabel = (f: string | null | undefined): string => {
+    if (!f) return "";
+    const known = LEGACY_FREQUENCY[f] ?? LEGACY_FREQUENCY[f.toUpperCase()];
+    if (known) return known;
+    return FREQUENCY_OPTIONS.find(o => o.toLowerCase() === f.trim().toLowerCase()) ?? f;
+};
+
+/** Changing the dose of an exercise already in a programme. Send only what changes. */
+export const programItemUpdateSchema = z.object({
+    sets: z.number().int().min(1).max(20).optional(),
+    reps: z.number().int().min(1).max(100).optional(),
+    holdSeconds: z.number().int().min(0).max(300).optional(),
+    frequency: z.string().trim().min(1).max(40).optional(),
+    notes: z.string().trim().max(500).nullable().optional(),
+}).refine(v => Object.values(v).some(x => x !== undefined), { message: "Nothing to change" });
+export type ProgramItemUpdateInput = z.infer<typeof programItemUpdateSchema>;
+
 export const programCreateSchema = z.object({
     patientId: idSchema,
     startsAt: z.string().datetime(),

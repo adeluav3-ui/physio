@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 
 import ExerciseMedia from "@/components/exercise-media";
+import { frequencyLabel } from "@physio/shared";
 
 type ExerciseItem = {
     id: string;
@@ -164,8 +165,13 @@ export default function PatientPlanPage() {
 
                                 <h2 style={{ font: "700 18px 'Figtree', sans-serif", margin: 0 }}>{item.exercise.name}</h2>
                                 <p style={{ font: "400 15px 'Figtree', sans-serif", color: MUTED, margin: "4px 0 14px" }}>
-                                    {item.reps} reps · {item.sets} sets{item.frequency ? ` · ${item.frequency}` : ""}
+                                    {item.reps} reps · {item.sets} sets{item.holdSeconds ? ` · hold ${item.holdSeconds}s` : ""}{item.frequency ? ` · ${frequencyLabel(item.frequency)}` : ""}
                                 </p>
+                                {item.notes && (
+                                    <p style={{ font: "500 14px/1.5 'Figtree', sans-serif", color: NAV, margin: "-6px 0 12px", padding: "8px 12px", borderRadius: 10, background: "#eef6ff", border: "1px solid #bfdbfe" }}>
+                                        From your specialist: {item.notes}
+                                    </p>
+                                )}
 
                                 {item.exercise.goal && (
                                     <p style={{ font: "500 14px/1.5 'Figtree', sans-serif", color: NAV, marginBottom: 10 }}>

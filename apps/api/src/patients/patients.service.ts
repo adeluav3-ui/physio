@@ -70,7 +70,7 @@ export class PatientsService {
             throw new ForbiddenException({ code: "FORBIDDEN", message: "No appointment relationship with this patient" });
         }
 
-        const [profile, latestIntake, appointments, referrals] = await Promise.all([
+        const [profile, latestIntake, appointments, referrals, exerciseFeedback] = await Promise.all([
             this.prisma.client.user.findUnique({
                 where: { id: patientId },
                 select: {
@@ -103,6 +103,17 @@ export class PatientsService {
                     receiver: { select: { user: { select: { name: true } } } },
                 },
             }),
+            // Exercises this physio sent the patient to try during sessions, with the patient's answers.
+            this.prisma.client.sessionExercise.findMany({
+                where: { appointment: { physioId: physio.id, patientId } },
+                orderBy: { sentAt: "desc" },
+                take: 50,
+                select: {
+                    id: true, sentAt: true, feel: true, painScore: true, feedbackNote: true, feedbackAt: true,
+                    exercise: { select: { id: true, name: true } },
+                    appointment: { select: { id: true, startsAt: true } },
+                },
+            }),
         ]);
 
         if (!profile) {
@@ -116,7 +127,7 @@ export class PatientsService {
             entityId: patientId,
         });
 
-        return { profile, latestIntake, appointments, referrals };
+        return { profile, latestIntake, appointments, referrals, exerciseFeedback };
     }
 
     async getNotesForPhysio(physio: SessionUser, patientId: string) {
