@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 
 // Feedback professionals send about the exercise library. Professionals can only view
 // the library; the admin reads their reports here, replies, and makes any change in
@@ -132,7 +133,7 @@ function FeedbackRow({ f, onUpdated }: { f: Feedback; onUpdated: (f: Feedback) =
                     </>
                 )}
                 {f.exercise && (
-                    <a href="/admin/library" className="btn btn2" style={{ textDecoration: "none" }}>Open Library</a>
+                    <Link href="/admin/library" className="btn btn2" style={{ textDecoration: "none" }}>Open Library</Link>
                 )}
             </div>
             {resolved && f.resolvedAt && (
