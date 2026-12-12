@@ -23,6 +23,8 @@ const BARE = ["/app/onboarding", "/app/intake", "/app/session", "/app/triage", "
 
 export default function PatientShell({ children, userName }: { children: React.ReactNode; userName?: string }) {
     const pathname = usePathname() ?? "";
-    if (BARE.some(p => pathname.startsWith(p))) return <>{children}</>;
-    return <AppShell primary={PRIMARY} more={MORE} userName={userName}>{children}</AppShell>;
+    // Booking keeps the sidebar on desktop; on phones it is a full-screen flow.
+    const focus = pathname.startsWith("/app/book");
+    if (!focus && BARE.some(p => pathname.startsWith(p))) return <>{children}</>;
+    return <AppShell primary={PRIMARY} more={MORE} userName={userName} focus={focus}>{children}</AppShell>;
 }

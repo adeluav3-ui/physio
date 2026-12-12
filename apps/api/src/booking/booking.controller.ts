@@ -24,6 +24,13 @@ export class BookingController {
         return this.slots.listForPhysio(physioId, days ? Number(days) : 14);
     }
 
+    /** Price breakdown for the booking screen (same rates and fee function as booking). */
+    @Get("quote")
+    @Roles("PATIENT")
+    quote(@CurrentUser() user: SessionUser, @Query("type") type?: string) {
+        return this.booking.quote(user, type === "FOLLOW_UP" ? "FOLLOW_UP" : "ASSESSMENT");
+    }
+
     @Post()
     @Roles("PATIENT")
     book(@CurrentUser() user: SessionUser, @Body(new ZodBody(bookAppointmentSchema)) body: BookAppointmentInput) {

@@ -2,15 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { useRouter, useParams } from "next/navigation";
-
-// Platform-fixed prices (from policy.ts)
-const FIRST_CONSULT_NAIRA = 10_000;
-const SERVICE_FEE_BPS = 500; // 5%, capped ₦500
-const SERVICE_FEE_CAP_NAIRA = 500;
-
-function calcServiceFee(priceNaira: number) {
-    return Math.min(Math.round((priceNaira * SERVICE_FEE_BPS) / 10_000), SERVICE_FEE_CAP_NAIRA);
-}
+import { CalendarDays, ChevronLeft } from "lucide-react";
+import { DayStrip, ModePicker, SlotGrid, StickyActionBar, type SessionMode } from "@physio/ui";
 
 type Slot = { startsAt: string; durationMinutes: number; mode: "VIDEO" | "HOME" | "CHAT" | "AUDIO" | "ANY" };
 type TriageLevel = "GREEN" | "FLAG" | "IN_PERSON_REQUIRED";
@@ -18,11 +11,26 @@ type LatestIntake = { id: string; triage: { level: TriageLevel } | null } | null
 type Pro = {
     userId: string;
     user: { name: string };
-    rateKobo: number;
     discipline: string;
     photoUrl: string | null;
     licenceStatus: string;
+    yearsExperience?: number | null;
 };
+/** From GET /booking/quote: the same rates and fee function the booking uses. */
+type Quote = {
+    pilot: boolean;
+    baseKobo: number;
+    serviceFeeBps: number;
+    serviceFeeKobo: number;
+    videoAddonKobo: number;
+    videoAddonRateKobo: number;
+    freeVideoSessions: number;
+    videoSessionsUsed: number;
+    totalKobo: number;
+    cancelFreeHours: number;
+};
+
+const TZ = "Africa/Lagos";
 
 const DISCIPLINE_LABELS: Record<string, string> = {
     PHYSIOTHERAPY: "Physiotherapist",
@@ -37,6 +45,8 @@ const DISCIPLINE_LABELS: Record<string, string> = {
     MASSAGE_THERAPY: "Massage therapist",
 };
 
+const MODE_LONG: Record<SessionMode, string> = { VIDEO: "Video call", AUDIO: "Audio call", CHAT: "Chat" };
+
 function userFriendlyError(code: string | undefined): string {
     switch (code) {
         case "INTAKE_REQUIRED": return "You need to complete a health intake before booking.";
@@ -46,36 +56,37 @@ function userFriendlyError(code: string | undefined): string {
     }
 }
 
-function fmt(iso: string, opts: Intl.DateTimeFormatOptions) {
-    return new Date(iso).toLocaleDateString("en-NG", opts);
+const naira = (kobo: number) => `₦${(kobo / 100).toLocaleString("en-NG", { maximumFractionDigits: 2 })}`;
+/** Day key in Lagos time, e.g. 2026-12-08. */
+const dayKey = (iso: string) => new Date(iso).toLocaleDateString("en-CA", { timeZone: TZ });
+const fmt = (iso: string, o: Intl.DateTimeFormatOptions) => new Date(iso).toLocaleString("en-GB", { timeZone: TZ, ...o });
+const timeLabel = (iso: string) => fmt(iso, { hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+
+function useIsDesktop() {
+    const [d, setD] = useState(false);
+    useEffect(() => {
+        const mq = window.matchMedia("(min-width: 1024px)");
+        const on = () => setD(mq.matches);
+        on(); mq.addEventListener("change", on);
+        return () => mq.removeEventListener("change", on);
+    }, []);
+    return d;
 }
 
-const NAV = "#022449";
-const MUTED = "#4f6478";
-const BORDER = "#d9e3ec";
-const GREEN = "#1b7d0e";
-const BG = "#f4f8fb";
-
-const MODE_LABELS: Record<"VIDEO" | "AUDIO" | "CHAT", string> = {
-    VIDEO: "Video call",
-    AUDIO: "Audio call",
-    CHAT: "Chat",
-};
-
 function ProCard({ pro }: { pro: Pro | null }) {
+    const sub = pro ? [DISCIPLINE_LABELS[pro.discipline] ?? pro.discipline, pro.yearsExperience ? `${pro.yearsExperience} yrs` : null].filter(Boolean).join(" · ") : "";
     return (
-        <div className="card" style={{ display: "flex", gap: 12, alignItems: "center" }}>
-            <div style={{ width: 48, height: 48, borderRadius: "50%", background: "#cfe3ee", flexShrink: 0, overflow: "hidden", display: "flex", alignItems: "center", justifyContent: "center", font: "700 18px 'Figtree',sans-serif", color: "#07506b" }}>
+        <div className="card bk-pro">
+            <div className="bk-avatar">
                 {pro?.photoUrl
-                    ? <img src={pro.photoUrl} alt={pro.user.name} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
-                    : (pro?.user.name?.charAt(0).toUpperCase() ?? "?")}
+                    ? <img src={pro.photoUrl} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+                    : (pro?.user.name ?? "?").split(" ").slice(0, 2).map(w => w[0]).join("").toUpperCase()}
             </div>
-            <div>
-                <div style={{ font: "700 15px 'Figtree',sans-serif", color: NAV }}>{pro?.user.name ?? "Loading…"}</div>
-                <div style={{ font: "400 13px 'Figtree',sans-serif", color: MUTED }}>
-                    {pro ? `${DISCIPLINE_LABELS[pro.discipline] ?? pro.discipline} · MRTB verified` : ""}
-                </div>
+            <div style={{ flex: 1, minWidth: 0 }}>
+                <div className="bk-pro-name">{pro?.user.name ?? "Loading…"}</div>
+                <div className="bk-muted">{sub}</div>
             </div>
+            {pro?.licenceStatus === "VERIFIED" && <span className="chip ok" style={{ flexShrink: 0 }}>MRTB verified</span>}
         </div>
     );
 }
@@ -83,10 +94,13 @@ function ProCard({ pro }: { pro: Pro | null }) {
 export default function BookPage() {
     const router = useRouter();
     const params = useParams<{ physioId: string }>();
+    const isDesktop = useIsDesktop();
     const [slots, setSlots] = useState<Slot[]>([]);
     const [pro, setPro] = useState<Pro | null>(null);
+    const [quote, setQuote] = useState<Quote | null>(null);
+    const [quoteFailed, setQuoteFailed] = useState(false);
     const [intake, setIntake] = useState<LatestIntake | undefined>(undefined);
-    const [sessionType, setSessionType] = useState<"VIDEO" | "CHAT" | "AUDIO">("VIDEO");
+    const [mode, setMode] = useState<SessionMode>("VIDEO");
     const [selectedDay, setSelectedDay] = useState<string | null>(null);
     const [selectedTime, setSelectedTime] = useState<string | null>(null);
     const [loading, setLoading] = useState(false);
@@ -95,7 +109,7 @@ export default function BookPage() {
 
     useEffect(() => {
         Promise.all([
-            fetch(`/api/proxy/booking/slots/${params.physioId}`).then(r => r.json()),
+            fetch(`/api/proxy/booking/slots/${params.physioId}`).then(r => r.ok ? r.json() : []),
             fetch("/api/proxy/triage/latest").then(r => r.ok ? r.json() : null),
             fetch(`/api/proxy/physios/${params.physioId}`).then(r => r.ok ? r.json() : null),
         ])
@@ -105,39 +119,49 @@ export default function BookPage() {
                 setIntake(intakeData);
                 setPro(proData);
                 if (all.length > 0) {
-                    const firstDay = new Date(all[0]!.startsAt).toISOString().slice(0, 10);
-                    setSelectedDay(firstDay);
+                    setSelectedDay(dayKey(all[0]!.startsAt));
                     const firstMode = all[0]!.mode;
-                    if (firstMode !== "ANY" && firstMode !== "HOME") setSessionType(firstMode);
+                    if (firstMode !== "ANY" && firstMode !== "HOME") setMode(firstMode);
                 }
             })
             .catch(e => setError((e as Error).message));
+        // This page books a first consultation (ASSESSMENT).
+        fetch("/api/proxy/booking/quote?type=ASSESSMENT")
+            .then(r => r.ok ? r.json() : Promise.reject())
+            .then((q: Quote) => setQuote(q))
+            .catch(() => setQuoteFailed(true));
     }, [params.physioId]);
 
     useEffect(() => {
         if (intake === null) router.replace("/app/intake/complaint");
     }, [intake, router]);
 
-    /* Group slots by day, filtered by session type (ANY slots appear under all mode tabs) */
-    const filtered = slots.filter(s => s.mode === sessionType || s.mode === "ANY");
+    /* Slots offered in the chosen mode (ANY slots work for every mode), grouped by Lagos day */
+    const filtered = slots.filter(s => s.mode === mode || s.mode === "ANY")
+        .filter((s, i, all) => all.findIndex(x => x.startsAt === s.startsAt) === i);
     const byDay = filtered.reduce<Record<string, Slot[]>>((acc, s) => {
-        const day = new Date(s.startsAt).toISOString().slice(0, 10);
-        if (!acc[day]) acc[day] = [];
-        acc[day].push(s);
+        (acc[dayKey(s.startsAt)] ??= []).push(s);
         return acc;
     }, {});
     const days = Object.keys(byDay).sort().slice(0, 7);
     const timesForDay = selectedDay ? (byDay[selectedDay] ?? []) : [];
-    const selectedSlot = timesForDay.find(s => s.startsAt === selectedTime) ?? null;
+    const fits = (s: Slot, m: SessionMode) => s.mode === m || s.mode === "ANY";
+    const selectedSlot = slots.find(s => s.startsAt === selectedTime && fits(s, mode)) ?? null;
 
-    const availableModes = Array.from(new Set(
-        slots.flatMap(s => s.mode === "ANY" ? ["VIDEO", "AUDIO", "CHAT"] : s.mode !== "HOME" ? [s.mode] : [])
-    )) as ("VIDEO" | "AUDIO" | "CHAT")[];
+    const availableModes = new Set(
+        slots.flatMap(s => s.mode === "ANY" ? ["VIDEO", "AUDIO", "CHAT"] : s.mode !== "HOME" ? [s.mode] : []),
+    );
 
-    // This page always books an ASSESSMENT (first consult) → ₦10,000
-    const fee = FIRST_CONSULT_NAIRA;
-    const serviceFee = calcServiceFee(fee);
-    const total = fee + serviceFee;
+    function changeMode(m: SessionMode) {
+        setMode(m);
+        // A slot offered only in another mode no longer fits: pick again.
+        if (selectedTime && !slots.some(s => s.startsAt === selectedTime && fits(s, m))) {
+            setSelectedTime(null);
+            if (!isDesktop) setStep(1);
+        }
+        const keys = Object.keys(slots.filter(s => s.mode === m || s.mode === "ANY").reduce<Record<string, 1>>((a, s) => { a[dayKey(s.startsAt)] = 1; return a; }, {}));
+        if (selectedDay && !keys.includes(selectedDay)) setSelectedDay(keys.sort()[0] ?? null);
+    }
 
     async function onPay() {
         if (!selectedTime || !intake) return;
@@ -151,7 +175,7 @@ export default function BookPage() {
                     physioId: params.physioId,
                     intakeId: intake.id,
                     type: "ASSESSMENT",
-                    mode: sessionType,
+                    mode,
                     startsAt: selectedTime,
                     durationMinutes: selectedSlot?.durationMinutes ?? 30,
                 }),
@@ -163,11 +187,8 @@ export default function BookPage() {
                 throw new Error(userFriendlyError(code));
             }
             const { authorizationUrl, appointmentId } = await res.json();
-            if (authorizationUrl) {
-                window.location.href = authorizationUrl;
-            } else {
-                router.replace(`/app/appointments/${appointmentId}`);
-            }
+            if (authorizationUrl) window.location.href = authorizationUrl;
+            else router.replace(`/app/appointments/${appointmentId}`);
         } catch (err) {
             setError((err as Error).message);
         } finally {
@@ -175,299 +196,184 @@ export default function BookPage() {
         }
     }
 
-    function handleModeChange(mode: "VIDEO" | "AUDIO" | "CHAT") {
-        setSessionType(mode);
-        // If the selected slot is mode-specific and incompatible, go back to step 1 to re-pick
-        if (selectedTime) {
-            const selectedSlotObj = slots.find(s => s.startsAt === selectedTime);
-            if (selectedSlotObj && selectedSlotObj.mode !== "ANY" && selectedSlotObj.mode !== mode) {
-                setSelectedTime(null);
-                setSelectedDay(null);
-                setStep(1);
-            }
-        }
-    }
-
     /* IN_PERSON_REQUIRED gate */
     if (intake?.triage?.level === "IN_PERSON_REQUIRED") {
         return (
-            <div style={{ maxWidth: 480, margin: "0 auto", padding: "28px 20px", fontFamily: "'Figtree',system-ui,sans-serif", minHeight: "100dvh", display: "flex", flexDirection: "column", gap: 14, background: BG, color: NAV }}>
+            <div className="bk-gate">
                 <div className="card" style={{ background: "#fde8e8", borderColor: "#f3b4b4" }}>
-                    <div style={{ font: "700 17px 'Figtree',sans-serif", color: "#8f1d1d" }}>Urgent care recommended</div>
+                    <h1 style={{ font: "700 18px 'Figtree',sans-serif", color: "#8f1d1d", margin: 0 }}>Urgent care recommended</h1>
                     <p style={{ font: "400 15px/1.5 'Figtree',sans-serif", color: "#8f1d1d", marginTop: 8 }}>
                         Your symptoms need urgent in-person evaluation. Online booking is not available.
                         Please visit your nearest A&amp;E or call your GP immediately.
                     </p>
-                    <p style={{ font: "500 14px 'Figtree',sans-serif", color: "#8f1d1d", marginTop: 6 }}>
+                    <p style={{ font: "500 15px 'Figtree',sans-serif", color: "#8f1d1d", marginTop: 6 }}>
                         Emergency? Call <strong>112</strong> now.
                     </p>
                 </div>
-                <button type="button" className="btn btn2" onClick={() => router.back()}>Go back</button>
+                <button type="button" className="btn btn2" style={{ minHeight: 48 }} onClick={() => router.back()}>Go back</button>
             </div>
         );
     }
 
     if (intake === undefined) {
+        return <div className="bk-gate" style={{ alignItems: "center", justifyContent: "center" }}><span className="bk-muted">Loading…</span></div>;
+    }
+
+    // ── Pieces shared by phone steps and the desktop layout ──────────────────
+    const free = quote ? Math.max(quote.freeVideoSessions - quote.videoSessionsUsed, 0) : 0;
+    const videoFree = !!quote && free > 0;
+    const modeDetails = {
+        VIDEO: {
+            sub: <>Face to face on your phone{videoFree && <span className="chip ok bk-free">{quote!.videoSessionsUsed + 1} of {quote!.freeVideoSessions} free</span>}</>,
+            right: !quote ? "" : quote.videoAddonKobo > 0 ? `+${naira(quote.videoAddonKobo)}` : videoFree ? "Free" : "Included",
+        },
+        AUDIO: { sub: "Voice only, uses less data", right: "Included" },
+        CHAT: { sub: "Type messages in real time, no call", right: "Included" },
+    };
+    const unavailable = (["VIDEO", "AUDIO", "CHAT"] as const).filter(m => slots.length > 0 && !availableModes.has(m));
+
+    const timePicker = (
+        <>
+            {days.length === 0 ? (
+                <p className="bk-muted" style={{ margin: 0 }}>
+                    No open times for {MODE_LONG[mode].toLowerCase()} in the next two weeks.{slots.length > 0 ? " Try another way to meet." : ""}
+                </p>
+            ) : (
+                <>
+                    <DayStrip label="Choose a day" value={selectedDay}
+                        onChange={(k) => { setSelectedDay(k); setSelectedTime(null); }}
+                        days={days.map(k => {
+                            const iso = byDay[k]![0]!.startsAt;
+                            return { key: k, dow: fmt(iso, { weekday: "short" }), num: fmt(iso, { day: "numeric" }), ariaLabel: fmt(iso, { weekday: "long", day: "numeric", month: "long" }) };
+                        })} />
+                    {selectedDay && (
+                        <div className="bk-muted" style={{ fontWeight: 600 }}>
+                            {fmt(byDay[selectedDay]![0]!.startsAt, { weekday: "long", day: "numeric", month: "long" })} · Lagos time
+                        </div>
+                    )}
+                    <SlotGrid label="Available times" value={selectedTime} onChange={setSelectedTime}
+                        slots={timesForDay.map(s => ({ key: s.startsAt, label: timeLabel(s.startsAt) }))} />
+                </>
+            )}
+        </>
+    );
+
+    const modePicker = (
+        <>
+            <ModePicker label="How do you want to meet?" value={mode} onChange={changeMode} details={modeDetails} disabled={unavailable} />
+            {quote && (
+                <div className="card bk-note">
+                    Video is free for your first {quote.freeVideoSessions} sessions{quote.videoAddonRateKobo > 0 ? `. After that it adds ${naira(quote.videoAddonRateKobo)}` : ""}.
+                    {" "}Audio and chat are always included.
+                </div>
+            )}
+        </>
+    );
+
+    const slotSummary = selectedSlot ? (
+        <div className="card bk-slot">
+            <CalendarDays size={20} strokeWidth={2} aria-hidden />
+            <div>
+                <div className="bk-pro-name">{fmt(selectedSlot.startsAt, { weekday: "short", day: "numeric", month: "short" })} · {timeLabel(selectedSlot.startsAt)}</div>
+                <div className="bk-muted">{selectedSlot.durationMinutes} min · {MODE_LONG[mode]}</div>
+            </div>
+        </div>
+    ) : (
+        <div className="card bk-slot"><CalendarDays size={20} strokeWidth={2} aria-hidden /><span className="bk-muted">Pick a time to see your booking.</span></div>
+    );
+
+    const priceCard = quote ? (
+        <div className="card bk-price">
+            <div className="bk-line"><span>First consultation</span><span>{naira(quote.baseKobo)}</span></div>
+            <div className="bk-line"><span>Service fee ({(quote.serviceFeeBps / 100).toLocaleString("en-NG")}%)</span><span>{naira(quote.serviceFeeKobo)}</span></div>
+            {mode === "VIDEO" && (
+                <div className="bk-line"><span>Video add-on</span><span>{quote.videoAddonKobo > 0 ? naira(quote.videoAddonKobo) : "Free"}</span></div>
+            )}
+            <div className="bk-line bk-total"><span>Total</span><span>{naira(quote.totalKobo)}</span></div>
+        </div>
+    ) : (
+        <div className="card bk-price"><span className="bk-muted">{quoteFailed ? "Could not load the price. Please refresh the page." : "Loading price…"}</span></div>
+    );
+
+    const cancelLine = quote ? (
+        <p className="bk-small">Free cancellation up to {quote.cancelFreeHours} hours before. After that, refunds follow the cancellation policy.</p>
+    ) : null;
+
+    const payLabel = loading ? "Redirecting…" : quote ? `Pay ${naira(quote.totalKobo)}` : "Pay";
+    const canPay = !!selectedTime && !!quote && !loading;
+    const errorBox = error && <div role="alert" className="bk-error">{error}</div>;
+
+    // ══ Desktop: time and mode cards left, sticky 340px summary right ══════════
+    if (isDesktop) {
         return (
-            <div style={{ maxWidth: 480, margin: "0 auto", fontFamily: "'Figtree',system-ui,sans-serif", minHeight: "100dvh", display: "flex", alignItems: "center", justifyContent: "center", background: BG }}>
-                <div style={{ font: "400 15px 'Figtree',sans-serif", color: MUTED }}>Loading…</div>
+            <div className="bk-desk">
+                <div className="r-page-header">
+                    <div>
+                        <h1>Book a session</h1>
+                        <p>{pro ? `With ${pro.user.name}` : ""}</p>
+                    </div>
+                </div>
+                <div className="bk-desk-grid">
+                    <div className="bk-stack">
+                        <section className="card bk-section" aria-labelledby="bk-time-h">
+                            <h2 id="bk-time-h" className="bk-h2">1 · Pick a time</h2>
+                            {timePicker}
+                        </section>
+                        <section className="card bk-section" aria-labelledby="bk-mode-h">
+                            <h2 id="bk-mode-h" className="bk-h2">2 · How do you want to meet?</h2>
+                            {modePicker}
+                        </section>
+                    </div>
+                    <aside className="bk-stack bk-aside" aria-label="Booking summary">
+                        <ProCard pro={pro} />
+                        {slotSummary}
+                        {priceCard}
+                        {errorBox}
+                        <button type="button" className="btn" style={{ minHeight: 48, width: "100%" }} disabled={!canPay} onClick={onPay}>{payLabel}</button>
+                        {cancelLine}
+                    </aside>
+                </div>
             </div>
         );
     }
 
-    const stepLabels = ["Time", "Mode", "Review"];
-
+    // ══ Phone: three steps with a progress bar and a sticky action ═════════════
+    const titles = ["Pick a time", "How do you want to meet?", "Review and pay"];
     return (
-        <div style={{ maxWidth: 480, margin: "0 auto", fontFamily: "'Figtree',system-ui,sans-serif", color: NAV, background: BG, minHeight: "100dvh", display: "flex", flexDirection: "column" }}>
-
-            {/* Sticky header: back + 3-segment progress bar */}
-            <div style={{ position: "sticky", top: 0, zIndex: 10, background: BG, padding: "12px 16px 14px", borderBottom: `1px solid ${BORDER}` }}>
-                <div style={{ display: "flex", alignItems: "center", marginBottom: 12 }}>
-                    <button type="button"
-                        onClick={() => step > 1 ? setStep((step - 1) as 1 | 2 | 3) : router.back()}
-                        style={{ background: "none", border: "none", padding: 0, cursor: "pointer", display: "flex", alignItems: "center", gap: 4, font: "500 14px 'Figtree',sans-serif", color: MUTED, fontFamily: "inherit" }}>
-                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                            <path d="m15 18-6-6 6-6" />
-                        </svg>
-                        {step > 1 ? "Back" : "Cancel"}
-                    </button>
-                    <span style={{ flex: 1 }} />
-                    <span style={{ font: "400 13px 'Figtree',sans-serif", color: MUTED }}>{stepLabels[step - 1]}</span>
+        <div className="bk-phone">
+            <div className="brand-strip" />
+            <header className="bk-head">
+                <button type="button" className="bk-back" aria-label={step > 1 ? "Back to the previous step" : "Cancel booking"}
+                    onClick={() => step > 1 ? setStep((step - 1) as 1 | 2 | 3) : router.back()}>
+                    <ChevronLeft size={20} strokeWidth={2} aria-hidden />
+                </button>
+                <div style={{ minWidth: 0 }}>
+                    <div className="bk-pro-name" style={{ fontSize: 17 }}>Book a session</div>
+                    <div className="bk-muted">Step {step} of 3</div>
                 </div>
-                <div style={{ display: "flex", gap: 6 }}>
-                    {stepLabels.map((_, i) => (
-                        <div key={i} style={{ flex: 1, height: 4, borderRadius: 99, background: i + 1 <= step ? NAV : BORDER }} />
-                    ))}
-                </div>
+            </header>
+            <div className="bk-progress" role="progressbar" aria-label="Booking progress" aria-valuemin={1} aria-valuemax={3} aria-valuenow={step}>
+                {[1, 2, 3].map(i => <span key={i} className={i <= step ? "on" : ""} />)}
             </div>
 
-            {/* Scrollable content area */}
-            <div style={{ flex: 1, padding: "20px 16px 20px" }}>
+            <main className="bk-body">
+                <h1 className="bk-h1">{titles[step - 1]}</h1>
+                {step === 1 && (<><ProCard pro={pro} />{timePicker}</>)}
+                {step === 2 && modePicker}
+                {step === 3 && (<><ProCard pro={pro} />{slotSummary}{priceCard}{cancelLine}</>)}
+                {errorBox}
+            </main>
 
-                {/* ── Step 1: Pick a time ── */}
-                {step === 1 && (
-                    <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-                        <h1 style={{ font: "700 24px 'Figtree',sans-serif", margin: 0 }}>Pick a time</h1>
-
-                        <ProCard pro={pro} />
-
-                        {intake?.triage?.level === "FLAG" && (
-                            <div className="card" style={{ background: "#fdf1d8", borderColor: "#ecd49b", color: "#5f3f00", font: "400 14px/1.5 'Figtree',sans-serif" }}>
-                                Your health assessment flagged some concerns. Your specialist will discuss options after booking.
-                            </div>
-                        )}
-
-                        {days.length > 0 ? (
-                            <>
-                                {/* Horizontal day strip */}
-                                <div>
-                                    <div style={{ font: "600 12px 'Figtree',sans-serif", color: MUTED, marginBottom: 10, textTransform: "uppercase", letterSpacing: "0.06em" }}>Choose a day</div>
-                                    <div style={{ display: "flex", gap: 8, overflowX: "auto", paddingBottom: 4, scrollbarWidth: "none" }}>
-                                        {days.map(day => {
-                                            const d = new Date(day + "T12:00:00");
-                                            const isOn = selectedDay === day;
-                                            return (
-                                                <button key={day} type="button"
-                                                    onClick={() => { setSelectedDay(day); setSelectedTime(null); }}
-                                                    style={{
-                                                        flexShrink: 0, minWidth: 56, padding: "10px 10px",
-                                                        borderRadius: 12, border: `1.5px solid ${isOn ? NAV : BORDER}`,
-                                                        background: isOn ? NAV : "#fff",
-                                                        display: "flex", flexDirection: "column", alignItems: "center", gap: 3,
-                                                        cursor: "pointer", fontFamily: "inherit",
-                                                    }}>
-                                                    <span style={{ font: "400 11px 'Figtree',sans-serif", color: isOn ? "rgba(255,255,255,0.65)" : MUTED }}>
-                                                        {d.toLocaleDateString("en-NG", { weekday: "short" })}
-                                                    </span>
-                                                    <span style={{ font: "700 17px 'Figtree',sans-serif", color: isOn ? "#fff" : NAV }}>
-                                                        {d.toLocaleDateString("en-NG", { day: "numeric" })}
-                                                    </span>
-                                                </button>
-                                            );
-                                        })}
-                                    </div>
-                                </div>
-
-                                {/* 3-up time grid */}
-                                {timesForDay.length > 0 && (
-                                    <div>
-                                        <div style={{ font: "600 12px 'Figtree',sans-serif", color: MUTED, marginBottom: 10, textTransform: "uppercase", letterSpacing: "0.06em" }}>Choose a time</div>
-                                        <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 8 }}>
-                                            {timesForDay.map(s => {
-                                                const isOn = selectedTime === s.startsAt;
-                                                return (
-                                                    <button key={s.startsAt} type="button"
-                                                        onClick={() => setSelectedTime(s.startsAt)}
-                                                        style={{
-                                                            minHeight: 44, borderRadius: 10,
-                                                            border: `1.5px solid ${isOn ? NAV : BORDER}`,
-                                                            background: isOn ? NAV : "#fff",
-                                                            color: isOn ? "#fff" : NAV,
-                                                            font: "600 14px 'Figtree',sans-serif",
-                                                            cursor: "pointer", fontFamily: "inherit",
-                                                        }}>
-                                                        {new Date(s.startsAt).toLocaleTimeString("en-NG", { hour: "numeric", minute: "2-digit" })}
-                                                    </button>
-                                                );
-                                            })}
-                                        </div>
-                                    </div>
-                                )}
-
-                                {selectedDay && timesForDay.length === 0 && (
-                                    <div style={{ font: "400 14px 'Figtree',sans-serif", color: MUTED, padding: "16px 0", textAlign: "center" }}>
-                                        No available times on this day.
-                                    </div>
-                                )}
-                            </>
-                        ) : (
-                            <div className="card" style={{ color: MUTED, font: "400 15px 'Figtree',sans-serif" }}>
-                                No available slots in the next 14 days.
-                            </div>
-                        )}
-                    </div>
-                )}
-
-                {/* ── Step 2: Mode ── */}
-                {step === 2 && (
-                    <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-                        <div>
-                            <h1 style={{ font: "700 24px 'Figtree',sans-serif", margin: "0 0 4px" }}>Session mode</h1>
-                            <p style={{ font: "400 15px 'Figtree',sans-serif", color: MUTED, margin: 0 }}>
-                                How would you like to attend your session?
-                            </p>
-                        </div>
-
-                        <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-                            {(["VIDEO", "AUDIO", "CHAT"] as const).map(mode => {
-                                const available = availableModes.length === 0 || availableModes.includes(mode);
-                                const isOn = sessionType === mode;
-                                const descs = {
-                                    VIDEO: "Pilot: free for first 10 sessions",
-                                    AUDIO: "Included",
-                                    CHAT: "Included",
-                                };
-                                const icons = {
-                                    VIDEO: (
-                                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                                            <path d="m16 13 5.223 3.482a.5.5 0 0 0 .777-.416V7.87a.5.5 0 0 0-.752-.432L16 10.5" />
-                                            <rect x="2" y="6" width="14" height="12" rx="2" />
-                                        </svg>
-                                    ),
-                                    AUDIO: (
-                                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                                            <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07A19.5 19.5 0 0 1 4.69 12 19.79 19.79 0 0 1 1.63 3.47 2 2 0 0 1 3.6 1.27h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L7.91 9a16 16 0 0 0 6 6l1.06-1.06a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z" />
-                                        </svg>
-                                    ),
-                                    CHAT: (
-                                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                                            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
-                                        </svg>
-                                    ),
-                                };
-                                return (
-                                    <button key={mode} type="button" disabled={!available}
-                                        onClick={() => available && handleModeChange(mode)}
-                                        style={{
-                                            display: "flex", alignItems: "center", gap: 14,
-                                            padding: "14px 16px", width: "100%",
-                                            borderRadius: 14,
-                                            border: `1.5px solid ${isOn ? NAV : BORDER}`,
-                                            background: isOn ? "#eef2f8" : "#fff",
-                                            cursor: available ? "pointer" : "default",
-                                            opacity: available ? 1 : 0.4,
-                                            textAlign: "left", fontFamily: "inherit",
-                                        }}>
-                                        <div style={{ color: isOn ? NAV : MUTED }}>{icons[mode]}</div>
-                                        <div style={{ flex: 1 }}>
-                                            <div style={{ font: "600 15px 'Figtree',sans-serif", color: NAV }}>{MODE_LABELS[mode]}</div>
-                                            <div style={{ font: "400 13px 'Figtree',sans-serif", color: mode === "VIDEO" ? GREEN : MUTED }}>
-                                                {descs[mode]}
-                                            </div>
-                                        </div>
-                                        {/* Radio dot */}
-                                        <div style={{ width: 20, height: 20, borderRadius: "50%", border: `2px solid ${isOn ? NAV : BORDER}`, background: isOn ? NAV : "#fff", flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center" }}>
-                                            {isOn && <div style={{ width: 8, height: 8, borderRadius: "50%", background: "#fff" }} />}
-                                        </div>
-                                    </button>
-                                );
-                            })}
-                        </div>
-                    </div>
-                )}
-
-                {/* ── Step 3: Review and pay ── */}
-                {step === 3 && (
-                    <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-                        <h1 style={{ font: "700 24px 'Figtree',sans-serif", margin: 0 }}>Review booking</h1>
-
-                        <ProCard pro={pro} />
-
-                        {/* Session summary */}
-                        <div className="card">
-                            <div style={{ font: "600 13px 'Figtree',sans-serif", color: MUTED, marginBottom: 10, textTransform: "uppercase", letterSpacing: "0.05em" }}>Session details</div>
-                            <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 8 }}>
-                                <span style={{ font: "400 14px 'Figtree',sans-serif", color: MUTED }}>Date &amp; time</span>
-                                <span style={{ font: "600 14px 'Figtree',sans-serif" }}>
-                                    {selectedTime
-                                        ? fmt(selectedTime, { weekday: "short", day: "numeric", month: "short" }) + " · " + new Date(selectedTime).toLocaleTimeString("en-NG", { hour: "numeric", minute: "2-digit" })
-                                        : "—"}
-                                </span>
-                            </div>
-                            <div style={{ display: "flex", justifyContent: "space-between" }}>
-                                <span style={{ font: "400 14px 'Figtree',sans-serif", color: MUTED }}>Mode</span>
-                                <span style={{ font: "600 14px 'Figtree',sans-serif" }}>{MODE_LABELS[sessionType]}</span>
-                            </div>
-                        </div>
-
-                        {/* Price breakdown */}
-                        <div className="card">
-                            <div style={{ font: "600 15px 'Figtree',sans-serif", marginBottom: 12 }}>Price breakdown</div>
-                            <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 8 }}>
-                                <span style={{ font: "400 14px 'Figtree',sans-serif", color: MUTED }}>First consultation</span>
-                                <span style={{ font: "500 14px 'Figtree',sans-serif" }}>₦{fee.toLocaleString("en-NG")}</span>
-                            </div>
-                            <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 12 }}>
-                                <span style={{ font: "400 14px 'Figtree',sans-serif", color: MUTED }}>Service fee</span>
-                                <span style={{ font: "500 14px 'Figtree',sans-serif" }}>₦{serviceFee.toLocaleString("en-NG")}</span>
-                            </div>
-                            <div style={{ display: "flex", justifyContent: "space-between", borderTop: `1px solid ${BORDER}`, paddingTop: 12 }}>
-                                <span style={{ font: "700 15px 'Figtree',sans-serif" }}>Total</span>
-                                <span style={{ font: "700 15px 'Figtree',sans-serif" }}>₦{total.toLocaleString("en-NG")}</span>
-                            </div>
-                        </div>
-
-                        <p style={{ font: "400 13px 'Figtree',sans-serif", color: MUTED, margin: 0, lineHeight: 1.5 }}>
-                            Free cancellation up to 24 hours before your session. Cancellations within 24 hours are non-refundable.
-                        </p>
-
-                        {error && (
-                            <div className="card" style={{ background: "#fde8e8", borderColor: "#f3b4b4", color: "#8f1d1d", font: "400 14px 'Figtree',sans-serif" }}>
-                                {error}
-                            </div>
-                        )}
-                    </div>
-                )}
-            </div>
-
-            {/* Sticky footer button */}
-            <div style={{ position: "sticky", bottom: 0, zIndex: 10, background: BG, borderTop: `1px solid ${BORDER}`, padding: "12px 16px", paddingBottom: "calc(16px + env(safe-area-inset-bottom))" }}>
+            <StickyActionBar>
                 {step < 3 ? (
-                    <button type="button" className="btn"
-                        style={{ width: "100%", minHeight: 48 }}
-                        disabled={step === 1 && !selectedTime}
+                    <button type="button" className="btn" style={{ minHeight: 48 }} disabled={step === 1 && !selectedTime}
                         onClick={() => setStep((step + 1) as 2 | 3)}>
                         Continue
                     </button>
                 ) : (
-                    <button type="button" className="btn"
-                        style={{ width: "100%", minHeight: 48 }}
-                        disabled={!selectedTime || loading}
-                        onClick={onPay}>
-                        {loading ? "Processing…" : `Pay ₦${total.toLocaleString("en-NG")}`}
-                    </button>
+                    <button type="button" className="btn" style={{ minHeight: 48 }} disabled={!canPay} onClick={onPay}>{payLabel}</button>
                 )}
-            </div>
+            </StickyActionBar>
         </div>
     );
 }

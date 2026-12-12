@@ -15,6 +15,7 @@ import {
     STANDARD_RATES,
     calcFeeBreakdownWithRates,
     HOME_VISITS_ENABLED,
+    FREE_INTRO_VIDEO_SESSIONS,
 } from "@physio/shared";
 import { PrismaService } from "../prisma/prisma.service.js";
 import { PaymentsService } from "../payments/payments.service.js";
@@ -52,6 +53,41 @@ export class BookingService {
             serviceFeeBps: settings.serviceFeeBps,
             serviceFeeCapKobo: settings.serviceFeeCapKobo,
             videoAddonKobo: settings.videoAddonKobo,
+        };
+    }
+
+    /**
+     * Price quote for the booking screen. Uses the same rate bundle and fee function as
+     * book(), so the total shown is the total charged. Also reports the free video
+     * sessions allowance (pilot or standard) and how many video sessions this patient
+     * has already had, for the "n of N free" label.
+     */
+    async quote(user: SessionUser, type: "ASSESSMENT" | "FOLLOW_UP") {
+        if (user.role !== "PATIENT") {
+            throw new ForbiddenException({ code: "FORBIDDEN", message: "Patient only" });
+        }
+        const rates = await this.activeRates();
+        const settings = await this.prisma.client.pilotSettings.findUnique({ where: { id: 1 } });
+        const now = new Date();
+        const pilot = !!settings?.pilotModeEnabled && now >= settings.pilotStartDate && now <= settings.pilotEndDate;
+        const baseKobo = type === "ASSESSMENT" ? FIRST_CONSULT_PRICE_KOBO : FOLLOW_UP_PRICE_KOBO;
+        const fees = calcFeeBreakdownWithRates(baseKobo, rates);
+        const videoSessionsUsed = await this.prisma.client.appointment.count({
+            where: { patientId: user.id, mode: "VIDEO", status: { in: ["CONFIRMED", "IN_PROGRESS", "COMPLETED"] } },
+        });
+        return {
+            pilot,
+            baseKobo,
+            serviceFeeBps: rates.serviceFeeBps,
+            serviceFeeKobo: fees.serviceFeeKobo,
+            /** Video add-on included in totalKobo (what book() charges). */
+            videoAddonKobo: fees.videoAddonKobo,
+            /** Video add-on rate once the free sessions are used. */
+            videoAddonRateKobo: rates.videoAddonKobo,
+            freeVideoSessions: pilot ? settings!.freeIntroVideoSessions : FREE_INTRO_VIDEO_SESSIONS,
+            videoSessionsUsed,
+            totalKobo: fees.patientTotal,
+            cancelFreeHours: PATIENT_CANCEL_FREE_HOURS,
         };
     }
 

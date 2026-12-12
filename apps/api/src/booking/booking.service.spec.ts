@@ -224,3 +224,40 @@ describe("BookingService audit logging", () => {
         expect(audit.record).not.toHaveBeenCalled();
     });
 });
+
+describe("BookingService quote", () => {
+    const patient = { id: "p1", role: "PATIENT" } as any;
+    function make(pilot: Record<string, unknown> | null, videoCount = 0) {
+        const prisma = {
+            client: {
+                pilotSettings: { findUnique: jest.fn().mockResolvedValue(pilot) },
+                appointment: { count: jest.fn().mockResolvedValue(videoCount) },
+            },
+        };
+        return new BookingService(prisma as any, {} as any, {} as any, {} as any, {} as any, {} as any, {} as any, {} as any, {} as any);
+    }
+
+    it("uses pilot rates and the pilot free-video allowance while the pilot runs", async () => {
+        const now = Date.now();
+        const svc = make({
+            pilotModeEnabled: true, pilotStartDate: new Date(now - 86_400_000), pilotEndDate: new Date(now + 86_400_000),
+            commissionBps: 500, serviceFeeBps: 250, serviceFeeCapKobo: 50_000, videoAddonKobo: 25_000, freeIntroVideoSessions: 10,
+        }, 3);
+        const q = await svc.quote(patient, "ASSESSMENT");
+        expect(q).toMatchObject({
+            pilot: true, baseKobo: 1_000_000, serviceFeeBps: 250, serviceFeeKobo: 25_000,
+            videoAddonRateKobo: 25_000, freeVideoSessions: 10, videoSessionsUsed: 3, totalKobo: 1_025_000,
+        });
+    });
+
+    it("falls back to standard rates when the pilot is off", async () => {
+        const q = await make(null).quote(patient, "FOLLOW_UP");
+        expect(q.pilot).toBe(false);
+        expect(q.baseKobo).toBe(500_000);
+        expect(q.totalKobo).toBe(q.baseKobo + q.serviceFeeKobo + q.videoAddonKobo);
+    });
+
+    it("is for patients only", async () => {
+        await expect(make(null).quote({ id: "x", role: "PHYSIO" } as any, "ASSESSMENT")).rejects.toThrow();
+    });
+});

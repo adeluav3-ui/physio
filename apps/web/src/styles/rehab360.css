@@ -681,3 +681,36 @@ a { color: var(--green); }
 .prof-page .card > .prof-h:only-child { margin: 0; }
 .prof-sticky { margin: 16px -16px -28px; }
 @media (min-width: 1024px) { .prof-sticky { display: none !important; } }
+
+/* ── Patient booking (section 7) ───────────────────────────────────────── */
+.bk-gate { max-width: 480px; margin: 0 auto; padding: 28px 20px; min-height: 100dvh; display: flex; flex-direction: column; gap: 14px; background: var(--ground); color: var(--navy); font-family: 'Figtree', system-ui, sans-serif; }
+.bk-muted { font: 400 15px 'Figtree', sans-serif; color: var(--muted); }
+.bk-small { font: 400 14px/1.5 'Figtree', sans-serif; color: var(--muted); margin: 0; }
+.bk-pro { display: flex; align-items: center; gap: 12px; padding: 14px 16px; }
+.bk-avatar { width: 52px; height: 52px; border-radius: 50%; background: var(--green-tint); color: var(--green-dark); flex: none; overflow: hidden; display: flex; align-items: center; justify-content: center; font: 700 18px 'Figtree', sans-serif; }
+.bk-pro-name { font: 700 16px 'Figtree', sans-serif; color: var(--navy); overflow-wrap: anywhere; }
+.bk-free { margin-left: 8px; font-size: 12px; vertical-align: middle; }
+.bk-note { padding: 14px 16px; font: 400 15px/1.5 'Figtree', sans-serif; color: var(--muted); }
+.bk-slot { display: flex; align-items: center; gap: 12px; padding: 14px 16px; color: var(--navy); }
+.bk-price { padding: 6px 16px 14px; }
+.bk-line { display: flex; justify-content: space-between; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line); font: 400 16px 'Figtree', sans-serif; color: var(--muted); }
+.bk-line > span:last-child { color: var(--navy); white-space: nowrap; }
+.bk-total { border-bottom: 0; border-top: 2px solid var(--navy); font-weight: 700; color: var(--navy); font-size: 17px; }
+.bk-error { padding: 10px 14px; background: #fef2f2; border: 1px solid #fca5a5; border-radius: 10px; color: #b91c1c; font: 400 15px 'Figtree', sans-serif; }
+/* Phone flow */
+.bk-phone { min-height: 100dvh; display: flex; flex-direction: column; background: var(--ground); color: var(--navy); font-family: 'Figtree', system-ui, sans-serif; }
+.bk-head { display: flex; align-items: center; gap: 6px; padding: 6px 16px 6px 6px; background: var(--surface); border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 20; }
+.bk-back { width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center; border: 0; background: none; color: var(--navy); border-radius: 10px; cursor: pointer; flex: none; }
+.bk-progress { display: flex; gap: 6px; padding: 14px 16px 0; }
+.bk-progress span { flex: 1; height: 5px; border-radius: 99px; background: var(--line); }
+.bk-progress span.on { background: var(--green); }
+.bk-body { flex: 1; padding: 16px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; align-content: start; }
+.bk-h1 { font: 700 21px 'Figtree', sans-serif; margin: 0; color: var(--navy); }
+@media (min-width: 640px) { .bk-body, .bk-progress { width: 100%; max-width: 760px; margin: 0 auto; } }
+/* Desktop */
+.bk-desk { padding: 28px; color: var(--navy); }
+.bk-desk-grid { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 20px; align-items: start; max-width: 1200px; }
+.bk-stack { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-content: start; }
+.bk-aside { position: sticky; top: 20px; }
+.bk-section { padding: 20px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+.bk-h2 { font: 700 18px 'Figtree', sans-serif; margin: 0; color: var(--navy); }
