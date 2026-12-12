@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { PillGroup, StickyActionBar, Toggle } from "@physio/ui";
 import { FileUpload } from "@/components/file-upload";
 import { ExperienceFields } from "@/components/experience-fields";
 import { isExperienceIncomplete } from "@/lib/experience";
@@ -29,7 +30,7 @@ type Profile = {
 
 const DISCIPLINES = Object.entries(DISCIPLINE_LABELS) as [string, string][];
 const SESSION_TYPES = ["VIDEO", "AUDIO", "CHAT"];
-const SESSION_TYPE_LABELS: Record<string, string> = { VIDEO: "Video call", AUDIO: "Audio call", CHAT: "Chat only" };
+const SESSION_TYPE_LABELS: Record<string, string> = { VIDEO: "Video", AUDIO: "Audio", CHAT: "Chat" };
 const LANGUAGES = ["English", "Yoruba", "Igbo", "Hausa", "French", "Pidgin"];
 
 export default function ProProfilePage() {
@@ -87,14 +88,6 @@ export default function ProProfilePage() {
             .catch(() => { })
             .finally(() => setLoading(false));
     }, []);
-
-    function toggleLanguage(lang: string) {
-        setLanguages((prev) => prev.includes(lang) ? prev.filter((l) => l !== lang) : [...prev, lang]);
-    }
-
-    function toggleSessionType(t: string) {
-        setSessionTypes((prev) => prev.includes(t) ? prev.filter((x) => x !== t) : [...prev, t]);
-    }
 
     async function save() {
         setSaving(true);
@@ -164,7 +157,7 @@ export default function ProProfilePage() {
     const initials = profile.user.name.split(" ").slice(0, 2).map((w: string) => w[0]).join("").toUpperCase();
 
     return (
-        <div style={{ maxWidth: "680px" }}>
+        <div className="prof-page">
             {needsExperience && (
                 <div role="alert" style={{ background: "#fff7e6", border: "1px solid #fcd34d", borderRadius: "14px", padding: "14px 16px", marginBottom: 20 }}>
                     <div style={{ font: "700 15px 'Figtree',sans-serif", color: "#7a4f00" }}>Complete your profile</div>
@@ -192,48 +185,54 @@ export default function ProProfilePage() {
                     </div>
                 </div>
                 <span className={`chip ${profile.licenceStatus === "VERIFIED" ? "ok" : "warn"}`} style={{ flexShrink: 0 }}>
-                    {profile.licenceStatus === "VERIFIED" ? "MRTB verified" : profile.licenceStatus.toLowerCase()}
+                    {profile.licenceStatus === "VERIFIED" ? "Licence verified" : `Licence ${profile.licenceStatus.toLowerCase().replace(/_/g, " ")}`}
                 </span>
             </div>
 
             <div style={{ display: "flex", flexDirection: "column", gap: "20px" }}>
 
-                {/* Name */}
-                <div className="card">
-                    <label className="flabel" htmlFor="p-name">Full name</label>
-                    <input
-                        id="p-name"
-                        type="text"
-                        value={displayName}
-                        onChange={(e) => setDisplayName(e.target.value)}
-                        className="in"
-                        placeholder="Your full name as it appears to patients"
-                    />
+                {/* About you: name, licence number, bio */}
+                <div className="card" style={{ display: "grid", gap: 14 }}>
+                    <h2 className="prof-h">About you</h2>
+                    <div>
+                        <label className="flabel" htmlFor="p-name">Full name</label>
+                        <input id="p-name" type="text" value={displayName} onChange={(e) => setDisplayName(e.target.value)}
+                            className="in" placeholder="Your full name as it appears to patients" />
+                    </div>
+                    <div>
+                        <label className="flabel" htmlFor="p-licensing">Licence number (MRTB)</label>
+                        <input id="p-licensing" type="text" value={licensingBody} onChange={(e) => setLicensingBody(e.target.value)}
+                            className="in" placeholder="Your MRTB number" />
+                    </div>
+                    <div>
+                        <label className="flabel" htmlFor="bio">Short bio</label>
+                        <textarea id="bio" value={bio} onChange={(e) => setBio(e.target.value)} rows={4} className="in"
+                            style={{ minHeight: 108, padding: "10px 12px", resize: "vertical", lineHeight: 1.45 }}
+                            placeholder="Describe your experience, qualifications, and approach to care…" />
+                    </div>
                 </div>
 
                 {/* Discipline */}
                 <div className="card">
-                    <div className="flabel">Discipline</div>
-                    <div style={{ display: "flex", flexWrap: "wrap", gap: "8px", marginTop: "4px" }}>
-                        {DISCIPLINES.map(([key, label]) => (
-                            <button
-                                key={key}
-                                type="button"
-                                onClick={() => setDiscipline(key)}
-                                style={{
-                                    minHeight: 44, padding: "0 16px", borderRadius: "99px", cursor: "pointer",
-                                    font: "600 14px 'Figtree',sans-serif", border: "1.5px solid",
-                                    borderColor: discipline === key ? "#1b7d0e" : "#c3d1de",
-                                    background: discipline === key ? "#e6f4e1" : "#fff",
-                                    color: discipline === key ? "#0f5a08" : "#022449",
-                                    display: "inline-flex", alignItems: "center", fontFamily: "inherit",
-                                }}
-                            >
-                                {label}
-                            </button>
-                        ))}
-                    </div>
+                    <h2 className="prof-h">Discipline</h2>
+                    <PillGroup label="Discipline" options={DISCIPLINES.map(([value, label]) => ({ value, label }))}
+                        value={discipline} onChange={(v) => setDiscipline(v as string)} />
                 </div>
+
+                {/* Languages */}
+                <div className="card">
+                    <h2 className="prof-h">Languages</h2>
+                    <PillGroup label="Languages" multiple options={LANGUAGES.map((l) => ({ value: l, label: l }))}
+                        value={languages} onChange={(v) => setLanguages(v as string[])} />
+                </div>
+
+                {/* Session types: Video, Audio, Chat */}
+                <div className="card">
+                    <h2 className="prof-h">Session types</h2>
+                    <PillGroup label="Session types" multiple options={SESSION_TYPES.map((t) => ({ value: t, label: SESSION_TYPE_LABELS[t] ?? t }))}
+                        value={sessionTypes} onChange={(v) => setSessionTypes(v as string[])} />
+                </div>
+
 
                 {/* Experience & current practice */}
                 <div
@@ -255,19 +254,6 @@ export default function ProProfilePage() {
                     />
                 </div>
 
-                {/* MRTB number */}
-                <div className="card">
-                    <label className="flabel" htmlFor="p-licensing">MRTB registration number</label>
-                    <input
-                        id="p-licensing"
-                        type="text"
-                        value={licensingBody}
-                        onChange={(e) => setLicensingBody(e.target.value)}
-                        className="in"
-                        placeholder="Your MRTB number"
-                    />
-                </div>
-
                 {/* Accepting toggle */}
                 <div className="card" style={{ display: "flex", alignItems: "center", gap: "16px", padding: "16px 20px" }}>
                     <div style={{ flex: 1 }}>
@@ -276,21 +262,7 @@ export default function ProProfilePage() {
                             When off, you won&apos;t appear in search results.
                         </div>
                     </div>
-                    <button
-                        type="button"
-                        onClick={() => setAccepting((v) => !v)}
-                        style={{
-                            width: "52px", height: "30px", borderRadius: "15px", border: "none", cursor: "pointer",
-                            background: accepting ? "#1b7d0e" : "#c3d1de", transition: "background .2s", position: "relative",
-                        }}
-                    >
-                        <span style={{
-                            position: "absolute", top: "3px",
-                            left: accepting ? "26px" : "4px",
-                            width: "24px", height: "24px", borderRadius: "50%", background: "#fff",
-                            transition: "left .2s", display: "block",
-                        }} />
-                    </button>
+                    <Toggle checked={accepting} onChange={setAccepting} label="Accepting new patients" />
                 </div>
 
                 {/* Profile photo */}
@@ -309,20 +281,6 @@ export default function ProProfilePage() {
                     />
                 </div>
 
-                {/* Bio */}
-                <div className="card">
-                    <label className="flabel" htmlFor="bio">Professional bio</label>
-                    <textarea
-                        id="bio"
-                        value={bio}
-                        onChange={(e) => setBio(e.target.value)}
-                        rows={4}
-                        className="in"
-                        style={{ minHeight: "96px", padding: "10px 12px", resize: "vertical" }}
-                        placeholder="Describe your experience, qualifications, and approach to care…"
-                    />
-                </div>
-
                 {/* Specialties */}
                 <div className="card">
                     <label className="flabel" htmlFor="spec">Areas of practice</label>
@@ -335,54 +293,6 @@ export default function ProProfilePage() {
                         placeholder="e.g. Shoulder, Back and neck, Post-op, Sports"
                     />
                     <p className="muted" style={{ font: "400 12px 'Figtree',sans-serif", marginTop: "6px" }}>Separate with commas. Patients search by these terms.</p>
-                </div>
-
-                {/* Languages */}
-                <div className="card">
-                    <div className="flabel">Languages spoken</div>
-                    <div style={{ display: "flex", flexWrap: "wrap", gap: "8px", marginTop: "4px" }}>
-                        {LANGUAGES.map((lang) => (
-                            <button
-                                key={lang}
-                                type="button"
-                                onClick={() => toggleLanguage(lang)}
-                                style={{
-                                    minHeight: 44, padding: "0 16px", borderRadius: "99px", cursor: "pointer",
-                                    font: "600 14px 'Figtree',sans-serif", border: "1.5px solid",
-                                    borderColor: languages.includes(lang) ? "#1b7d0e" : "#c3d1de",
-                                    background: languages.includes(lang) ? "#e6f4e1" : "#fff",
-                                    color: languages.includes(lang) ? "#0f5a08" : "#022449",
-                                    display: "inline-flex", alignItems: "center", fontFamily: "inherit",
-                                }}
-                            >
-                                {lang}
-                            </button>
-                        ))}
-                    </div>
-                </div>
-
-                {/* Session types */}
-                <div className="card">
-                    <div className="flabel">Session types offered</div>
-                    <div style={{ display: "flex", flexWrap: "wrap", gap: "8px", marginTop: "4px" }}>
-                        {SESSION_TYPES.map((t) => (
-                            <button
-                                key={t}
-                                type="button"
-                                onClick={() => toggleSessionType(t)}
-                                style={{
-                                    minHeight: 44, padding: "0 16px", borderRadius: "99px", cursor: "pointer",
-                                    font: "600 14px 'Figtree',sans-serif", border: "1.5px solid",
-                                    borderColor: sessionTypes.includes(t) ? "#1b7d0e" : "#c3d1de",
-                                    background: sessionTypes.includes(t) ? "#e6f4e1" : "#fff",
-                                    color: sessionTypes.includes(t) ? "#0f5a08" : "#022449",
-                                    display: "inline-flex", alignItems: "center", fontFamily: "inherit",
-                                }}
-                            >
-                                {SESSION_TYPE_LABELS[t]}
-                            </button>
-                        ))}
-                    </div>
                 </div>
 
                 {/* Service area */}
@@ -411,31 +321,17 @@ export default function ProProfilePage() {
                 )}
 
                 {/* Desktop: left-aligned save button */}
-                <button
-                    type="button"
-                    disabled={saving}
-                    onClick={save}
-                    className="btn hidden md:inline-flex"
-                    style={{ alignSelf: "flex-start", minWidth: "140px" }}
-                >
+                <button type="button" disabled={saving} onClick={save} className="btn only-desktop" style={{ alignSelf: "flex-start", minWidth: 160, minHeight: 48 }}>
                     {saving ? "Saving…" : "Save changes"}
                 </button>
             </div>
 
-            {/* Mobile: sticky full-width save button */}
-            <div className="md:hidden" style={{
-                position: "sticky", bottom: 0,
-                background: "#fff", borderTop: "1px solid #d9e3ec",
-                padding: "12px 16px",
-                paddingBottom: "calc(12px + env(safe-area-inset-bottom))",
-                marginLeft: -16, marginRight: -16,
-                zIndex: 10,
-            }}>
-                <button type="button" disabled={saving} onClick={save} className="btn"
-                    style={{ width: "100%", minHeight: 48, opacity: saving ? 0.7 : 1 }}>
+            {/* Phones: sticky full-width save button */}
+            <StickyActionBar className="prof-sticky">
+                <button type="button" disabled={saving} onClick={save} className="btn" style={{ minHeight: 48, opacity: saving ? 0.7 : 1 }}>
                     {saving ? "Saving…" : "Save changes"}
                 </button>
-            </div>
+            </StickyActionBar>
         </div>
     );
 }

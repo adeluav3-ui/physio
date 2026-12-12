@@ -75,7 +75,7 @@ export function FileUpload({ label, accept = ".pdf,.jpg,.jpeg,.png,.webp", value
                 <button
                     type="button"
                     className="btn btn2"
-                    style={{ minHeight: "36px", fontSize: "13px", flexShrink: 0 }}
+                    style={{ minHeight: "44px", fontSize: "15px", flexShrink: 0 }}
                     disabled={status === "uploading"}
                     onClick={() => inputRef.current?.click()}
                 >
