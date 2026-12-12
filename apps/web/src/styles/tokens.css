@@ -20,3 +20,23 @@
   --radius-control:10px; --radius-card:16px;
   --brand-strip:linear-gradient(90deg,#4eb91e 0%,#0eaf90 50%,#076889 100%);
 }
+
+/* Tailwind theme colours (tailwind.config.ts reads --color-*). Aliases of the tokens
+   above only: no new colours. Without these, utilities such as border-border and
+   text-text-muted resolved to nothing (e.g. Card borders fell back to navy). */
+:root{
+  --color-primary-50:var(--green-tint); --color-primary-100:var(--green-tint);
+  --color-primary-200:var(--bright-green); --color-primary-300:var(--bright-green); --color-primary-400:var(--bright-green);
+  --color-primary-500:var(--green); --color-primary-600:var(--green);
+  --color-primary-700:var(--green-dark); --color-primary-800:var(--green-dark); --color-primary-900:var(--green-dark);
+  --color-neutral-0:var(--surface); --color-neutral-50:var(--ground); --color-neutral-100:var(--ground);
+  --color-neutral-200:var(--line); --color-neutral-300:var(--line-strong);
+  --color-neutral-400:var(--muted); --color-neutral-500:var(--muted); --color-neutral-600:var(--muted);
+  --color-neutral-700:var(--navy); --color-neutral-800:var(--navy); --color-neutral-900:var(--navy);
+  --color-ok-bg:var(--ok-bg); --color-ok-text:var(--ok-text);
+  --color-warn-bg:var(--warn-bg); --color-warn-text:var(--warn-text);
+  --color-danger-bg:var(--danger-bg); --color-danger-text:var(--danger-text); --color-danger-500:var(--danger-text);
+  --color-success-500:var(--green); --color-warning-500:var(--warn-text);
+  --color-bg:var(--ground); --color-surface:var(--surface); --color-border:var(--line);
+  --color-text:var(--navy); --color-text-muted:var(--muted); --color-text-inverse:var(--surface);
+}

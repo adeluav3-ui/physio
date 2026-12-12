@@ -1,6 +1,6 @@
 export default function Loading() {
     return (
-        <div className="p-6 animate-pulse">
+        <div className="animate-pulse">
             <div className="h-7 w-48 rounded bg-neutral-200 mb-1" />
             <div className="h-4 w-64 rounded bg-neutral-100 mb-6" />
             <div className="rounded-xl border border-border overflow-hidden">

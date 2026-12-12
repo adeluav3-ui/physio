@@ -310,23 +310,22 @@ export default function AdminLibraryPage() {
             </div>
 
             {/* Region tabs + search */}
-            <div style={{ display: "flex", gap: "10px", marginTop: "20px", flexWrap: "wrap", alignItems: "center" }}>
-                <div style={{ display: "flex", gap: "6px", flexWrap: "wrap", flex: 1 }}>
+            <div className="adm-filter-bar">
+                <div role="group" aria-label="Filter by body region" className="adm-filter-pills">
                     {REGION_TABS.map(t => (
-                        <button key={t.label} type="button" onClick={() => setRegionTab(t.label)} style={{
-                            padding: "6px 14px", borderRadius: "20px", border: "1.5px solid",
+                        <button key={t.label} type="button" aria-pressed={regionTab === t.label} onClick={() => setRegionTab(t.label)} style={{
+                            padding: "0 16px", borderRadius: "22px", border: "1.5px solid", whiteSpace: "nowrap", flex: "none",
                             borderColor: regionTab === t.label ? "#022449" : "#d9e3ec",
                             background: regionTab === t.label ? "#022449" : "#fff",
                             color: regionTab === t.label ? "#fff" : "#4f6478",
-                            font: "500 13px 'Figtree',sans-serif", cursor: "pointer",
+                            font: "600 14px 'Figtree',sans-serif", cursor: "pointer",
                         }}>
                             {t.label}
                         </button>
                     ))}
                 </div>
-                <input type="search" placeholder="Search exercises…" value={search}
-                    onChange={e => setSearch(e.target.value)} className="in"
-                    style={{ minWidth: "200px", maxWidth: "280px" }} />
+                <input type="search" placeholder="Search exercises…" aria-label="Search exercises" value={search}
+                    onChange={e => setSearch(e.target.value)} className="in adm-filter-search" />
             </div>
 
             {/* Form panel */}

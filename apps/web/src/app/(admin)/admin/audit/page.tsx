@@ -23,7 +23,7 @@ export default async function AdminAuditPage() {
     }
 
     return (
-        <div className="p-6">
+        <div>
             <h1 className="text-2xl font-semibold">Audit log</h1>
             <p className="mt-1 text-sm text-text-muted">
                 Last {entries.length} events. All admin and security-sensitive actions are recorded.

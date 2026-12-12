@@ -26,7 +26,7 @@ export default async function AdminAppointmentsPage() {
     }
 
     return (
-        <div className="p-6">
+        <div>
             <h1 className="text-2xl font-semibold">Appointments</h1>
             <p className="mt-1 text-sm text-text-muted">All appointments across the platform.</p>
 

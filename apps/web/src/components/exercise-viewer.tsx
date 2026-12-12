@@ -277,11 +277,11 @@ export default function ExerciseViewer({
                     <div
                         style={{
                             position: "absolute",
-                            bottom: "8px",
+                            bottom: "0",
                             left: "50%",
                             transform: "translateX(-50%)",
                             display: "flex",
-                            gap: "6px",
+                            gap: "0",
                             alignItems: "center",
                         }}
                     >
@@ -291,18 +291,23 @@ export default function ExerciseViewer({
                                 type="button"
                                 onClick={(e) => handleViewChange(e, v)}
                                 aria-label={`${v.charAt(0).toUpperCase() + v.slice(1)} view`}
+                                aria-pressed={currentView === v}
                                 style={{
+                                    // 44px tall hit area; the dot is drawn inside.
+                                    width: "32px", height: "44px", minHeight: 44, border: "none", background: "none",
+                                    padding: 0, cursor: "pointer", flexShrink: 0,
+                                    display: "inline-flex", alignItems: "center", justifyContent: "center",
+                                }}
+                            >
+                                <span aria-hidden="true" style={{
                                     width: currentView === v ? "10px" : "7px",
                                     height: currentView === v ? "10px" : "7px",
                                     borderRadius: "50%",
-                                    border: "none",
                                     background: currentView === v ? "#1b7d0e" : "rgba(255,255,255,0.7)",
-                                    cursor: "pointer",
-                                    padding: 0,
-                                    flexShrink: 0,
+                                    boxShadow: "0 0 0 1px rgba(2,36,73,0.25)",
                                     transition: "width 0.15s, height 0.15s",
-                                }}
-                            />
+                                }} />
+                            </button>
                         ))}
                     </div>
                 </>

@@ -25,7 +25,7 @@ export default async function AdminIncidentsPage() {
     }
 
     return (
-        <div className="p-6">
+        <div>
             <h1 className="text-2xl font-semibold">Incidents</h1>
             <p className="mt-1 text-sm text-text-muted">
                 {incidents.length} flagged message{incidents.length !== 1 ? "s" : ""} detected.

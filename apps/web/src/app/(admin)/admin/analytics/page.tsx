@@ -57,7 +57,7 @@ export default async function AdminAnalyticsPage() {
 
     if (!data) {
         return (
-            <div className="p-6">
+            <div>
                 <h1 className="text-2xl font-semibold">Analytics</h1>
                 <p className="mt-2 text-sm text-text-muted">Could not load analytics data.</p>
             </div>
@@ -69,7 +69,7 @@ export default async function AdminAnalyticsPage() {
         data.averageRating != null ? data.averageRating.toFixed(1) : "—";
 
     return (
-        <div className="p-6">
+        <div>
             <h1 className="text-2xl font-semibold">Analytics</h1>
             <p className="mt-1 text-sm text-text-muted">Platform-wide metrics at a glance.</p>
 

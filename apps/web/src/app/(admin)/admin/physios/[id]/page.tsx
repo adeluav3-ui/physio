@@ -110,7 +110,7 @@ export default function AdminPhysioReviewPage() {
         return (
             <>
                 <div style={{ display: "flex", alignItems: "center", gap: "12px", marginBottom: "20px" }}>
-                    <button type="button" className="btn btn2" style={{ minHeight: "34px", fontSize: "13px" }} onClick={() => router.push("/admin/physios")}>← Back</button>
+                    <button type="button" className="btn btn2" style={{ minHeight: 44, fontSize: "15px" }} onClick={() => router.push("/admin/physios")}>← Back</button>
                     <h1 style={{ font: "700 26px 'Figtree',sans-serif", margin: 0 }}>Review professional</h1>
                 </div>
                 <div style={{ display: "flex", flexWrap: "wrap", gap: "20px", alignItems: "flex-start" }}>
@@ -127,7 +127,7 @@ export default function AdminPhysioReviewPage() {
     if (fetchErr || !profile) {
         return (
             <>
-                <button type="button" className="btn btn2" style={{ minHeight: "34px", fontSize: "13px", marginBottom: "20px" }} onClick={() => router.push("/admin/physios")}>← Back</button>
+                <button type="button" className="btn btn2" style={{ minHeight: 44, fontSize: "15px", marginBottom: "20px" }} onClick={() => router.push("/admin/physios")}>← Back</button>
                 <div className="card" style={{ color: "#8f1d1d", font: "400 14px 'Figtree',sans-serif" }}>
                     {fetchErr ?? "Application not found or already reviewed."}
                 </div>
@@ -140,7 +140,7 @@ export default function AdminPhysioReviewPage() {
     return (
         <>
             <div style={{ display: "flex", alignItems: "center", gap: "12px", marginBottom: "20px" }}>
-                <button type="button" className="btn btn2" style={{ minHeight: "34px", fontSize: "13px" }} onClick={() => router.push("/admin/physios")}>← Back</button>
+                <button type="button" className="btn btn2" style={{ minHeight: 44, fontSize: "15px" }} onClick={() => router.push("/admin/physios")}>← Back</button>
                 <h1 style={{ font: "700 26px 'Figtree',sans-serif", margin: 0 }}>Review professional</h1>
             </div>
 

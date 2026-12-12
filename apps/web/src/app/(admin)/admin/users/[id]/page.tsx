@@ -166,7 +166,7 @@ export default function AdminUserDetailPage() {
     }, [params.id]);
 
     const back = (
-        <button type="button" className="btn btn2" style={{ minHeight: "34px", fontSize: "13px" }} onClick={() => router.push("/admin/users")}>← Back</button>
+        <button type="button" className="btn btn2" style={{ minHeight: 44, fontSize: "15px" }} onClick={() => router.push("/admin/users")}>← Back</button>
     );
 
     if (loading) {

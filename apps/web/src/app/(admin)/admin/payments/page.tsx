@@ -20,7 +20,7 @@ export default async function AdminPaymentsPage() {
     const entries = await apiFetch<LedgerEntry[]>("/admin/payments/ledger");
 
     return (
-        <div className="p-6">
+        <div>
             <h1 className="text-2xl font-semibold">Payments ledger</h1>
             <p className="mt-1 text-sm text-text-muted">
                 Every naira in and out. Entries are immutable; corrections appear as new rows.

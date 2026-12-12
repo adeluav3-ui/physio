@@ -37,7 +37,7 @@ export default async function FallbackCasesPage() {
     const openCount = cases.filter((c) => c.status === "OPEN").length;
 
     return (
-        <div className="p-6">
+        <div>
             <h1 className="text-2xl font-semibold">In-Person Required — Fallback Queue</h1>
             <p className="mt-1 text-sm text-text-muted">
                 Patients who cannot be served online. Contact and signpost to in-person services.

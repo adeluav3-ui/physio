@@ -231,7 +231,7 @@ export default function AdminUsersPage() {
                                                     <button
                                                         type="button"
                                                         className="btn btn2"
-                                                        style={{ minHeight: "30px", fontSize: "12px", color: "#991b1b", borderColor: "#fca5a5" }}
+                                                        style={{ minHeight: 44, fontSize: "14px", color: "#991b1b", borderColor: "#fca5a5" }}
                                                         disabled={promoting === u.id}
                                                         onClick={() => setRole(u.id, "PATIENT")}
                                                     >
@@ -243,7 +243,7 @@ export default function AdminUsersPage() {
                                                             <button
                                                                 type="button"
                                                                 className="btn btn2"
-                                                                style={{ minHeight: "30px", fontSize: "12px", color: "#1b7d0e", borderColor: "#1b7d0e" }}
+                                                                style={{ minHeight: 44, fontSize: "14px", color: "#1b7d0e", borderColor: "#1b7d0e" }}
                                                                 disabled={promoting === u.id}
                                                                 onClick={() => setRole(u.id, "PHYSIO")}
                                                             >
@@ -253,7 +253,7 @@ export default function AdminUsersPage() {
                                                         <button
                                                             type="button"
                                                             className="btn btn2"
-                                                            style={{ minHeight: "30px", fontSize: "12px" }}
+                                                            style={{ minHeight: 44, fontSize: "14px" }}
                                                             disabled={promoting === u.id}
                                                             onClick={() => setRole(u.id, "ADMIN")}
                                                         >
