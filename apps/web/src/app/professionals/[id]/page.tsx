@@ -4,6 +4,7 @@ import type { Metadata } from "next";
 import { apiFetch, ApiError } from "@/lib/api";
 import type { PublicProfessional } from "../page";
 import { experienceLabel } from "@/lib/experience";
+import { FIRST_CONSULT_PRICE } from "@/lib/marketing";
 import { ORGANIZATION_LD, absoluteUrl, breadcrumbLd, jsonLd, shareMetadata } from "@/lib/site";
 
 const DISCIPLINE_LABELS: Record<string, string> = {
@@ -70,7 +71,8 @@ export default async function PublicProfilePage({ params }: Props) {
     if (!p) notFound();
 
     const discipline = DISCIPLINE_LABELS[p.discipline] ?? p.discipline;
-    const price = p.rateKobo ? `₦${(p.rateKobo / 100).toLocaleString()}` : "₦[price]";
+    // What the booking charges for a first consultation (shared constant), not a per-profile rate.
+    const price = FIRST_CONSULT_PRICE;
 
     const path = `/professionals/${p.userId}`;
     const personLd = {
@@ -180,7 +182,7 @@ export default async function PublicProfilePage({ params }: Props) {
                     <aside style={{ flex: "1 1 320px", minWidth: 0 }}>
                         <div className="card" style={{ display: "grid", gap: "14px" }}>
                             <div style={{ font: "700 24px 'Figtree',sans-serif" }}>
-                                {price} <span className="muted" style={{ font: "400 15px 'Figtree',sans-serif" }}>per session</span>
+                                {price} <span className="muted" style={{ font: "400 15px 'Figtree',sans-serif" }}>first consultation</span>
                             </div>
                             <div>
                                 <div style={{ font: "600 14px 'Figtree',sans-serif", marginBottom: "8px" }}>Session type</div>
@@ -192,12 +194,7 @@ export default async function PublicProfilePage({ params }: Props) {
                             </div>
                             <div>
                                 <div style={{ font: "600 14px 'Figtree',sans-serif", marginBottom: "8px" }}>Next open times</div>
-                                <div style={{ display: "flex", flexWrap: "wrap" as const, gap: "8px" }}>
-                                    <span className="slot">Tue 10:00</span>
-                                    <span className="slot">Tue 11:00</span>
-                                    <span className="slot">Wed 9:00</span>
-                                    <span className="slot">Wed 3:00 pm</span>
-                                </div>
+                                <p className="muted" style={{ font: "400 15px/1.5 'Figtree',sans-serif", margin: 0 }}>You will see this specialist&apos;s open times when you book.</p>
                             </div>
                             <Link href={`/auth/signup?as=patient&next=/app/book/${p.userId}`} className="btn" style={{ textAlign: "center" }}>Book a session</Link>
                             <p className="muted" style={{ font: "400 13px/1.5 'Figtree',sans-serif" }}>Not an emergency service. If symptoms are severe or sudden, go to the nearest hospital.</p>
