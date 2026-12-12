@@ -15,7 +15,7 @@ type NoteData = NoteFields & {
 };
 
 type SummaryData = { id: string; body: string; approvedAt?: string | null };
-type AppointmentSnap = { type: string; startsAt: string; patient: { user: { name: string } } | null };
+type AppointmentSnap = { type: string; mode?: string | null; startsAt: string; patient: { user: { name: string } } | null };
 type ActivePackage = { id: string; remaining: number; size: number; expiresAt: string };
 
 const NAV = "#022449";
@@ -88,8 +88,8 @@ export default function PhysioNotePage() {
     useEffect(() => {
         fetch(`/api/proxy/sessions/${params.id}`)
             .then((r) => (r.ok ? r.json() : null))
-            .then((d: { type?: string; startsAt?: string; patient?: { user?: { name?: string } } } | null) => {
-                if (d) setAppt({ type: d.type ?? "Session", startsAt: d.startsAt ?? new Date().toISOString(), patient: d.patient?.user?.name ? { user: { name: d.patient.user.name } } : null });
+            .then((d: { type?: string; mode?: string; startsAt?: string; patient?: { user?: { name?: string } } } | null) => {
+                if (d) setAppt({ type: d.type ?? "Session", mode: d.mode ?? null, startsAt: d.startsAt ?? new Date().toISOString(), patient: d.patient?.user?.name ? { user: { name: d.patient.user.name } } : null });
             })
             .catch(() => {});
 
@@ -316,6 +316,20 @@ export default function PhysioNotePage() {
         </div>
     );
 
+    const addendumLocked = (
+        <div aria-disabled="true" style={{ background: "#fff", border: `1px solid ${BORDER}`, borderRadius: 16, padding: "14px 16px", display: "flex", alignItems: "center", gap: 12 }}>
+            <div style={{ flex: 1, minWidth: 0 }}>
+                <div style={{ font: "600 15px 'Figtree', sans-serif", color: NAV }}>Add an addendum</div>
+                <div style={{ font: "400 13px 'Figtree', sans-serif", color: MUTED }}>Available after signing. Signed notes can only be added to.</div>
+            </div>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#9fb0c0" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+        </div>
+    );
+
+    const typeLabel = appt ? appt.type.charAt(0) + appt.type.slice(1).toLowerCase().replace(/_/g, " ") : "";
+    const modeLabel = appt?.mode ? appt.mode.charAt(0) + appt.mode.slice(1).toLowerCase() : "";
+    const whenLabel = appt ? (new Date(appt.startsAt).toDateString() === new Date().toDateString() ? "today" : new Date(appt.startsAt).toLocaleDateString("en-GB", { day: "numeric", month: "short" })) : "";
+
     const signedBanner = signed && (
         <div style={{ background: "#e3f4e8", border: "1px solid #a3d9b1", borderRadius: 12, padding: "12px 16px", font: "500 14px 'Figtree', sans-serif", color: "#1d5c34" }}>
             Note signed{signedAt ? ` · ${new Date(signedAt).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}` : ""}. Use an addendum for any changes.
@@ -333,12 +347,12 @@ export default function PhysioNotePage() {
 
                 {/* Header */}
                 <header style={{ background: "#fff", borderBottom: `1px solid ${BORDER}`, padding: "10px 16px", display: "flex", alignItems: "center", gap: 8, flexShrink: 0 }}>
-                    <button onClick={() => router.back()} aria-label="Go back" style={{ background: "none", border: "none", cursor: "pointer", color: MUTED, display: "flex", padding: 4, marginLeft: -4 }}>
+                    <button onClick={() => router.back()} aria-label="Go back" style={{ background: "none", border: "none", cursor: "pointer", color: MUTED, display: "flex", alignItems: "center", justifyContent: "center", width: 44, height: 44, marginLeft: -12, flexShrink: 0 }}>
                         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
                     </button>
                     <div style={{ flex: 1, minWidth: 0 }}>
                         <div style={{ font: "700 17px 'Figtree', sans-serif" }}>Session note</div>
-                        <div style={{ font: "400 14px 'Figtree', sans-serif", color: MUTED }}>{patientName} · today</div>
+                        <div style={{ font: "400 14px 'Figtree', sans-serif", color: MUTED }}>{patientName}{whenLabel ? ` · ${whenLabel}` : ""}</div>
                     </div>
                     <span style={{ display: "inline-flex", alignItems: "center", padding: "3px 10px", borderRadius: 99, background: signed ? "#e6f4e1" : saveChipColor.bg, color: signed ? "#0f5a08" : saveChipColor.color, font: "600 12px 'Figtree', sans-serif", flexShrink: 0 }}>
                         {signed ? "Signed" : saveChipLabel}
@@ -373,12 +387,12 @@ export default function PhysioNotePage() {
                             <div style={{ font: "400 13px 'Figtree', sans-serif", color: MUTED }}>{activePackage.remaining} session{activePackage.remaining !== 1 ? "s" : ""} remaining in package</div>
                             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
                                 <div>
-                                    <label style={{ display: "block", font: "600 13px 'Figtree', sans-serif", marginBottom: 6, color: NAV }}>Date</label>
-                                    <input type="date" value={followUpDate} min={new Date().toISOString().split("T")[0]} onChange={(e) => setFollowUpDate(e.target.value)} style={{ boxSizing: "border-box", width: "100%", minHeight: 48, border: "1px solid #b4c4d3", borderRadius: 10, padding: "0 12px", font: "16px 'Figtree', sans-serif", color: NAV }} />
+                                    <label htmlFor="m-fu-date" style={{ display: "block", font: "600 13px 'Figtree', sans-serif", marginBottom: 6, color: NAV }}>Date</label>
+                                    <input id="m-fu-date" type="date" value={followUpDate} min={new Date().toISOString().split("T")[0]} onChange={(e) => setFollowUpDate(e.target.value)} style={{ boxSizing: "border-box", width: "100%", minHeight: 48, border: "1px solid #b4c4d3", borderRadius: 10, padding: "0 12px", font: "16px 'Figtree', sans-serif", color: NAV }} />
                                 </div>
                                 <div>
-                                    <label style={{ display: "block", font: "600 13px 'Figtree', sans-serif", marginBottom: 6, color: NAV }}>Time</label>
-                                    <input type="time" value={followUpTime} onChange={(e) => setFollowUpTime(e.target.value)} style={{ boxSizing: "border-box", width: "100%", minHeight: 48, border: "1px solid #b4c4d3", borderRadius: 10, padding: "0 12px", font: "16px 'Figtree', sans-serif", color: NAV }} />
+                                    <label htmlFor="m-fu-time" style={{ display: "block", font: "600 13px 'Figtree', sans-serif", marginBottom: 6, color: NAV }}>Time</label>
+                                    <input id="m-fu-time" type="time" value={followUpTime} onChange={(e) => setFollowUpTime(e.target.value)} style={{ boxSizing: "border-box", width: "100%", minHeight: 48, border: "1px solid #b4c4d3", borderRadius: 10, padding: "0 12px", font: "16px 'Figtree', sans-serif", color: NAV }} />
                                 </div>
                             </div>
                             <div style={{ display: "flex", gap: 8 }}>
@@ -392,7 +406,7 @@ export default function PhysioNotePage() {
                     )}
 
                     {/* Addendum (only after signing) */}
-                    {signed && addendumBlock}
+                    {signed ? addendumBlock : addendumLocked}
 
                     {/* Patient summary */}
                     {signed && (
@@ -435,35 +449,27 @@ export default function PhysioNotePage() {
     }
 
     // ══════════════════════════════════════════════════════════════════════════
-    // DESKTOP LAYOUT
+    // DESKTOP LAYOUT (inside the pro shell sidebar)
     // ══════════════════════════════════════════════════════════════════════════
     return (
-        <div style={{ width: "100%", minHeight: "100dvh", background: "#f4f8fb", fontFamily: "'Figtree', system-ui, sans-serif", color: NAV }}>
-            {/* Brand strip */}
-            <div style={{ height: 5, background: "linear-gradient(90deg,#4eb91e 0%,#0eaf90 50%,#076889 100%)" }} />
-
-            {/* Header */}
-            <div style={{ height: 64, background: "#fff", borderBottom: `1px solid ${BORDER}`, display: "flex", alignItems: "center", gap: 16, padding: "0 24px" }}>
-                <button onClick={() => router.back()} aria-label="Go back" style={{ background: "none", border: "none", cursor: "pointer", color: MUTED, display: "flex", alignItems: "center", gap: 4, font: "400 14px 'Figtree', sans-serif" }}>
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
-                    Back
+        <div style={{ width: "100%", fontFamily: "'Figtree', system-ui, sans-serif", color: NAV }}>
+            <div style={{ display: "flex", alignItems: "flex-start", gap: 16, maxWidth: 1200, marginBottom: 20 }}>
+                <button onClick={() => router.back()} aria-label="Go back" style={{ background: "none", border: `1px solid ${BORDER}`, borderRadius: 10, cursor: "pointer", color: MUTED, display: "flex", alignItems: "center", justifyContent: "center", width: 44, height: 44, flexShrink: 0 }}>
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
                 </button>
-                <div>
-                    <div style={{ font: "700 16px 'Figtree', sans-serif" }}>Session note · {patientName}</div>
-                    <div style={{ font: "400 13px 'Figtree', sans-serif", color: MUTED }}>
-                        {appt ? new Date(appt.startsAt).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : ""}
+                <div style={{ flex: 1, minWidth: 0 }}>
+                    <h1 style={{ margin: 0, font: "700 26px 'Figtree', sans-serif" }}>Session note</h1>
+                    <div style={{ font: "400 15px 'Figtree', sans-serif", color: MUTED, marginTop: 4 }}>
+                        {[patientName, typeLabel, modeLabel, whenLabel].filter(Boolean).join(" · ")}
                     </div>
                 </div>
-                <span style={{ display: "inline-block", padding: "4px 10px", borderRadius: 99, font: "600 12px 'Figtree', sans-serif", background: signed ? "#e6f4e1" : saveChipColor.bg, color: signed ? "#0f5a08" : saveChipColor.color, marginLeft: 4 }}>
+                <span style={{ display: "inline-block", padding: "4px 10px", borderRadius: 99, font: "600 12px 'Figtree', sans-serif", background: signed ? "#e6f4e1" : saveChipColor.bg, color: signed ? "#0f5a08" : saveChipColor.color, marginTop: 6 }}>
                     {signed ? `Signed${signedAt ? ` · ${new Date(signedAt).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}` : ""}` : saveChipLabel}
                 </span>
-                <button onClick={() => router.push("/pro")} style={{ marginLeft: "auto", display: "inline-flex", alignItems: "center", justifyContent: "center", minHeight: 44, padding: "0 20px", borderRadius: 10, background: "#fff", color: NAV, border: `1px solid ${BORDER}`, font: "600 15px 'Figtree', sans-serif", cursor: "pointer" }}>
-                    Back to dashboard
-                </button>
             </div>
 
             {/* Body */}
-            <div style={{ display: "flex", gap: 20, padding: 24, alignItems: "flex-start", maxWidth: 1200, margin: "0 auto" }}>
+            <div style={{ display: "flex", gap: 20, alignItems: "flex-start", maxWidth: 1200 }}>
                 {/* Main: SOAP note */}
                 <main style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 16 }}>
                     {signedBanner}
@@ -472,19 +478,13 @@ export default function PhysioNotePage() {
                         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 14 }}>
                             {(["subjective", "objective", "assessment", "plan"] as const).map((f) => (
                                 <div key={f} style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-                                    <label style={{ font: "600 13px 'Figtree', sans-serif", color: MUTED }} htmlFor={`d-soap-${f}`}>{SOAP_LABELS[f]}</label>
+                                    <label style={{ font: "600 14px 'Figtree', sans-serif", color: MUTED }} htmlFor={`d-soap-${f}`}>{SOAP_LABELS[f]}</label>
                                     <textarea id={`d-soap-${f}`} value={note[f]} readOnly={signed} onChange={(e) => updateNote(f, e.target.value)} placeholder={SOAP_PLACEHOLDERS[f]}
-                                        style={{ boxSizing: "border-box", width: "100%", minHeight: 120, border: "1px solid #b4c4d3", borderRadius: 10, padding: 12, font: "400 15px/1.45 'Figtree', sans-serif", color: NAV, background: signed ? "#f4f8fb" : "#fff", resize: signed ? "none" : "vertical", outline: "none" }} />
+                                        style={{ boxSizing: "border-box", width: "100%", minHeight: 120, border: "1px solid #b4c4d3", borderRadius: 10, padding: 12, font: "400 16px/1.45 'Figtree', sans-serif", color: NAV, background: signed ? "#f4f8fb" : "#fff", resize: signed ? "none" : "vertical", outline: "none" }} />
                                 </div>
                             ))}
                         </div>
                     </div>
-                    {signed && (
-                        <div style={{ background: "#fff", border: `1px solid ${BORDER}`, borderRadius: 14, padding: 20 }}>
-                            <div style={{ font: "700 16px 'Figtree', sans-serif", marginBottom: 12 }}>Addenda</div>
-                            {addendumBlock}
-                        </div>
-                    )}
                 </main>
 
                 {/* Right column: 320px */}
@@ -517,11 +517,13 @@ export default function PhysioNotePage() {
                             <div style={{ font: "700 15px 'Figtree', sans-serif", marginBottom: 4 }}>Schedule next session</div>
                             <div style={{ font: "400 13px 'Figtree', sans-serif", color: MUTED, marginBottom: 12 }}>{activePackage.remaining} session{activePackage.remaining !== 1 ? "s" : ""} remaining</div>
                             <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-                                <input type="date" value={followUpDate} min={new Date().toISOString().split("T")[0]} onChange={(e) => setFollowUpDate(e.target.value)} style={{ boxSizing: "border-box", width: "100%", minHeight: 44, border: "1px solid #b4c4d3", borderRadius: 10, padding: "0 12px", font: "15px 'Figtree', sans-serif", color: NAV }} />
-                                <input type="time" value={followUpTime} onChange={(e) => setFollowUpTime(e.target.value)} style={{ boxSizing: "border-box", width: "100%", minHeight: 44, border: "1px solid #b4c4d3", borderRadius: 10, padding: "0 12px", font: "15px 'Figtree', sans-serif", color: NAV }} />
+                                <label htmlFor="d-fu-date" style={{ font: "600 13px 'Figtree', sans-serif", color: NAV }}>Date</label>
+                                <input id="d-fu-date" type="date" value={followUpDate} min={new Date().toISOString().split("T")[0]} onChange={(e) => setFollowUpDate(e.target.value)} style={{ boxSizing: "border-box", width: "100%", minHeight: 44, border: "1px solid #b4c4d3", borderRadius: 10, padding: "0 12px", font: "16px 'Figtree', sans-serif", color: NAV }} />
+                                <label htmlFor="d-fu-time" style={{ font: "600 13px 'Figtree', sans-serif", color: NAV }}>Time</label>
+                                <input id="d-fu-time" type="time" value={followUpTime} onChange={(e) => setFollowUpTime(e.target.value)} style={{ boxSizing: "border-box", width: "100%", minHeight: 44, border: "1px solid #b4c4d3", borderRadius: 10, padding: "0 12px", font: "16px 'Figtree', sans-serif", color: NAV }} />
                                 <div style={{ display: "flex", gap: 6 }}>
                                     {(["VIDEO", "AUDIO", "CHAT"] as const).map((m) => (
-                                        <button key={m} onClick={() => setFollowUpMode(m)} style={{ flex: 1, minHeight: 40, borderRadius: 8, border: followUpMode === m ? `1.5px solid ${GREEN}` : "1.5px solid #c3d1de", background: followUpMode === m ? "#e6f4e1" : "#fff", color: followUpMode === m ? GREEN : MUTED, font: "600 12px 'Figtree', sans-serif", cursor: "pointer" }}>
+                                        <button key={m} onClick={() => setFollowUpMode(m)} style={{ flex: 1, minHeight: 44, borderRadius: 8, border: followUpMode === m ? `1.5px solid ${GREEN}` : "1.5px solid #c3d1de", background: followUpMode === m ? "#e6f4e1" : "#fff", color: followUpMode === m ? GREEN : MUTED, font: "600 12px 'Figtree', sans-serif", cursor: "pointer" }}>
                                             {m.charAt(0) + m.slice(1).toLowerCase()}
                                         </button>
                                     ))}
@@ -529,24 +531,6 @@ export default function PhysioNotePage() {
                             </div>
                         </div>
                     )}
-
-                    {/* Patient summary */}
-                    <div style={{ background: "#fff", border: `1px solid ${BORDER}`, borderRadius: 14, padding: 20 }}>
-                        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
-                            <div style={{ font: "700 15px 'Figtree', sans-serif" }}>Patient summary</div>
-                            <span style={{ padding: "3px 10px", borderRadius: 99, background: summaryApproved ? "#e6f4e1" : "#e3f1f6", color: summaryApproved ? "#0f5a08" : "#07506b", font: "600 12px 'Figtree', sans-serif" }}>
-                                {summaryApproved ? "Sent" : savingSummary ? "Saving…" : summaryData ? "Saved" : "Draft"}
-                            </span>
-                        </div>
-                        <textarea value={summary} onChange={(e) => updateSummary(e.target.value)} readOnly={summaryApproved} rows={6} placeholder="Plain-language summary for the patient…"
-                            style={{ boxSizing: "border-box", width: "100%", minHeight: 160, border: "1px solid #b4c4d3", borderRadius: 10, padding: 12, font: "400 15px/1.45 'Figtree', sans-serif", color: NAV, background: summaryApproved ? "#f4f8fb" : "#fff", resize: summaryApproved ? "none" : "vertical", outline: "none" }} />
-                        {!summaryApproved && (
-                            <button onClick={onApproveSummary} disabled={!summary.trim() || approvingSummary}
-                                style={{ width: "100%", minHeight: 44, marginTop: 10, borderRadius: 10, background: summary.trim() && !approvingSummary ? NAV : "#8fa7bf", color: "#fff", font: "600 15px 'Figtree', sans-serif", border: 0, cursor: summary.trim() && !approvingSummary ? "pointer" : "not-allowed" }}>
-                                {approvingSummary ? "Sending…" : "Send to patient"}
-                            </button>
-                        )}
-                    </div>
 
                     {/* Sign / save */}
                     {!signed && (
@@ -563,6 +547,26 @@ export default function PhysioNotePage() {
                             <p style={{ font: "400 12px/1.5 'Figtree', sans-serif", color: MUTED, margin: 0 }}>Assessment and Plan fields are required to sign. Payment releases 24h after signing.</p>
                         </div>
                     )}
+                    {signed ? addendumBlock : addendumLocked}
+
+                    {/* Patient summary */}
+                    <div style={{ background: "#fff", border: `1px solid ${BORDER}`, borderRadius: 14, padding: 20 }}>
+                        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
+                            <div style={{ font: "700 15px 'Figtree', sans-serif" }}>Patient summary</div>
+                            <span style={{ padding: "3px 10px", borderRadius: 99, background: summaryApproved ? "#e6f4e1" : "#e3f1f6", color: summaryApproved ? "#0f5a08" : "#07506b", font: "600 12px 'Figtree', sans-serif" }}>
+                                {summaryApproved ? "Sent" : savingSummary ? "Saving…" : summaryData ? "Saved" : "Draft"}
+                            </span>
+                        </div>
+                        <textarea value={summary} onChange={(e) => updateSummary(e.target.value)} readOnly={summaryApproved} rows={6} placeholder="Plain-language summary for the patient…"
+                            style={{ boxSizing: "border-box", width: "100%", minHeight: 160, border: "1px solid #b4c4d3", borderRadius: 10, padding: 12, font: "400 16px/1.45 'Figtree', sans-serif", color: NAV, background: summaryApproved ? "#f4f8fb" : "#fff", resize: summaryApproved ? "none" : "vertical", outline: "none" }} />
+                        {!summaryApproved && (
+                            <button onClick={onApproveSummary} disabled={!summary.trim() || approvingSummary}
+                                style={{ width: "100%", minHeight: 44, marginTop: 10, borderRadius: 10, background: summary.trim() && !approvingSummary ? NAV : "#8fa7bf", color: "#fff", font: "600 15px 'Figtree', sans-serif", border: 0, cursor: summary.trim() && !approvingSummary ? "pointer" : "not-allowed" }}>
+                                {approvingSummary ? "Sending…" : "Send to patient"}
+                            </button>
+                        )}
+                    </div>
+
                 </aside>
             </div>
         </div>

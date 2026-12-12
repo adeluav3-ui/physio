@@ -17,7 +17,7 @@ export { ICON as NAV_ICON };
  * five-tab bottom bar whose last tab, "Me", opens a sheet with the other pages.
  * From 1024px: 220px left sidebar listing every page.
  */
-export default function AppShell({ children, primary, more, logoSub, userName, contentClassName }: {
+export default function AppShell({ children, primary, more, logoSub, userName, contentClassName, focus = false }: {
     children: ReactNode;
     /** Four tabs shown on phones before "Me", and first in the sidebar. */
     primary: NavItem[];
@@ -26,6 +26,9 @@ export default function AppShell({ children, primary, more, logoSub, userName, c
     logoSub?: string | undefined;
     userName?: string | undefined;
     contentClassName?: string | undefined;
+    /** Focused task page: no shell on phones (the page draws its own header and
+     *  sticky bar); the sidebar still shows from 1024px. */
+    focus?: boolean | undefined;
 }) {
     const pathname = usePathname() ?? "";
     const [meOpen, setMeOpen] = useState(false);
@@ -36,7 +39,7 @@ export default function AppShell({ children, primary, more, logoSub, userName, c
     const meActive = more.some(isActive);
 
     return (
-        <div className="app-shell">
+        <div className={cn("app-shell", focus && "app-shell-focus")}>
             <div className="brand-strip" />
             <div className="app-shell-inner">
                 <div className="app-topbar">

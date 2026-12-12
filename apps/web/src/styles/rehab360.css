@@ -415,6 +415,13 @@ a { color: var(--green); }
   .app-content { flex: 1; min-width: 0; overflow-y: auto; }
 }
 
+/* Focused task pages (SOAP note): no shell on phones, sidebar from 1024px */
+@media (max-width: 1023.98px) {
+  .app-shell-focus, .app-shell-focus .app-shell-inner,
+  .app-shell-focus .app-content, .app-shell-focus .app-content > div { display: contents; }
+  .app-shell-focus > .brand-strip, .app-shell-focus .app-topbar, .app-shell-focus .tabs { display: none; }
+}
+
 /* Sidebar-only nav items (desktop) and the phone-only "Me" tab */
 .tab-desktop-only, .pro-tab-desktop-only { display: none; }
 .tab-phone-only, .pro-tab-mobile-more { display: flex; }
