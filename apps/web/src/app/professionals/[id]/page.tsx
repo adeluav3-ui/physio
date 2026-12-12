@@ -100,7 +100,7 @@ export default async function PublicProfilePage({ params }: Props) {
             <div style={{ maxWidth: "1160px", margin: "0 auto", padding: "0 24px" }}>
                 <header style={{ display: "flex", flexWrap: "wrap" as const, gap: "16px", alignItems: "center", justifyContent: "space-between", padding: "20px 0" }}>
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <a href="/"><img src="/brand/logo-horizontal-web.png" alt="Rehab360" width={720} height={142} style={{ height: "46px", width: "auto", display: "block" }} /></a>
+                    <Link href="/"><img src="/brand/logo-horizontal-web.png" alt="Rehab360" width={720} height={142} style={{ height: "46px", width: "auto", display: "block" }} /></Link>
                     <Link href="/auth/login" className="btn btn2">Log in</Link>
                 </header>
                 <nav aria-label="Breadcrumb" style={{ font: "400 13px 'Figtree',sans-serif", color: "#4f6478", margin: "0 0 16px" }}>

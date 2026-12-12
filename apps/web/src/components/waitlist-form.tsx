@@ -29,7 +29,7 @@ export default function WaitlistForm() {
     if (submitted) {
         return (
             <div className="card" style={{ flex: "1 1 420px", color: "#022449", textAlign: "center", padding: "40px 32px" }}>
-                <div style={{ font: "700 22px 'Figtree',sans-serif", color: "#1b7d0e" }}>You're on the list!</div>
+                <div style={{ font: "700 22px 'Figtree',sans-serif", color: "#1b7d0e" }}>You&apos;re on the list!</div>
                 <p className="muted" style={{ font: "400 15px/1.55 'Figtree',sans-serif", marginTop: "10px" }}>
                     Welcome to the Rehab360 specialist community. Check your WhatsApp group for next steps.
                 </p>

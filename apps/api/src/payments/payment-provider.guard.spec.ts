@@ -18,7 +18,7 @@ describe("getPaymentProvider environment guard", () => {
     });
 
     function load() {
-        // eslint-disable-next-line @typescript-eslint/no-var-requires
+        // eslint-disable-next-line @typescript-eslint/no-require-imports
         return require(REAL) as { getPaymentProvider: () => { constructor: { name: string } } };
     }
 

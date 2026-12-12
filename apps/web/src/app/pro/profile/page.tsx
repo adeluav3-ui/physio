@@ -273,7 +273,7 @@ export default function ProProfilePage() {
                     <div style={{ flex: 1 }}>
                         <div style={{ font: "600 15px 'Figtree',sans-serif" }}>Accepting new patients</div>
                         <div className="muted" style={{ font: "400 13px 'Figtree',sans-serif", marginTop: "2px" }}>
-                            When off, you won't appear in search results.
+                            When off, you won&apos;t appear in search results.
                         </div>
                     </div>
                     <button

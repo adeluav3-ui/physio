@@ -28,7 +28,7 @@ export default function LandingNavClient({ focus }: { focus: LandingFocus }) {
                 <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", height: "64px" }}>
                     {/* Logo */}
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <a href="/"><img src="/brand/logo-horizontal-web.png" alt="Rehab360" width={720} height={142} style={{ height: "46px", width: "auto", display: "block" }} /></a>
+                    <Link href="/"><img src="/brand/logo-horizontal-web.png" alt="Rehab360" width={720} height={142} style={{ height: "46px", width: "auto", display: "block" }} /></Link>
 
                     {/* Desktop nav */}
                     <nav className="landing-nav-desktop" style={{ display: "flex", gap: "24px", alignItems: "center", font: "500 15px 'Figtree',sans-serif" }}>

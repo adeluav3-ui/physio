@@ -481,7 +481,7 @@ export default function PatientSessionPage() {
     useEffect(() => {
         if (phase !== "in-session") return;
         const id = params.id;
-        let seenIds = new Set<string>();
+        const seenIds = new Set<string>();
 
         const poll = () => {
             fetch(`/api/proxy/sessions/${id}/diagnostic`)
@@ -567,7 +567,7 @@ export default function PatientSessionPage() {
         return (
             <div style={{ display: "flex", minHeight: "100vh", alignItems: "center", justifyContent: "center", padding: 24, fontFamily: "'Figtree', system-ui, sans-serif", textAlign: "center" }}>
                 <div>
-                    <p style={{ fontSize: 17, fontWeight: 600, color: NAV }}>Can't join right now</p>
+                    <p style={{ fontSize: 17, fontWeight: 600, color: NAV }}>Can&apos;t join right now</p>
                     <p style={{ marginTop: 8, fontSize: 14, color: MUTED }}>{error}</p>
                     <button onClick={() => router.push(`/app/appointments/${params.id}`)} style={{ marginTop: 24, color: "#076889", textDecoration: "underline", background: "none", border: "none", cursor: "pointer", fontSize: 14 }}>Go back</button>
                 </div>

@@ -671,7 +671,7 @@ export default function PhysioSessionPage() {
         return (
             <div style={{ display: "flex", minHeight: "100dvh", alignItems: "center", justifyContent: "center", padding: 24, textAlign: "center", fontFamily: "'Figtree', system-ui, sans-serif" }}>
                 <div>
-                    <p style={{ fontSize: 17, fontWeight: 600, color: NAV }}>Can't join right now</p>
+                    <p style={{ fontSize: 17, fontWeight: 600, color: NAV }}>Can&apos;t join right now</p>
                     <p style={{ marginTop: 8, fontSize: 15, color: MUTED }}>{error}</p>
                     <button onClick={() => router.push("/pro")} style={{ marginTop: 24, color: BLUE, textDecoration: "underline", background: "none", border: "none", cursor: "pointer", fontSize: 15 }}>Go back</button>
                 </div>

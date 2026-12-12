@@ -226,7 +226,7 @@ export default function PatientRecordPage() {
         if (!adding) return;
         setAddErr("");
         try {
-            let programId = prog?.id;
+            const programId = prog?.id;
             if (!programId) {
                 const r = await fetch("/api/proxy/programs", {
                     method: "POST", headers: { "Content-Type": "application/json" },

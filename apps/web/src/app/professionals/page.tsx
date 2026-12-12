@@ -50,7 +50,7 @@ export default async function FindProfessionalsPage({ searchParams }: { searchPa
             <div style={{ maxWidth: "1160px", margin: "0 auto", padding: "0 24px" }}>
                 <header style={{ display: "flex", flexWrap: "wrap" as const, gap: "16px", alignItems: "center", justifyContent: "space-between", padding: "20px 0" }}>
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <a href="/"><img src="/brand/logo-horizontal-web.png" alt="Rehab360" width={720} height={142} style={{ height: "46px", width: "auto", display: "block" }} /></a>
+                    <Link href="/"><img src="/brand/logo-horizontal-web.png" alt="Rehab360" width={720} height={142} style={{ height: "46px", width: "auto", display: "block" }} /></Link>
                     <div style={{ display: "flex", gap: "12px" }}>
                         <Link href="/auth/login" className="btn btn2">Log in</Link>
                         <Link href="/auth/signup?as=patient" className="btn">Sign up</Link>

@@ -202,7 +202,7 @@ export default async function PatientDashboard() {
             {today.total > 0 && (
                 <div style={{ background: "#fff", border: `1px solid ${BORDER}`, borderRadius: 16, padding: 16 }}>
                     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                        <h2 style={{ font: "700 17px 'Figtree', sans-serif", margin: 0 }}>Today's tasks</h2>
+                        <h2 style={{ font: "700 17px 'Figtree', sans-serif", margin: 0 }}>Today&apos;s tasks</h2>
                         <span style={{ display: "inline-block", padding: "4px 10px", borderRadius: 99, font: "600 12px 'Figtree', sans-serif", background: "#e3f1f6", color: "#07506b" }}>
                             {today.doneToday} of {today.total} done
                         </span>

@@ -81,7 +81,7 @@ export default function DischargePage() {
                         placeholder="Paste the programme ID"
                         style={{ width: "100%", border: `1px solid ${BORDER}`, borderRadius: 6, padding: "8px 12px", fontSize: 14, boxSizing: "border-box" }}
                     />
-                    <p style={{ fontSize: 12, color: MUTED, marginTop: 4 }}>Find the programme ID on the patient's programme tab.</p>
+                    <p style={{ fontSize: 12, color: MUTED, marginTop: 4 }}>Find the programme ID on the patient&apos;s programme tab.</p>
                 </div>
 
                 <div>
