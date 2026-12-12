@@ -231,7 +231,7 @@ export class SessionsService {
         const exercise = await this.prisma.client.exercise.findUnique({ where: { id: exerciseId } });
         if (!exercise) throw new NotFoundException({ code: "NOT_FOUND", message: "Exercise not found" });
 
-        const se = await this.prisma.client.sessionExercise.create({
+        const se = await this.prisma.client.exerciseTrial.create({
             data: { appointmentId, exerciseId },
             include: { exercise: true },
         });
@@ -253,7 +253,7 @@ export class SessionsService {
             throw new ForbiddenException({ code: "FORBIDDEN", message: "Not your appointment" });
         }
 
-        return this.prisma.client.sessionExercise.findMany({
+        return this.prisma.client.exerciseTrial.findMany({
             where: { appointmentId },
             include: { exercise: true },
             orderBy: { sentAt: "asc" },
@@ -270,7 +270,7 @@ export class SessionsService {
             throw new ForbiddenException({ code: "FORBIDDEN", message: "Patient only" });
         }
 
-        const se = await this.prisma.client.sessionExercise.findUnique({
+        const se = await this.prisma.client.exerciseTrial.findUnique({
             where: { id: sessionExerciseId },
         });
         if (!se) throw new NotFoundException({ code: "NOT_FOUND", message: "Session exercise not found" });
@@ -283,13 +283,14 @@ export class SessionsService {
             throw new ForbiddenException({ code: "FORBIDDEN", message: "Not your appointment" });
         }
 
-        const updated = await this.prisma.client.sessionExercise.update({
+        const updated = await this.prisma.client.exerciseTrial.update({
             where: { id: sessionExerciseId },
             data: {
                 feel: input.feel ?? null,
                 painScore: input.painScore ?? null,
                 feedbackNote: input.feedbackNote ?? null,
                 feedbackAt: new Date(),
+                status: "DONE",
             },
             include: { exercise: true },
         });

@@ -539,3 +539,63 @@ a { color: var(--green); }
   width: 48px; height: 48px; border-radius: 12px; background: #e3f4e8; color: #1b7d0e;
 }
 .signup-role-arrow { align-self: center; font: 700 20px 'Figtree',sans-serif; color: #1b7d0e; }
+
+/* ── Preview as patient: full screen on phones, wide dialog on desktop ───── */
+.pv-screen { position: fixed; inset: 0; z-index: 95; display: flex; flex-direction: column; background: var(--ground); outline: none; }
+.pv-banner { display: flex; align-items: center; gap: 10px; padding: 8px 12px 8px 16px; min-height: 60px; background: var(--warn-bg); color: var(--warn-text); font: 600 15px 'Figtree', sans-serif; flex: none; }
+.pv-body { flex: 1; min-height: 0; overflow-y: auto; padding: 20px 16px; color: var(--navy); }
+.pv-screen .r-sheet-foot { background: var(--surface); }
+@media (min-width: 1024px) {
+  .pv-screen { inset: 40px auto 40px 50%; transform: translateX(-50%); width: 480px; border-radius: 20px; overflow: hidden; box-shadow: 0 12px 40px rgba(2,36,73,.3); }
+}
+
+/* Try-first options */
+.trial-option {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; min-height: 48px;
+  padding: 0 14px; border-radius: 12px; border: 1px solid var(--line-strong); background: var(--surface);
+  color: var(--navy); font: 600 15px 'Figtree', sans-serif; text-align: left; cursor: pointer;
+}
+.trial-option:hover { border-color: var(--green); }
+@keyframes r-spin { to { transform: rotate(360deg); } }
+.r-spin { animation: r-spin 1s linear infinite; }
+
+/* Session chat */
+.sc-root { flex: 1; min-height: 0; display: flex; flex-direction: column; background: #fff; }
+.sc-scroll { flex: 1; min-height: 0; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 8px; background: var(--ground); }
+.sc-msg { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; max-width: 82%; }
+.sc-mine { align-self: flex-end; align-items: flex-end; }
+.sc-bubble { padding: 10px 14px; border-radius: 16px; background: #fff; border: 1px solid var(--line); color: var(--navy); font: 400 15px/1.45 'Figtree', sans-serif; white-space: pre-wrap; overflow-wrap: anywhere; }
+.sc-mine .sc-bubble { background: var(--green); border-color: var(--green); color: #fff; }
+.sc-time { font: 400 11px 'Figtree', sans-serif; color: var(--muted); }
+.sc-att { display: block; max-width: 200px; max-height: 160px; border-radius: 10px; }
+.sc-composer { flex: none; display: grid; gap: 10px; padding: 10px 12px calc(10px + env(safe-area-inset-bottom, 0px)); background: #fff; border-top: 1px solid var(--line); }
+
+/* ── Pro session page ────────────────────────────────────────────────────── */
+.sess-root { position: fixed; inset: 0; display: flex; flex-direction: column; background: var(--ground); color: var(--navy); font-family: 'Figtree', system-ui, sans-serif; overflow: hidden; }
+.sess-mhead { flex: none; display: flex; align-items: center; gap: 12px; padding: 10px 16px; background: var(--surface); border-bottom: 1px solid var(--line); }
+.sess-mvideo { position: relative; flex: none; width: 100%; aspect-ratio: 16 / 9; max-height: 42dvh; background: var(--navy); overflow: hidden; }
+.sess-mvideo > :first-child { position: absolute; inset: 0; }
+.sess-mvideo-ctl { position: absolute; left: 0; right: 0; bottom: 10px; display: flex; justify-content: center; z-index: 3; }
+.sess-maudio { flex: none; height: 300px; max-height: 40dvh; display: flex; flex-direction: column; background: var(--navy); overflow: hidden; }
+.sess-maudio-ctl { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 16px 12px; }
+.sess-ctl-row { display: flex; gap: 12px; }
+.sess-ctl { width: 48px; height: 48px; border-radius: 50%; border: 0; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; background: #0b3a6b; color: #fff; }
+.sess-ctl-dark .sess-ctl { box-shadow: 0 2px 8px rgba(0,0,0,.25); }
+.sess-ctl-off { background: #b42318; }
+.sess-ctl-on { background: var(--green); }
+.sess-mpanel { flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; display: flex; flex-direction: column; }
+.sess-mpad { padding: 16px; flex: 1 0 auto; align-content: start; }
+.sess-mchat { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.sess-toast { position: fixed; left: 50%; top: 72px; transform: translateX(-50%); z-index: 120; width: min(460px, calc(100vw - 24px)); background: var(--navy); color: #fff; border-radius: 14px; padding: 10px 8px 10px 14px; box-shadow: 0 12px 32px rgba(2,36,73,.35); display: flex; gap: 8px; align-items: center; }
+.trial-send { color: var(--green-dark); border-color: var(--green); }
+
+.sess-dhead { flex: none; height: 64px; display: flex; align-items: center; gap: 14px; padding: 0 24px; background: var(--surface); border-bottom: 1px solid var(--line); min-width: 0; }
+.sess-dbody { flex: 1; min-height: 0; display: grid; grid-template-columns: 290px minmax(0, 1fr) 380px; gap: 20px; padding: 20px 24px; }
+.sess-dleft { overflow-y: auto; min-height: 0; }
+.sess-dcenter { min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: 12px; }
+.sess-dmedia { position: relative; flex: 1; min-height: 0; border-radius: 18px; background: var(--navy); overflow: hidden; }
+.sess-dmedia > :first-child { position: absolute; inset: 0; }
+.sess-dmedia-ctl { position: absolute; left: 0; right: 0; bottom: 16px; display: flex; justify-content: center; z-index: 3; }
+.sess-dright { min-height: 0; display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; }
+.sess-dpanel { flex: 1; min-height: 0; overflow-y: auto; padding: 16px; }
+.sess-plan-actions > * { flex: 1 1 140px; }

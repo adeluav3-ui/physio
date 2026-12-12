@@ -401,7 +401,7 @@ model Appointment {
   referral           Referral?       @relation("referral_appointment")
   patientSummary     PatientSummary?
   packageSession     PackageSession?
-  sessionExercises   SessionExercise[]
+  sessionExercises   ExerciseTrial[]
   feedback           SessionFeedback[]
 
   @@index([patientId, startsAt])
@@ -576,7 +576,7 @@ model Exercise {
   updatedAt          DateTime      @updatedAt
 
   programItems       ProgramItem[]
-  sessionExercises   SessionExercise[]
+  sessionExercises   ExerciseTrial[]
   feedback           ExerciseFeedback[]
   @@index([csvId])
   @@index([region, difficulty])
@@ -669,16 +669,36 @@ model ExerciseLog {
 
 // In-session diagnostic exercise: physio sends during a live session for real-time movement testing.
 // Diagnostic only — not added to the patient's home programme.
-model SessionExercise {
+// An exercise sent to the patient during a live session to try before it is
+// added to their plan ("try first"). Stored in the SessionExercise table so
+// earlier try-it feedback stays on the patient's record.
+enum ExerciseTrialStatus {
+  SENT
+  OPENED
+  DONE
+  CANCELLED
+}
+
+model ExerciseTrial {
   id            String    @id @default(uuid())
   appointmentId String
   exerciseId    String
   sentAt        DateTime  @default(now())
 
+  // Dose the professional asked the patient to try
+  sets          Int?
+  reps          Int?
+  holdSeconds   Int?
+  note          String?
+
+  status        ExerciseTrialStatus @default(SENT)
+  openedAt      DateTime?
+  cancelledAt   DateTime?
+
   // Patient feedback (filled after performing the movement)
-  feel          String?   // easy | okay | painful
-  painScore     Int?      // 0–10
-  feedbackNote  String?
+  feel          String?   // rating: easy | okay (some discomfort) | painful
+  painScore     Int?      // 0–10, optional
+  feedbackNote  String?   // optional comment
   feedbackAt    DateTime?
 
   appointment Appointment @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
@@ -686,6 +706,7 @@ model SessionExercise {
 
   @@index([appointmentId])
   @@index([exerciseId])
+  @@map("SessionExercise")
 }
 
 // ── Messaging ────────────────────────────

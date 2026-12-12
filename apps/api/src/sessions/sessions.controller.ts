@@ -1,7 +1,16 @@
 import { Body, Controller, Get, Param, Patch, Post, UseGuards } from "@nestjs/common";
-import { sessionNoteSchema, type SessionNoteInput, type SessionUser } from "@physio/shared";
+import {
+    exerciseTrialCreateSchema,
+    exerciseTrialFeedbackSchema,
+    sessionNoteSchema,
+    type ExerciseTrialCreateInput,
+    type ExerciseTrialFeedbackInput,
+    type SessionNoteInput,
+    type SessionUser,
+} from "@physio/shared";
 import { SessionsService } from "./sessions.service.js";
 import { SessionNotesService } from "./session-notes.service.js";
+import { ExerciseTrialsService } from "./exercise-trials.service.js";
 import { JwtAuthGuard } from "../auth/jwt-auth.guard.js";
 import { Roles, RolesGuard } from "../auth/roles.guard.js";
 import { CurrentUser } from "../common/current-user.decorator.js";
@@ -13,6 +22,7 @@ export class SessionsController {
     constructor(
         private readonly sessions: SessionsService,
         private readonly notes: SessionNotesService,
+        private readonly trials: ExerciseTrialsService,
     ) { }
 
     @Post(":appointmentId/join")
@@ -111,5 +121,53 @@ export class SessionsController {
         @Body() body: { feel?: "easy" | "okay" | "painful"; painScore?: number; feedbackNote?: string },
     ) {
         return this.sessions.submitDiagnosticFeedback(user, appointmentId, seId, body);
+    }
+
+    // ── Try first: exercise trials ────────────────────────────────────────────
+
+    @Post(":appointmentId/trials")
+    @Roles("PHYSIO")
+    sendTrial(
+        @CurrentUser() user: SessionUser,
+        @Param("appointmentId") appointmentId: string,
+        @Body(new ZodBody(exerciseTrialCreateSchema)) body: ExerciseTrialCreateInput,
+    ) {
+        return this.trials.send(user, appointmentId, body);
+    }
+
+    @Get(":appointmentId/trials")
+    listTrials(@CurrentUser() user: SessionUser, @Param("appointmentId") appointmentId: string) {
+        return this.trials.list(user, appointmentId);
+    }
+
+    @Post(":appointmentId/trials/:trialId/open")
+    @Roles("PATIENT")
+    openTrial(
+        @CurrentUser() user: SessionUser,
+        @Param("appointmentId") appointmentId: string,
+        @Param("trialId") trialId: string,
+    ) {
+        return this.trials.open(user, appointmentId, trialId);
+    }
+
+    @Post(":appointmentId/trials/:trialId/feedback")
+    @Roles("PATIENT")
+    trialFeedback(
+        @CurrentUser() user: SessionUser,
+        @Param("appointmentId") appointmentId: string,
+        @Param("trialId") trialId: string,
+        @Body(new ZodBody(exerciseTrialFeedbackSchema)) body: ExerciseTrialFeedbackInput,
+    ) {
+        return this.trials.feedback(user, appointmentId, trialId, body);
+    }
+
+    @Post(":appointmentId/trials/:trialId/cancel")
+    @Roles("PHYSIO")
+    cancelTrial(
+        @CurrentUser() user: SessionUser,
+        @Param("appointmentId") appointmentId: string,
+        @Param("trialId") trialId: string,
+    ) {
+        return this.trials.cancel(user, appointmentId, trialId);
     }
 }

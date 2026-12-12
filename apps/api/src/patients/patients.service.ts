@@ -104,7 +104,7 @@ export class PatientsService {
                 },
             }),
             // Exercises this physio sent the patient to try during sessions, with the patient's answers.
-            this.prisma.client.sessionExercise.findMany({
+            this.prisma.client.exerciseTrial.findMany({
                 where: { appointment: { physioId: physio.id, patientId } },
                 orderBy: { sentAt: "desc" },
                 take: 50,
