@@ -4,7 +4,7 @@ import { cn } from "./utils";
 
 type Step = { id: string; label: string; optional?: boolean };
 
-export function Stepper({
+export function StepProgress({
     steps,
     currentStepId,
     completedStepIds,

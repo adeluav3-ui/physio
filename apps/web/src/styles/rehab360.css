@@ -300,11 +300,11 @@ a { color: var(--green); }
 
 /* ── Patient / Pro shell (responsive) ────────────────────────────────────── */
 /*
- * Mobile layout (< 768px):
+ * Mobile layout (< 1024px):
  *   app-shell is position:fixed to the viewport (prevents outer-page scroll),
  *   flex column: brand-strip → topbar → scrollable content → fixed bottom nav.
  *
- * Desktop layout (≥ 768px):
+ * Desktop layout (≥ 1024px):
  *   app-shell STAYS flex-direction:column so brand-strip remains at the top.
  *   app-shell-inner becomes a flex ROW: [left sidebar 220px] [scrollable content].
  *   order:-1 on .tabs moves the sidebar before app-content in the DOM order.
@@ -320,9 +320,7 @@ a { color: var(--green); }
   overflow: hidden;
 }
 .app-shell-inner {
-  max-width: 430px;
   width: 100%;
-  margin: 0 auto;
   flex: 1;
   min-height: 0;
   display: flex;
@@ -368,7 +366,7 @@ a { color: var(--green); }
 .tabon { color: var(--green-dark); font-weight: 700; }
 
 /* Desktop: sidebar + content side by side */
-@media (min-width: 768px) {
+@media (min-width: 1024px) {
   /* app-shell stays flex-direction:column — brand-strip stays at top */
   /* Only app-shell-inner becomes a row to place sidebar beside content */
   .app-shell-inner {
@@ -417,29 +415,40 @@ a { color: var(--green); }
   .app-content { flex: 1; min-width: 0; overflow-y: auto; }
 }
 
-/* Extra sidebar-only nav items: hidden on mobile, visible on desktop */
-.pro-tab-desktop-only { display: none; }
-@media (min-width: 768px) {
-  .pro-tab-desktop-only { display: flex; }
+/* Sidebar-only nav items (desktop) and the phone-only "Me" tab */
+.tab-desktop-only, .pro-tab-desktop-only { display: none; }
+.tab-phone-only, .pro-tab-mobile-more { display: flex; }
+@media (min-width: 1024px) {
+  .tab-desktop-only, .pro-tab-desktop-only { display: flex; }
+  .tab-phone-only, .pro-tab-mobile-more { display: none; }
 }
+/* Between 640px and 1023px the phone layout stretches; keep content readable. */
+@media (min-width: 640px) and (max-width: 1023.98px) {
+  .app-content > * { max-width: 760px; margin-left: auto; margin-right: auto; }
+}
+.tab { min-height: 48px; justify-content: center; }
+.tab svg { flex: none; }
+@media (min-width: 1024px) { .tab { flex: 0 0 auto; min-height: 44px; justify-content: flex-start; } }
 
-/* "More" button: shown only on mobile bottom bar, hidden in desktop sidebar */
-.pro-tab-mobile-more { display: flex; }
-@media (min-width: 768px) {
-  .pro-tab-mobile-more { display: none; }
+/* "Me" sheet links */
+.me-link {
+  display: flex; align-items: center; gap: 14px; min-height: 52px; padding: 0 4px;
+  font: 500 16px 'Figtree', sans-serif; color: var(--navy); text-decoration: none; border-bottom: 1px solid #eef3f8;
 }
+.me-link-on { color: var(--green-dark); font-weight: 700; }
+.me-link-danger { color: #9b1c1c; }
 
 /* tabs-logo and tabs-footer: hidden inside the mobile bottom bar */
 .tabs-logo  { display: none; }
 .tabs-footer { display: none; }
-@media (min-width: 768px) {
+@media (min-width: 1024px) {
   .tabs-logo  { display: block; }
   .tabs-footer { display: block; }
 }
 
 /* Pro content padding */
 .pro-content { padding: 20px 16px 28px; }
-@media (min-width: 768px) {
+@media (min-width: 1024px) {
   .pro-content { padding: 28px; }
 }
 
@@ -450,7 +459,7 @@ a { color: var(--green); }
   gap: 14px;
   margin-top: 20px;
 }
-@media (min-width: 768px) {
+@media (min-width: 1024px) {
   .stat-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
 

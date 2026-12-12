@@ -1,0 +1,104 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { type ReactNode, useEffect, useState } from "react";
+import { LogOut, User } from "lucide-react";
+import { BottomSheet, cn } from "@physio/ui";
+import { SignOutButton } from "./sign-out-button";
+
+export type NavItem = { href: string; label: string; icon: ReactNode; exact?: boolean };
+
+const ICON = { size: 20, strokeWidth: 2, "aria-hidden": true } as const;
+export { ICON as NAV_ICON };
+
+/**
+ * Patient and pro shell. Phones (below 1024px): top bar, scrolling content and a
+ * five-tab bottom bar whose last tab, "Me", opens a sheet with the other pages.
+ * From 1024px: 220px left sidebar listing every page.
+ */
+export default function AppShell({ children, primary, more, logoSub, userName, contentClassName }: {
+    children: ReactNode;
+    /** Four tabs shown on phones before "Me", and first in the sidebar. */
+    primary: NavItem[];
+    /** Pages under "Me" on phones; listed after `primary` in the sidebar. */
+    more: NavItem[];
+    logoSub?: string | undefined;
+    userName?: string | undefined;
+    contentClassName?: string | undefined;
+}) {
+    const pathname = usePathname() ?? "";
+    const [meOpen, setMeOpen] = useState(false);
+    useEffect(() => { setMeOpen(false); }, [pathname]);
+
+    const isActive = (i: NavItem) =>
+        i.exact ? pathname === i.href : pathname === i.href || pathname.startsWith(i.href + "/");
+    const meActive = more.some(isActive);
+
+    return (
+        <div className="app-shell">
+            <div className="brand-strip" />
+            <div className="app-shell-inner">
+                <div className="app-topbar">
+                    <div style={{ minWidth: 0 }}>
+                        <img src="/brand/logo-horizontal-web.png" alt="Rehab360" style={{ height: 28, width: "auto", display: "block" }} />
+                        {logoSub && <div style={{ font: "400 12px 'Figtree',sans-serif", color: "#4f6478", marginTop: 2 }}>{logoSub}</div>}
+                    </div>
+                </div>
+
+                <div className="app-content">
+                    <div className={contentClassName}>{children}</div>
+                </div>
+
+                <nav className="tabs" aria-label="Main navigation">
+                    <div className="tabs-logo">
+                        <img src="/brand/logo-horizontal-web.png" alt="Rehab360" style={{ height: 36, width: "auto", display: "block", marginBottom: 4 }} />
+                        {logoSub && <div style={{ font: "400 12px 'Figtree',sans-serif", color: "#4f6478", padding: "0 0 12px" }}>{logoSub}</div>}
+                    </div>
+
+                    {primary.map(t => (
+                        <Link key={t.href} href={t.href} className={cn("tab", isActive(t) && "tabon")} aria-current={isActive(t) ? "page" : undefined}>
+                            {t.icon}{t.label}
+                        </Link>
+                    ))}
+
+                    <button type="button" onClick={() => setMeOpen(true)} aria-haspopup="dialog" aria-expanded={meOpen}
+                        className={cn("tab tab-phone-only", (meOpen || meActive) && "tabon")}
+                        style={{ background: "none", border: "none", cursor: "pointer", fontFamily: "inherit" }}>
+                        <User {...ICON} />Me
+                    </button>
+
+                    {more.map(t => (
+                        <Link key={t.href} href={t.href} className={cn("tab tab-desktop-only", isActive(t) && "tabon")} aria-current={isActive(t) ? "page" : undefined}>
+                            {t.icon}{t.label}
+                        </Link>
+                    ))}
+
+                    <div className="tabs-footer">
+                        {userName && <div style={{ padding: "4px 10px 10px", font: "500 13px 'Figtree',sans-serif", color: "#4f6478" }}>{userName}</div>}
+                        <SignOutButton className="btn btn2" style={{ width: "100%", minHeight: 44, fontSize: 14, display: "flex", alignItems: "center", gap: 6 }}>
+                            <LogOut size={16} strokeWidth={2} aria-hidden /> Sign out
+                        </SignOutButton>
+                    </div>
+                </nav>
+            </div>
+
+            <BottomSheet open={meOpen} onClose={() => setMeOpen(false)} title={userName ?? "Me"} description={logoSub}>
+                <ul style={{ listStyle: "none", margin: 0, padding: 0 }}>
+                    {more.map(t => (
+                        <li key={t.href}>
+                            <Link href={t.href} aria-current={isActive(t) ? "page" : undefined} className={cn("me-link", isActive(t) && "me-link-on")}>
+                                {t.icon}{t.label}
+                            </Link>
+                        </li>
+                    ))}
+                    <li>
+                        <SignOutButton className="me-link me-link-danger" style={{ width: "100%", background: "none", border: 0, cursor: "pointer", fontFamily: "inherit" }}>
+                            <LogOut {...ICON} /> Sign out
+                        </SignOutButton>
+                    </li>
+                </ul>
+            </BottomSheet>
+        </div>
+    );
+}

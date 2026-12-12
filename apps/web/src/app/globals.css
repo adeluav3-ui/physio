@@ -4,6 +4,7 @@
 @import "../styles/tokens.css";
 @import "../styles/rehab360.css";
 @import "../styles/landing.css";
+@import "@physio/ui/mobile.css";
 
 /* Font is set via next/font in layout.tsx — CSS variable --font-sans is injected there */
 
@@ -28,7 +29,7 @@ body {
 }
 
 body {
-    min-height: 100vh;
+    min-height: 100dvh;
 }
 
 /* Respect reduced motion */
