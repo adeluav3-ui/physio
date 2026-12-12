@@ -10,7 +10,7 @@ import bcrypt from "bcryptjs";
 import type { LoginInput, SessionUser, SignUpInput } from "@physio/shared";
 import { PrismaService } from "../prisma/prisma.service.js";
 import { TokenService } from "./token.service.js";
-import { MailService } from "../mail/mail.service.js";
+import { MailService, type PhysioLicenceStage } from "../mail/mail.service.js";
 
 @Injectable()
 export class AuthService {
@@ -127,7 +127,20 @@ export class AuthService {
             },
         });
 
-        void this.mail.sendWelcome(user.email, user.name, user.role);
+        // A professional's licence is reviewed separately: tell them where it stands
+        // rather than calling the account verified.
+        let licence: PhysioLicenceStage = "NOT_SUBMITTED";
+        if (user.role === "PHYSIO") {
+            const profile = await this.prisma.client.physioProfile.findUnique({
+                where: { userId: user.id },
+                select: { licenceStatus: true, licenceNo: true },
+            });
+            licence = !profile?.licenceNo ? "NOT_SUBMITTED"
+                : profile.licenceStatus === "VERIFIED" ? "VERIFIED"
+                : profile.licenceStatus === "REJECTED" ? "REJECTED"
+                : "UNDER_REVIEW";
+        }
+        void this.mail.sendWelcome(user.email, user.name, user.role, licence);
 
         return { ok: true };
     }

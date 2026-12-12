@@ -8,7 +8,7 @@ import type { PhysioApplyInput, SessionUser } from "@physio/shared";
 import { physioExperienceSchema } from "@physio/shared";
 import { PrismaService } from "../prisma/prisma.service.js";
 import { AuditService } from "../audit/audit.service.js";
-import { MailService } from "../mail/mail.service.js";
+import { escapeHtml, MailService } from "../mail/mail.service.js";
 
 @Injectable()
 export class PhysioService {
@@ -251,6 +251,10 @@ export class PhysioService {
             entityId: profile.userId,
         });
 
+        // Confirm receipt, and say plainly that this is not an approval yet.
+        const applicant = await this.prisma.client.user.findUnique({ where: { id: user.id }, select: { email: true, name: true } });
+        if (applicant) void this.mail.sendApplicationReceived(applicant.email, applicant.name).catch(() => { /* non-fatal */ });
+
         return profile;
     }
 
@@ -448,7 +452,8 @@ export class PhysioService {
             entityId: userId,
         });
 
-        const { email, name } = profile.user;
+        const { email } = profile.user;
+        const name = escapeHtml(profile.user.name);
         if (decision === "VERIFIED") {
             await this.mail.sendRaw(
                 email,
@@ -466,7 +471,7 @@ export class PhysioService {
                 "Update on your Rehab360 application",
                 `<p>Hi ${name},</p>
 <p>Thank you for applying to join Rehab360. After reviewing your documents, we were unable to approve your application at this time.</p>
-${reason ? `<p><strong>Reason:</strong> ${reason}</p>` : ""}
+${reason ? `<p><strong>Reason:</strong> ${escapeHtml(reason)}</p>` : ""}
 <p>If you believe this is an error or you have updated documents, please reply to this email and we will review your case.</p>`,
                 `Hi ${name},\n\nWe were unable to approve your Rehab360 application at this time.${reason ? `\n\nReason: ${reason}` : ""}\n\nPlease reply to this email if you have questions.`,
             ).catch(() => { /* non-fatal */ });

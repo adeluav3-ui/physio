@@ -48,7 +48,12 @@ export class FeedbackService {
         }
 
         // Validate score ranges
-        const scores = [input.painScore, input.functionScore, input.overallRating, input.communicationRating];
+        // Pain runs 0 (no pain) to 10 (worst pain), the same scale as intake and
+        // the in-session check. The other scores run 1 to 10.
+        if (input.painScore !== undefined && (!Number.isInteger(input.painScore) || input.painScore < 0 || input.painScore > 10)) {
+            throw new BadRequestException({ code: "INVALID_SCORE", message: "Pain score must be between 0 and 10" });
+        }
+        const scores = [input.functionScore, input.overallRating, input.communicationRating];
         for (const s of scores) {
             if (s !== undefined && (s < 1 || s > 10)) {
                 throw new BadRequestException({ code: "INVALID_SCORE", message: "Scores must be between 1 and 10" });

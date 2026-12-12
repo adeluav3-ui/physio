@@ -126,27 +126,88 @@ export class MailService {
         );
     }
 
-    async sendWelcome(email: string, name: string, role: string) {
-        const isPhysio = role === "PHYSIO";
-        const ctaUrl = isPhysio ? `${this.appUrl}/pro/dashboard` : `${this.appUrl}/app/dashboard`;
-        const ctaLabel = isPhysio ? "Go to your dashboard" : "Get started";
-        const bodyLine = isPhysio
-            ? "Set up your profile and availability to start seeing patients."
-            : "Browse physiotherapists and book your first session.";
+    /**
+     * Sent once the email address is confirmed. For professionals this says where
+     * their application stands: confirming an email is NOT a licence approval,
+     * and they cannot be booked until an admin verifies their credentials.
+     */
+    async sendWelcome(email: string, name: string, role: string, licence: PhysioLicenceStage = "NOT_SUBMITTED") {
+        const btn = (url: string, label: string) =>
+            `<p><a href="${url}" style="display:inline-block;background:#0f6b4a;color:#fff;padding:12px 24px;border-radius:6px;text-decoration:none;font-weight:600;">${escapeHtml(label)}</a></p>`;
+        const hi = `<p>Hi ${escapeHtml(name)},</p>`;
+
+        if (role !== "PHYSIO") {
+            const url = `${this.appUrl}/app`;
+            await this.send(
+                email,
+                `Welcome to Rehab360, ${name}`,
+                `${hi}
+<p>Your email address is confirmed and your Rehab360 account is ready to use.</p>
+<p>Start your intake to tell us about your problem, and we will match you to the right specialist.</p>
+${btn(url, "Get started")}`,
+                `Hi ${name},\n\nYour email address is confirmed and your Rehab360 account is ready to use.\n\nStart your intake: ${url}`,
+            );
+            return;
+        }
+
+        const url = `${this.appUrl}/pro`;
+        if (licence === "VERIFIED") {
+            await this.send(
+                email,
+                `Welcome to Rehab360, ${name}`,
+                `${hi}
+<p>Your email address is confirmed and your licence has already been verified, so you can start seeing patients.</p>
+${btn(url, "Go to your dashboard")}`,
+                `Hi ${name},\n\nYour email address is confirmed and your licence is verified. Go to your dashboard: ${url}`,
+            );
+            return;
+        }
+
+        const status = licence === "UNDER_REVIEW"
+            ? {
+                html: `<p>We have received your licence and credentials. Our team is reviewing them now.</p>
+<p><strong>Your account has not been approved yet.</strong> Patients cannot book you until the review is complete. We will email you as soon as a decision is made.</p>
+<p>In the meantime you can log in to complete your profile and set your availability.</p>`,
+                text: "We have received your licence and credentials and our team is reviewing them. Your account has not been approved yet: patients cannot book you until the review is complete. We will email you as soon as a decision is made.",
+                label: "Go to your dashboard",
+            }
+            : {
+                html: `<p>Next, submit your licence and credentials so our team can review them.</p>
+<p><strong>Your account has not been approved yet.</strong> Patients can book you only after your credentials are verified. We will email you as soon as a decision is made.</p>`,
+                text: "Next, submit your licence and credentials so our team can review them. Your account has not been approved yet: patients can book you only after your credentials are verified.",
+                label: "Submit your credentials",
+            };
 
         await this.send(
             email,
-            `Welcome to Rehab360, ${name}`,
+            "Welcome to Rehab360: your application is not approved yet",
+            `${hi}
+<p>Thank you for applying to join Rehab360. Your email address is confirmed.</p>
+${status.html}
+${btn(url, status.label)}`,
+            `Hi ${name},\n\nThank you for applying to join Rehab360. Your email address is confirmed.\n\n${status.text}\n\n${status.label}: ${url}`,
+        );
+    }
+
+    /** Sent when a professional submits (or resubmits) their licence and credentials. */
+    async sendApplicationReceived(email: string, name: string) {
+        const url = `${this.appUrl}/pro`;
+        await this.send(
+            email,
+            "We have received your Rehab360 application",
             `<p>Hi ${escapeHtml(name)},</p>
-<p>Your Rehab360 account is verified and ready to use.</p>
-<p>${escapeHtml(bodyLine)}</p>
-<p><a href="${ctaUrl}" style="display:inline-block;background:#0f6b4a;color:#fff;padding:12px 24px;border-radius:6px;text-decoration:none;font-weight:600;">${escapeHtml(ctaLabel)}</a></p>`,
-            `Hi ${name},\n\nWelcome to Rehab360! Your account is active.\n\n${bodyLine}\n\n${ctaLabel}: ${ctaUrl}`,
+<p>Thank you. We have received your licence and credentials, and our team will now review them.</p>
+<p><strong>This is not an approval.</strong> Your account is under review and patients cannot book you until it has been verified. We will email you as soon as a decision is made.</p>
+<p><a href="${url}" style="display:inline-block;background:#0f6b4a;color:#fff;padding:12px 24px;border-radius:6px;text-decoration:none;font-weight:600;">Go to your dashboard</a></p>`,
+            `Hi ${name},\n\nWe have received your licence and credentials, and our team will now review them. This is not an approval: your account is under review and patients cannot book you until it has been verified. We will email you as soon as a decision is made.\n\n${url}`,
         );
     }
 }
 
-function escapeHtml(s: string) {
+/** Where a professional's licence review stands, for the welcome email. */
+export type PhysioLicenceStage = "NOT_SUBMITTED" | "UNDER_REVIEW" | "VERIFIED" | "REJECTED";
+
+export function escapeHtml(s: string) {
     return s.replace(/[&<>"']/g, (c) =>
         ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!,
     );

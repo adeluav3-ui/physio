@@ -118,13 +118,13 @@ export default async function FeedbackAdminPage() {
                                 </div>
                                 {e.painScore !== null && (
                                     <div>
-                                        <div className="muted" style={{ font: "500 11px 'Figtree',sans-serif", marginBottom: "2px" }}>Pain score</div>
+                                        <div className="muted" style={{ font: "500 11px 'Figtree',sans-serif", marginBottom: "2px" }}>Pain (0 none – 10 worst)</div>
                                         <Score n={e.painScore} />
                                     </div>
                                 )}
                                 {e.functionScore !== null && (
                                     <div>
-                                        <div className="muted" style={{ font: "500 11px 'Figtree',sans-serif", marginBottom: "2px" }}>Function</div>
+                                        <div className="muted" style={{ font: "500 11px 'Figtree',sans-serif", marginBottom: "2px" }}>Function (10 = normal)</div>
                                         <Score n={e.functionScore} />
                                     </div>
                                 )}

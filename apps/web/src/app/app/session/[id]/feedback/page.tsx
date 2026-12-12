@@ -33,27 +33,48 @@ function StarRating({ value, onChange, label }: { value: number; onChange: (v: n
     );
 }
 
-function ScoreSlider({ value, onChange, label, hint }: { value: number; onChange: (v: number) => void; label: string; hint?: string }) {
+function ScoreSlider({
+    value, onChange, label, hint, min, max = 10, lowLabel, highLabel, color,
+}: {
+    value: number;
+    onChange: (v: number) => void;
+    label: string;
+    hint?: string;
+    min: number;
+    max?: number;
+    lowLabel: string;
+    highLabel: string;
+    color: string;
+}) {
     return (
         <div>
             <div style={{ display: "flex", justifyContent: "space-between" }}>
                 <span style={{ font: "500 13px 'Figtree',sans-serif" }}>{label}</span>
-                <span style={{ font: "700 13px 'Figtree',sans-serif", color: "#1b7d0e" }}>{value}/10</span>
+                <span style={{ font: "700 13px 'Figtree',sans-serif", color }}>{value}/{max}</span>
             </div>
             {hint && <div className="muted" style={{ font: "400 12px 'Figtree',sans-serif", marginBottom: "4px" }}>{hint}</div>}
             <input
                 type="range"
-                min={1}
-                max={10}
+                min={min}
+                max={max}
                 value={value}
                 onChange={e => onChange(Number(e.target.value))}
+                aria-label={label}
                 style={{ width: "100%", accentColor: "#1fa8e0" }}
             />
             <div style={{ display: "flex", justifyContent: "space-between", font: "400 11px 'Figtree',sans-serif", color: "#9ca3af" }}>
-                <span>1 (worst)</span><span>10 (best)</span>
+                <span>{min} ({lowLabel})</span><span>{max} ({highLabel})</span>
             </div>
         </div>
     );
+}
+
+/** Same colours as the intake pain step: green for little pain, red for a lot. */
+function painColor(score: number): string {
+    if (score <= 2) return "#1b7d0e";
+    if (score <= 5) return "#b45309";
+    if (score <= 7) return "#d9480f";
+    return "#c90000";
 }
 
 export default function FeedbackPage() {
@@ -118,13 +139,21 @@ export default function FeedbackPage() {
                             value={painScore}
                             onChange={setPainScore}
                             label="How would you rate your pain today?"
-                            hint="1 = severe pain, 10 = no pain at all"
+                            hint="0 = no pain at all, 10 = the worst pain you can imagine"
+                            min={0}
+                            lowLabel="no pain"
+                            highLabel="worst pain"
+                            color={painColor(painScore)}
                         />
                         <ScoreSlider
                             value={functionScore}
                             onChange={setFunctionScore}
                             label="How well can you do your daily activities?"
                             hint="1 = very limited, 10 = fully normal"
+                            min={1}
+                            lowLabel="very limited"
+                            highLabel="fully normal"
+                            color="#1b7d0e"
                         />
                     </>
                 )}

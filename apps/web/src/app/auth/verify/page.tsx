@@ -104,9 +104,13 @@ function VerifyContent() {
     if (status === "success") {
         return (
             <>
-                <h1 style={{ font: "700 28px 'Figtree',sans-serif" }}>Email verified</h1>
+                <h1 style={{ font: "700 28px 'Figtree',sans-serif" }}>Email address confirmed</h1>
                 <p className="muted" style={{ font: "400 15px/1.5 'Figtree',sans-serif", marginTop: "10px" }}>
-                    Your account is active. Log in to continue.
+                    Log in to continue.
+                </p>
+                <p className="muted" style={{ font: "400 14px/1.5 'Figtree',sans-serif", marginTop: "8px" }}>
+                    Applying as a professional? Confirming your email is not an approval. Our team reviews your licence and
+                    credentials separately, and we will email you once you are approved.
                 </p>
                 <button
                     type="button"
