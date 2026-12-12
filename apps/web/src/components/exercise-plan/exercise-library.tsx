@@ -11,7 +11,7 @@ import { difficultyLabel, type LibExercise } from "./types";
  * tapping the row opens the preview too: the professional always sees an
  * exercise before sending or adding it.
  */
-export function ExerciseLibrary({ exercises, loaded, error, onPreview, inPlanIds, initialRegion = "", maxDifficulty, searchLabel = "Search exercises", autoFocus }: {
+export function ExerciseLibrary({ exercises, loaded, error, onPreview, inPlanIds, initialRegion = "", maxDifficulty, searchLabel = "Search exercises", autoFocus, emptyText = "No exercises match." }: {
     exercises: LibExercise[];
     loaded: boolean;
     error?: string | null | undefined;
@@ -22,6 +22,8 @@ export function ExerciseLibrary({ exercises, loaded, error, onPreview, inPlanIds
     maxDifficulty?: number | undefined;
     searchLabel?: string | undefined;
     autoFocus?: boolean | undefined;
+    /** Shown when the library itself has nothing to list. */
+    emptyText?: string | undefined;
 }) {
     const [q, setQ] = useState("");
     const [region, setRegion] = useState(initialRegion);
@@ -53,7 +55,7 @@ export function ExerciseLibrary({ exercises, loaded, error, onPreview, inPlanIds
             <div>
                 {!loaded && <p className="muted" style={{ font: "400 15px 'Figtree',sans-serif", padding: "12px 0" }}>Loading exercises…</p>}
                 {error && <p role="alert" style={{ font: "500 15px 'Figtree',sans-serif", color: "#8f1d1d" }}>{error}</p>}
-                {loaded && !error && list.length === 0 && <p className="muted" style={{ font: "400 15px 'Figtree',sans-serif", padding: "12px 0" }}>No exercises match.</p>}
+                {loaded && !error && list.length === 0 && <p className="muted" style={{ font: "400 15px 'Figtree',sans-serif", padding: "12px 0" }}>{exercises.length === 0 ? emptyText : "No exercises match."}</p>}
                 {list.slice(0, 120).map(ex => (
                     <ExerciseRow key={ex.id} name={ex.name}
                         meta={<>{ex.region} · {difficultyLabel(ex.difficulty)}{inPlanIds?.has(ex.id) ? " · In plan" : ""} <HasVideoBadge videoUrl={ex.videoUrl} /></>}
