@@ -329,3 +329,26 @@ export const MIN_REVIEWS_TO_SHOW_RATING = 3;
  * days are counted from the day the plan started.
  */
 export const OFF_TRACK_DAYS = 3;
+
+/**
+ * Whether a session can be joined now, and how to describe it. The same window
+ * the server enforces: from JOIN_WINDOW_MIN before the start until
+ * SESSION_HARD_END_MIN after the end. An express session starts the moment it
+ * is booked, so it is joinable straight away.
+ */
+export function sessionJoinState(
+    a: { status: string; startsAt: string | Date; endsAt?: string | Date | null | undefined },
+    now: Date = new Date(),
+): { joinable: boolean; label: string; live: boolean } {
+    const start = new Date(a.startsAt).getTime();
+    const end = a.endsAt ? new Date(a.endsAt).getTime() : start + 60 * 60_000;
+    const t = now.getTime();
+    const active = a.status === "CONFIRMED" || a.status === "IN_PROGRESS";
+    const live = active && t < end + SESSION_HARD_END_MIN * 60_000;
+    if (!live) return { joinable: false, label: a.status === "CONFIRMED" ? "Ended" : a.status, live: false };
+    const joinable = t >= start - JOIN_WINDOW_MIN * 60_000;
+    if (a.status === "IN_PROGRESS") return { joinable: true, label: "In progress", live };
+    if (t >= start) return { joinable, label: "Starting now", live };
+    const mins = Math.ceil((start - t) / 60_000);
+    return { joinable, label: joinable ? `In ${mins} min` : "Confirmed", live };
+}

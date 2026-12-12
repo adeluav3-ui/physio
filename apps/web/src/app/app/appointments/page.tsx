@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Card } from "@physio/ui";
 import { requireSession } from "@/lib/session";
 import { apiFetch } from "@/lib/api";
+import { sessionJoinState } from "@physio/shared";
 import { AutoConfirmPayment } from "./auto-confirm-payment";
 import { CancelPendingButton } from "./cancel-pending-button";
 
@@ -45,22 +46,17 @@ function fmtTime(iso: string) {
     return new Date(iso).toLocaleTimeString("en-NG", { hour: "2-digit", minute: "2-digit", timeZone: TZ });
 }
 
-const JOIN_WINDOW_MS = 15 * 60 * 1000;
 const HARD_END_MS = 90 * 60 * 1000; // matches SESSION_HARD_END_MIN in shared
 
 function isStaleInProgress(a: Appointment, now: number) {
     return a.status === "IN_PROGRESS" && new Date(a.endsAt).getTime() + HARD_END_MS < now;
 }
 
+// Video, audio and chat sessions alike, in the window the server allows
+// (an express session is joinable as soon as it is booked).
 function isJoinable(a: Appointment, now: number) {
-    if (a.mode !== "VIDEO") return false;
-    if (a.status === "IN_PROGRESS") return !isStaleInProgress(a, now);
-    if (a.status === "CONFIRMED") {
-        const start = new Date(a.startsAt).getTime();
-        const end = new Date(a.endsAt).getTime();
-        return now >= start - JOIN_WINDOW_MS && now <= end + HARD_END_MS;
-    }
-    return false;
+    if (a.mode === "HOME") return false;
+    return sessionJoinState(a, new Date(now)).joinable;
 }
 
 function ApptCard({ a, now }: { a: Appointment; now: number }) {

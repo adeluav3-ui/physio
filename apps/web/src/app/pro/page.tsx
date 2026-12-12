@@ -4,7 +4,8 @@ import { requireSession } from "@/lib/session";
 import { apiFetch } from "@/lib/api";
 import { isExperienceIncomplete } from "@/lib/experience";
 import MessagePatientButton from "@/components/message-patient-button";
-import { OFF_TRACK_DAYS } from "@physio/shared";
+import { JOIN_WINDOW_MIN, OFF_TRACK_DAYS, sessionJoinState } from "@physio/shared";
+import AutoRefresh from "@/components/auto-refresh";
 
 type OffTrackPatient = {
     patientId: string; name: string; lastLoggedOn: string | null; planStartedOn: string; daysSince: number;
@@ -33,7 +34,8 @@ const TYPE_LABEL: Record<string, string> = {
 };
 
 function greeting() {
-    const h = new Date().getHours();
+    // The server runs on UTC; greet by the time in Lagos.
+    const h = Number(new Date().toLocaleString("en-GB", { hour: "2-digit", hourCycle: "h23", timeZone: "Africa/Lagos" }));
     if (h < 12) return "Good morning";
     if (h < 17) return "Good afternoon";
     return "Good evening";
@@ -52,16 +54,9 @@ function fmtRelDate(iso: string) {
     return `${days} days ago`;
 }
 
-function minsUntil(iso: string) {
-    return Math.round((new Date(iso).getTime() - Date.now()) / 60_000);
-}
-
 function apptChip(a: Appointment): { label: string; cls: string; showJoin: boolean } {
-    const isLive = !a.endsAt || new Date(a.endsAt) > new Date();
-    const mins = minsUntil(a.startsAt);
-    if (a.status === "IN_PROGRESS" && isLive) return { label: "In progress", cls: "chip ok", showJoin: true };
-    if (mins >= 0 && mins <= 30) return { label: `In ${mins} min`, cls: "chip ok", showJoin: true };
-    return { label: "Confirmed", cls: "chip", showJoin: false };
+    const j = sessionJoinState(a);
+    return { label: j.label, cls: j.joinable ? "chip ok" : "chip", showJoin: j.joinable };
 }
 
 const IC_VIDEO = (
@@ -100,8 +95,9 @@ export default async function ProHome() {
         today = appointments
             .filter(a => ["CONFIRMED", "IN_PROGRESS"].includes(a.status) && new Date(a.startsAt).toDateString() === now.toDateString() && (!a.endsAt || new Date(a.endsAt) > now))
             .sort((a, b) => a.startsAt.localeCompare(b.startsAt));
+        // The session happening now (e.g. an express booking) or the next one to come.
         nextAppt = appointments
-            .filter(a => a.status === "CONFIRMED" && new Date(a.startsAt) > now)
+            .filter(a => sessionJoinState(a, now).live)
             .sort((a, b) => a.startsAt.localeCompare(b.startsAt))[0] ?? null;
         unsignedNotes = appointments
             .filter(a => a.status === "COMPLETED" && a.endsAt && new Date(a.endsAt) < now)
@@ -130,10 +126,16 @@ export default async function ProHome() {
                 {nextAppt.type ? (TYPE_LABEL[nextAppt.type] ?? nextAppt.type) : "Session"}
                 {nextAppt.mode ? ` · ${MODE_LABEL[nextAppt.mode] ?? nextAppt.mode}` : ""}
             </div>
-            <Link href={`/pro/session/${nextAppt.id}`} className="btn"
-                style={{ width: "100%", display: "flex", alignItems: "center", justifyContent: "center", gap: 8, minHeight: 48 }}>
-                {IC_VIDEO} Join session
-            </Link>
+            {sessionJoinState(nextAppt).joinable ? (
+                <Link href={`/pro/session/${nextAppt.id}`} className="btn"
+                    style={{ width: "100%", display: "flex", alignItems: "center", justifyContent: "center", gap: 8, minHeight: 48 }}>
+                    {IC_VIDEO} Join session
+                </Link>
+            ) : (
+                <div style={{ font: "500 14px 'Figtree',sans-serif", color: "#4f6478" }}>
+                    You can join {JOIN_WINDOW_MIN} minutes before it starts.
+                </div>
+            )}
         </div>
     ) : (
         <div className="card" style={{ padding: 16, borderColor: "#9bd48a", background: "#f1faee" }}>
@@ -168,6 +170,7 @@ export default async function ProHome() {
 
     return (
         <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+            <AutoRefresh />
 
             {/* Greeting */}
             <div>

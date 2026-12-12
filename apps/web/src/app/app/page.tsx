@@ -1,11 +1,14 @@
 import Link from "next/link";
 import { requireSession } from "@/lib/session";
 import { apiFetch } from "@/lib/api";
+import { JOIN_WINDOW_MIN, sessionJoinState } from "@physio/shared";
+import AutoRefresh from "@/components/auto-refresh";
 import { ProfileCompleteNudge } from "@/components/profile-complete-nudge";
 
 type Appointment = {
     id: string;
     startsAt: string;
+    endsAt?: string;
     status: string;
     physio: { user: { name: string } };
 };
@@ -58,8 +61,9 @@ export default async function PatientDashboard() {
         ]);
 
         if (appointments.status === "fulfilled") {
+            // The session happening now (e.g. an express booking) or the next one to come.
             nextAppointment = appointments.value
-                .filter((a) => a.status === "CONFIRMED" && new Date(a.startsAt) > new Date())
+                .filter((a) => sessionJoinState(a).live)
                 .sort((a, b) => a.startsAt.localeCompare(b.startsAt))[0] ?? null;
         }
         if (todayData.status === "fulfilled") {
@@ -77,6 +81,7 @@ export default async function PatientDashboard() {
 
     return (
         <div style={{ padding: "16px", fontFamily: "'Figtree', system-ui, sans-serif", color: NAV, display: "flex", flexDirection: "column", gap: 14 }}>
+            <AutoRefresh seconds={30} />
             {/* Header */}
             <div>
                 <div style={{ font: "500 14px 'Figtree', sans-serif", color: MUTED }}>{greeting}</div>
@@ -174,16 +179,22 @@ export default async function PatientDashboard() {
                     <div style={{ font: "400 14px 'Figtree', sans-serif", color: MUTED }}>
                         with {nextAppointment.physio.user.name}
                     </div>
-                    <Link
-                        href={`/app/session/${nextAppointment.id}`}
-                        style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 8, minHeight: 48, borderRadius: 10, background: GREEN, color: "#fff", font: "600 15px 'Figtree', sans-serif", textDecoration: "none" }}
-                    >
-                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
-                            <path d="m16 13 5.223 3.482a.5.5 0 0 0 .777-.416V7.87a.5.5 0 0 0-.752-.432L16 10.5"/>
-                            <rect x="2" y="6" width="14" height="12" rx="2"/>
-                        </svg>
-                        Join session
-                    </Link>
+                    {sessionJoinState(nextAppointment).joinable ? (
+                        <Link
+                            href={`/app/session/${nextAppointment.id}`}
+                            style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 8, minHeight: 48, borderRadius: 10, background: GREEN, color: "#fff", font: "600 15px 'Figtree', sans-serif", textDecoration: "none" }}
+                        >
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+                                <path d="m16 13 5.223 3.482a.5.5 0 0 0 .777-.416V7.87a.5.5 0 0 0-.752-.432L16 10.5"/>
+                                <rect x="2" y="6" width="14" height="12" rx="2"/>
+                            </svg>
+                            Join session
+                        </Link>
+                    ) : (
+                        <div style={{ font: "500 14px 'Figtree', sans-serif", color: MUTED }}>
+                            You can join {JOIN_WINDOW_MIN} minutes before it starts.
+                        </div>
+                    )}
                 </div>
             ) : null}
 

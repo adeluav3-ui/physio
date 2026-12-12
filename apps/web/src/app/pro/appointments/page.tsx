@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { sessionJoinState } from "@physio/shared";
 import Link from "next/link";
 
 type Appointment = {
@@ -35,10 +36,6 @@ function fmtDate(iso: string) {
     return new Date(iso).toLocaleDateString("en-NG", { weekday: "short", day: "numeric", month: "short" });
 }
 
-function minsUntil(iso: string) {
-    return Math.round((new Date(iso).getTime() - Date.now()) / 60_000);
-}
-
 function initials(name: string) {
     return name.split(" ").slice(0, 2).map(w => w[0]).join("").toUpperCase();
 }
@@ -47,15 +44,14 @@ type ApptStatusInfo = {
     chipLabel: string; chipCls: string; btnLabel: string; btnHref: string; isJoin: boolean; showBtn: boolean;
 };
 
-function getStatus(a: Appointment, isToday: boolean): ApptStatusInfo {
+function getStatus(a: Appointment, _isToday: boolean): ApptStatusInfo {
     const isLive = new Date(a.endsAt) > new Date();
-    const mins = minsUntil(a.startsAt);
     const active = (a.status === "CONFIRMED" || a.status === "IN_PROGRESS") && isLive;
 
-    if (a.status === "IN_PROGRESS" && isLive)
-        return { chipLabel: "In progress", chipCls: "chip ok", btnLabel: "Join", btnHref: `/pro/session/${a.id}`, isJoin: true, showBtn: true };
-    if (active && mins >= 0 && mins <= 30 && isToday)
-        return { chipLabel: `In ${mins} min`, chipCls: "chip ok", btnLabel: "Join", btnHref: `/pro/session/${a.id}`, isJoin: true, showBtn: true };
+    // Same window the server allows (express sessions are joinable as soon as they are booked).
+    const join = sessionJoinState(a);
+    if (join.joinable)
+        return { chipLabel: join.label, chipCls: "chip ok", btnLabel: "Join", btnHref: `/pro/session/${a.id}`, isJoin: true, showBtn: true };
     if (active)
         return { chipLabel: "Confirmed", chipCls: "chip", btnLabel: "", btnHref: "", isJoin: false, showBtn: false };
     if (a.status === "PENDING")
@@ -187,12 +183,20 @@ export default function PhysioAppointmentsPage() {
     const [loading, setLoading] = useState(true);
     const [modeFilter, setModeFilter] = useState<ModeFilter>("ALL");
 
+    // Load now, then check again every 20 seconds while the page is on screen, so a
+    // new booking (an express session especially) and its Join button show up
+    // without reloading.
     useEffect(() => {
-        fetch("/api/proxy/booking/appointments")
-            .then(r => r.ok ? r.json() : [])
-            .then(setAppointments)
-            .catch(() => setAppointments([]))
+        const load = () => fetch("/api/proxy/booking/appointments")
+            .then(r => r.ok ? r.json() : null)
+            .then((list: Appointment[] | null) => { if (list) setAppointments(list); })
+            .catch(() => {})
             .finally(() => setLoading(false));
+        void load();
+        const tick = () => { if (document.visibilityState === "visible") void load(); };
+        const timer = setInterval(tick, 20_000);
+        document.addEventListener("visibilitychange", tick);
+        return () => { clearInterval(timer); document.removeEventListener("visibilitychange", tick); };
     }, []);
 
     const now = new Date();
