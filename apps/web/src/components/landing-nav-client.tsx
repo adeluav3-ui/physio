@@ -1,86 +1,80 @@
 "use client";
 
+import * as Dialog from "@radix-ui/react-dialog";
 import { useState } from "react";
 import Link from "next/link";
+import { Menu, X } from "lucide-react";
 import type { LandingFocus } from "@physio/shared";
 
 const LINKS = [
-    { label: "Services", href: "/services" },
     { label: "How it works", href: "/#how" },
-    { label: "For professionals", href: "/#specialists" },
+    { label: "What we treat", href: "/#services" },
+    { label: "For specialists", href: "/#specialists" },
     { label: "FAQ", href: "/#faq" },
 ];
 
-/** The one primary action in the mobile menu follows the landing focus. */
+/** The one primary action in the menu follows the landing focus. */
 const MENU_CTAS: Record<LandingFocus, { label: string; href: string }> = {
-    specialists: { label: "Apply as a Founding Specialist", href: "/auth/signup?as=pro" },
-    patients:    { label: "Book a session",                 href: "/auth/signup?as=patient" },
-    balanced:    { label: "Get started",                    href: "/auth/signup" },
+    specialists: { label: "Join the specialist waitlist", href: "/#specialists" },
+    patients:    { label: "Find a specialist",            href: "/professionals" },
+    balanced:    { label: "Find a specialist",            href: "/professionals" },
 };
 
 export default function LandingNavClient({ focus }: { focus: LandingFocus }) {
-    const [menuOpen, setMenuOpen] = useState(false);
-    const MENU_CTA = MENU_CTAS[focus];
+    const [open, setOpen] = useState(false);
+    const cta = MENU_CTAS[focus];
+    const close = () => setOpen(false);
 
     return (
-        <header style={{ borderBottom: "1px solid #d9e3ec", background: "#f4f8fb", position: "sticky", top: 0, zIndex: 100 }}>
-            <div style={{ maxWidth: "1160px", margin: "0 auto", padding: "0 24px" }}>
-                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", height: "64px" }}>
-                    {/* Logo */}
+        <header className="ln">
+            <div className="ln-inner">
+                <Link href="/" className="ln-logo" aria-label="Rehab360 home">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <Link href="/"><img src="/brand/logo-horizontal-web.png" alt="Rehab360" width={720} height={142} style={{ height: "46px", width: "auto", display: "block" }} /></Link>
+                    <img src="/brand/logo-horizontal-web.png" alt="Rehab360" width={720} height={142} />
+                </Link>
 
-                    {/* Desktop nav */}
-                    <nav className="landing-nav-desktop" style={{ display: "flex", gap: "24px", alignItems: "center", font: "500 15px 'Figtree',sans-serif" }}>
-                        {LINKS.map(l => (
-                            <a key={l.href} href={l.href} style={{ color: "#022449", textDecoration: "none" }}>{l.label}</a>
-                        ))}
-                        <Link href="/auth/login"
-                            style={{ background: "none", border: "none", cursor: "pointer", font: "500 15px 'Figtree',sans-serif", color: "#022449", textDecoration: "none" }}>
-                            Log in
-                        </Link>
-                        <Link href="/auth/signup" className="btn btn2"
-                            style={{ minHeight: "40px", padding: "0 18px" }}>
-                            Sign up
-                        </Link>
-                    </nav>
+                <nav className="ln-links" aria-label="Main">
+                    {LINKS.map(l => <a key={l.href} href={l.href}>{l.label}</a>)}
+                </nav>
 
-                    {/* Mobile hamburger */}
-                    <button type="button" aria-label={menuOpen ? "Close menu" : "Open menu"} aria-expanded={menuOpen}
-                        className="landing-nav-burger"
-                        onClick={() => setMenuOpen(v => !v)}
-                        style={{ display: "none", background: "none", border: "none", cursor: "pointer", padding: "8px", minWidth: "44px", minHeight: "44px", justifyContent: "center", color: "#022449" }}>
-                        {menuOpen ? (
-                            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-                                <line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" />
-                            </svg>
-                        ) : (
-                            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-                                <line x1="3" y1="6" x2="21" y2="6" /><line x1="3" y1="12" x2="21" y2="12" /><line x1="3" y1="18" x2="21" y2="18" />
-                            </svg>
-                        )}
-                    </button>
+                <div className="ln-actions">
+                    <Link href="/auth/login" className="btn btn2">Log in</Link>
+                    <Link href="/professionals" className="btn">Find a specialist</Link>
                 </div>
+
+                <Dialog.Root open={open} onOpenChange={setOpen}>
+                    <Dialog.Trigger className="ln-burger" aria-label="Open menu">
+                        <Menu size={24} strokeWidth={2} aria-hidden />
+                    </Dialog.Trigger>
+                    <Dialog.Portal>
+                        <Dialog.Overlay className="ln-overlay" />
+                        <Dialog.Content className="ln-drawer" aria-describedby={undefined}>
+                            <div className="ln-drawer-head">
+                                <Dialog.Title className="ln-drawer-title">Menu</Dialog.Title>
+                                <Dialog.Close className="ln-close" aria-label="Close menu">
+                                    <X size={24} strokeWidth={2} aria-hidden />
+                                </Dialog.Close>
+                            </div>
+                            <nav aria-label="Main menu" className="ln-drawer-links">
+                                {LINKS.map(l => (
+                                    <a key={l.href} href={l.href} onClick={close}>
+                                        {l.label}
+                                        {l.href === "/#specialists" && <span className="ln-badge">Waitlist open</span>}
+                                    </a>
+                                ))}
+                                <Link href="/services" onClick={close}>All services</Link>
+                            </nav>
+                            <div className="ln-drawer-foot">
+                                <Link href={cta.href} className="btn" onClick={close}>{cta.label}</Link>
+                                <div className="ln-drawer-row">
+                                    <Link href="/auth/login" className="btn btn2" onClick={close}>Log in</Link>
+                                    <Link href="/auth/signup" className="btn btn2" onClick={close}>Sign up</Link>
+                                </div>
+                            </div>
+                        </Dialog.Content>
+                    </Dialog.Portal>
+                </Dialog.Root>
             </div>
-
-            {/* Mobile dropdown */}
-            {menuOpen && (
-                <div className="landing-nav-mobile">
-                    <nav aria-label="Main menu" className="landing-nav-mobile-links">
-                        {LINKS.map(l => (
-                            <a key={l.href} href={l.href} onClick={() => setMenuOpen(false)} className="landing-nav-mobile-link">
-                                {l.label}
-                                {l.href === "/#specialists" && <span className="landing-nav-badge">Applications open</span>}
-                            </a>
-                        ))}
-                    </nav>
-                    <Link href={MENU_CTA.href} className="btn landing-nav-cta" onClick={() => setMenuOpen(false)}>{MENU_CTA.label}</Link>
-                    <div style={{ display: "flex", gap: "10px", marginTop: "10px" }}>
-                        <Link href="/auth/login" className="btn btn2" style={{ flex: 1, minHeight: "46px", textAlign: "center", display: "flex", alignItems: "center", justifyContent: "center" }} onClick={() => setMenuOpen(false)}>Log in</Link>
-                        <Link href="/auth/signup" className="btn btn2" style={{ flex: 1, minHeight: "46px", textAlign: "center", display: "flex", alignItems: "center", justifyContent: "center" }} onClick={() => setMenuOpen(false)}>Sign up</Link>
-                    </div>
-                </div>
-            )}
         </header>
     );
 }

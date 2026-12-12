@@ -319,12 +319,6 @@ function FindPhysioInner() {
                                             <div style={{ display: "flex", flexDirection: "column", gap: "6px", flexShrink: 0 }}>
                                                 {/* Express needs no booked time, so it is always offered. */}
                                                 <Link href={`/app/book/express/${p.userId}`} style={{ ...S.btn(true), background: "#0d6e8a" }}>Express</Link>
-                                                <button
-                                                    style={S.btn2(true)}
-                                                    onClick={() => alert(`Waitlist not yet implemented for ${p.user.name}`)}
-                                                >
-                                                    Join waitlist
-                                                </button>
                                             </div>
                                         </>
                                     )}
