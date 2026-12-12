@@ -2,6 +2,10 @@
 const nextConfig = {
     reactStrictMode: true,
     transpilePackages: ["@physio/ui", "@physio/shared", "@physio/exercise-animation"],
+    // The flyer renderer reads these from disk at runtime.
+    outputFileTracingIncludes: {
+        "/api/flyer": ["./src/assets/fonts/**", "./public/brand/logo-horizontal-web.png"],
+    },
     images: {
         remotePatterns: [
             { protocol: "https", hostname: "**.cloudflarestream.com" },

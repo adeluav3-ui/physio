@@ -16,6 +16,7 @@ import {
     calcFeeBreakdownWithRates,
     HOME_VISITS_ENABLED,
     FREE_INTRO_VIDEO_SESSIONS,
+    parseReferral,
 } from "@physio/shared";
 import { PrismaService } from "../prisma/prisma.service.js";
 import { PaymentsService } from "../payments/payments.service.js";
@@ -54,6 +55,24 @@ export class BookingService {
             serviceFeeCapKobo: settings.serviceFeeCapKobo,
             videoAddonKobo: settings.videoAddonKobo,
         };
+    }
+
+    /**
+     * Own-link attribution. A booking is tagged when the patient arrived through
+     * this same specialist's link within the attribution window. When the pilot's
+     * own-referral commission is switched on, that rate replaces the commission;
+     * it is snapshotted on the payment like every other rate. Off by default.
+     */
+    private async referralFor(physioId: string, referral: string | null | undefined, rates: FeeRates) {
+        const ref = parseReferral(referral);
+        if (!ref || ref.physioId !== physioId) return { referredBySpecialistId: null as string | null, rates };
+        const settings = await this.prisma.client.pilotSettings.findUnique({
+            where: { id: 1 },
+            select: { ownReferralCommissionEnabled: true, ownReferralCommissionBps: true },
+        });
+        const own = settings?.ownReferralCommissionEnabled && settings.ownReferralCommissionBps !== null && settings.ownReferralCommissionBps !== undefined
+            ? settings.ownReferralCommissionBps : null;
+        return { referredBySpecialistId: physioId, rates: own === null ? rates : { ...rates, commissionBps: own } };
     }
 
     /**
@@ -170,7 +189,7 @@ export class BookingService {
         return appts;
     }
 
-    async book(user: SessionUser, input: BookAppointmentInput) {
+    async book(user: SessionUser, input: BookAppointmentInput, referral?: string | null) {
         if (user.role !== "PATIENT") {
             throw new ForbiddenException({ code: "FORBIDDEN", message: "Only patients can book" });
         }
@@ -233,7 +252,7 @@ export class BookingService {
 
         const endsAt = new Date(startsAt.getTime() + input.durationMinutes * 60_000);
         const baseAmountKobo = input.type === "ASSESSMENT" ? FIRST_CONSULT_PRICE_KOBO : FOLLOW_UP_PRICE_KOBO;
-        const rates = await this.activeRates();
+        const { referredBySpecialistId, rates } = await this.referralFor(input.physioId, referral, await this.activeRates());
         const feeBreakdown = calcFeeBreakdownWithRates(baseAmountKobo, rates);
         const amountKobo = feeBreakdown.patientTotal;
 
@@ -260,6 +279,7 @@ export class BookingService {
                         endsAt,
                         status: "CONFIRMED",
                         intakeId: input.type === "ASSESSMENT" ? (input.intakeId ?? null) : null,
+                        referredBySpecialistId,
                     },
                 });
                 await tx.payment.create({
@@ -315,6 +335,7 @@ export class BookingService {
                     endsAt,
                     status: "PENDING_PAYMENT",
                     intakeId: input.type === "ASSESSMENT" ? (input.intakeId ?? null) : null,
+                    referredBySpecialistId,
                 },
             });
             await tx.payment.create({
@@ -386,7 +407,7 @@ export class BookingService {
         return appt;
     }
 
-    async bookExpress(user: SessionUser, physioId: string, mode: "VIDEO" | "AUDIO" | "CHAT" = "VIDEO") {
+    async bookExpress(user: SessionUser, physioId: string, mode: "VIDEO" | "AUDIO" | "CHAT" = "VIDEO", referral?: string | null) {
         if (user.role !== "PATIENT") {
             throw new ForbiddenException({ code: "FORBIDDEN", message: "Only patients can book" });
         }
@@ -412,7 +433,7 @@ export class BookingService {
         const startsAt = new Date(now.getTime() - 60_000);
         const endsAt = new Date(now.getTime() + 29 * 60_000);
         const baseAmountKobo = FIRST_CONSULT_PRICE_KOBO;
-        const expressRates = await this.activeRates();
+        const { referredBySpecialistId: expressReferredBy, rates: expressRates } = await this.referralFor(physioId, referral, await this.activeRates());
         const expressFeeBreakdown = calcFeeBreakdownWithRates(baseAmountKobo, expressRates);
         const amountKobo = expressFeeBreakdown.patientTotal;
         const reference = `appt-${randomUUID()}`;
@@ -428,6 +449,7 @@ export class BookingService {
                         patientId: user.id,
                         physioId,
                         type: "ASSESSMENT",
+                        referredBySpecialistId: expressReferredBy,
                         mode,
                         startsAt,
                         endsAt,
@@ -464,6 +486,7 @@ export class BookingService {
                     patientId: user.id,
                     physioId,
                     type: "ASSESSMENT",
+                    referredBySpecialistId: expressReferredBy,
                     mode,
                     startsAt,
                     endsAt,

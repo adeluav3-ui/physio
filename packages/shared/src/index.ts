@@ -14,3 +14,4 @@ export * from "./policy.js";
 export * from "./featureFlags.js";
 export * from "./landing.js";
 export * from "./video.js";
+export * from "./marketing.js";

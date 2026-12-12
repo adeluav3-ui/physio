@@ -12,6 +12,8 @@ type PilotSettings = {
     freeIntroVideoSessions: number;
     videoAddonKobo: number;
     sessionTarget: number;
+    ownReferralCommissionEnabled?: boolean;
+    ownReferralCommissionBps?: number | null;
 };
 
 export default function PilotSettingsForm({ settings }: { settings: PilotSettings }) {
@@ -25,6 +27,9 @@ export default function PilotSettingsForm({ settings }: { settings: PilotSetting
         freeIntroVideoSessions: settings.freeIntroVideoSessions,
         videoAddonKobo: settings.videoAddonKobo,
         sessionTarget: settings.sessionTarget,
+        ownReferralCommissionEnabled: settings.ownReferralCommissionEnabled ?? false,
+        // Empty means "not set": bookings then keep the normal commission.
+        ownReferralCommissionBps: settings.ownReferralCommissionBps ?? "",
     });
     const [saving, setSaving] = useState(false);
     const [saved, setSaved] = useState(false);
@@ -37,7 +42,10 @@ export default function PilotSettingsForm({ settings }: { settings: PilotSetting
             const res = await fetch("/api/proxy/admin/pilot-settings", {
                 method: "PUT",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify(form),
+                body: JSON.stringify({
+                    ...form,
+                    ownReferralCommissionBps: form.ownReferralCommissionBps === "" ? null : Number(form.ownReferralCommissionBps),
+                }),
             });
             if (!res.ok) {
                 const data = await res.json().catch(() => ({}));
@@ -68,7 +76,7 @@ export default function PilotSettingsForm({ settings }: { settings: PilotSetting
                     value={form[key] as string | number}
                     onChange={e => setForm(f => ({
                         ...f,
-                        [key]: type === "number" ? Number(e.target.value) : e.target.value,
+                        [key]: type === "number" ? (e.target.value === "" && key === "ownReferralCommissionBps" ? "" : Number(e.target.value)) : e.target.value,
                     }))}
                     style={{ width: "100%", padding: "8px 12px", border: "1px solid #c8d8e6", borderRadius: "8px", font: "500 15px 'Figtree',sans-serif" }}
                 />
@@ -88,7 +96,13 @@ export default function PilotSettingsForm({ settings }: { settings: PilotSetting
                 {field("Free video sessions", "freeIntroVideoSessions")}
                 {field("Video add-on (kobo)", "videoAddonKobo")}
                 {field("Session target", "sessionTarget")}
+                {field("Own-link commission on", "ownReferralCommissionEnabled", "checkbox")}
+                {field("Own-link commission (bps)", "ownReferralCommissionBps")}
             </div>
+            <p style={{ font: "400 14px/1.45 'Figtree',sans-serif", color: "var(--muted)", margin: "10px 0 0" }}>
+                Own-link commission applies to bookings made through a specialist&apos;s own booking link. Off by default:
+                those bookings use the normal commission above. Leave the rate empty to keep the normal commission.
+            </p>
 
             {error && (
                 <div style={{ marginTop: "12px", padding: "10px 14px", background: "#fef2f2", borderRadius: "8px", color: "#b91c1c", font: "500 14px 'Figtree',sans-serif" }}>

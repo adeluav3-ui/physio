@@ -286,3 +286,32 @@ details.lp-faq[open] .lp-faq-icon { transform: rotate(180deg); }
   .ln-actions .btn { min-height: 44px; display: inline-flex; align-items: center; padding: 0 18px; }
   .ln-burger { display: none; }
 }
+
+/* ── Specialist booking link page /<slug> (section 12a) ───────────────────── */
+.sl-wrap { max-width: 1040px; margin: 0 auto; padding: 20px 16px 48px; display: grid; gap: 16px; }
+.card.sl-hero { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
+.sl-avatar { width: 88px; height: 88px; border-radius: 50%; background: var(--navy); color: #fff; display: flex; align-items: center; justify-content: center; font: 700 28px 'Figtree', sans-serif; overflow: hidden; flex: none; border: 3px solid var(--bright-green); }
+.sl-avatar img { width: 100%; height: 100%; object-fit: cover; }
+.sl-hero-text { flex: 1 1 220px; min-width: 0; }
+.sl-hero-text h1 { margin: 0; font: 700 26px/1.2 'Figtree', sans-serif; overflow-wrap: anywhere; }
+.sl-role { margin: 4px 0 0; font: 500 16px 'Figtree', sans-serif; color: var(--muted); }
+.sl-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.sl-chips .chip { font-size: 14px; }
+.chip.sl-verified { display: inline-flex; align-items: center; gap: 4px; }
+.sl-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; }
+.sl-main { display: grid; gap: 16px; min-width: 0; }
+.card.sl-card h2 { margin: 0; font: 700 18px 'Figtree', sans-serif; }
+.card.sl-card p { margin: 8px 0 0; font: 400 16px/1.55 'Figtree', sans-serif; color: var(--muted); }
+.card.sl-book { display: grid; gap: 10px; }
+.sl-price-label { font: 600 14px 'Figtree', sans-serif; color: var(--muted); }
+.sl-price { font: 700 28px 'Figtree', sans-serif; }
+.sl-small { margin: 0; font: 400 15px/1.5 'Figtree', sans-serif; color: var(--muted); }
+.sl-small a { color: var(--blue); }
+.btn.sl-book-btn { min-height: 48px; display: flex; align-items: center; justify-content: center; width: 100%; font-size: 16px; }
+@media (min-width: 1024px) {
+  .sl-wrap { padding: 32px 24px 64px; gap: 20px; }
+  .sl-avatar { width: 112px; height: 112px; font-size: 34px; }
+  .sl-hero-text h1 { font-size: 32px; }
+  .sl-grid { grid-template-columns: minmax(0, 1fr) 340px; gap: 20px; }
+  .card.sl-book { position: sticky; top: 96px; }
+}

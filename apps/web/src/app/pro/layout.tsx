@@ -3,6 +3,7 @@ import { requireSession } from "@/lib/session";
 export const dynamic = "force-dynamic";
 import { apiFetch } from "@/lib/api";
 import ProShell from "@/components/pro-shell";
+import { ROLE_LABELS } from "@/lib/marketing";
 import type { Metadata } from "next";
 import { PRIVATE_ROBOTS } from "@/lib/site";
 
@@ -27,12 +28,14 @@ export default async function ProLayout({ children }: { children: React.ReactNod
     // ProShell's BARE path list skips the sidebar for /pro/onboarding routes.
     const user = await requireSession(["PATIENT", "PHYSIO"]);
     let discipline = "";
+    let approved = false;
     try {
-        const pro = await apiFetch<{ discipline: string }>(`/physios/me`);
-        discipline = DISCIPLINE_MAP[pro.discipline] ?? pro.discipline;
+        const pro = await apiFetch<{ discipline: string; licenceStatus?: string }>(`/physios/me`);
+        discipline = DISCIPLINE_MAP[pro.discipline] ?? ROLE_LABELS[pro.discipline] ?? pro.discipline;
+        approved = pro.licenceStatus === "VERIFIED";
     } catch { /* not yet profiled */ }
     return (
-        <ProShell userName={user.name} discipline={discipline}>
+        <ProShell userName={user.name} discipline={discipline} marketing={approved}>
             {children}
         </ProShell>
     );

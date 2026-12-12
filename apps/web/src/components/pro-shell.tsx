@@ -23,7 +23,7 @@ export default function ProShell({ children, userName, discipline, marketing = f
 }) {
     const pathname = usePathname() ?? "";
     // The SOAP note keeps the sidebar on desktop; the live session page does not.
-    const focus = /^\/pro\/session\/[^/]+\/note/.test(pathname);
+    const focus = /^\/pro\/session\/[^/]+\/note/.test(pathname) || pathname.startsWith("/pro/marketing/flyer");
     if (!focus && BARE.some(p => pathname.startsWith(p))) return <>{children}</>;
 
     const more: NavItem[] = [

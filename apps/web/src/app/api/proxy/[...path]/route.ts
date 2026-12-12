@@ -1,5 +1,6 @@
 import { cookies } from "next/headers";
 import { type NextRequest, NextResponse } from "next/server";
+import { REFERRAL_COOKIE, REFERRAL_HEADER } from "@physio/shared";
 
 const API_URL = process.env.API_URL ?? "http://localhost:4000";
 
@@ -19,6 +20,12 @@ async function forward(req: NextRequest, ctx: Ctx): Promise<NextResponse> {
     const token = (await cookies()).get("physio_token")?.value;
     if (token) {
         upstreamHeaders.set("Authorization", `Bearer ${token}`);
+    }
+
+    // Booking-link attribution: pass the first-party cookie on (the API checks its age).
+    const referral = (await cookies()).get(REFERRAL_COOKIE)?.value;
+    if (referral) {
+        upstreamHeaders.set(REFERRAL_HEADER, referral);
     }
 
     // Forward content-type so the API can parse the body correctly.

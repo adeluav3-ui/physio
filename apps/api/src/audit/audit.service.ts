@@ -25,7 +25,10 @@ export type AuditAction =
     | "note.addendum"
     | "wallet.deposit"
     | "library.feedback"
-    | "library.feedback.update";
+    | "library.feedback.update"
+    | "marketing.slug"
+    | "marketing.photo"
+    | "marketing.flyer";
 
 @Injectable()
 export class AuditService {

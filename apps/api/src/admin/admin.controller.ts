@@ -582,6 +582,8 @@ export class AdminController {
             videoAddonKobo: 50000,
             sessionTarget: 200,
             landingFocus: DEFAULT_LANDING_FOCUS,
+            ownReferralCommissionEnabled: false,
+            ownReferralCommissionBps: null,
             updatedBy: null,
         };
     }
@@ -599,6 +601,8 @@ export class AdminController {
             videoAddonKobo?: number;
             sessionTarget?: number;
             landingFocus?: string;
+            ownReferralCommissionEnabled?: boolean;
+            ownReferralCommissionBps?: number | null;
         },
         @CurrentUser() caller: SessionUser,
     ) {
@@ -608,7 +612,13 @@ export class AdminController {
         if (body.commissionBps !== undefined && body.commissionBps > 1000) {
             throw new BadRequestException({ code: "COMMISSION_CEILING", message: "commissionBps cannot exceed 1000 bps (10%)" });
         }
+        if (body.ownReferralCommissionBps !== undefined && body.ownReferralCommissionBps !== null
+            && (!Number.isInteger(body.ownReferralCommissionBps) || body.ownReferralCommissionBps < 0 || body.ownReferralCommissionBps > 1000)) {
+            throw new BadRequestException({ code: "COMMISSION_CEILING", message: "ownReferralCommissionBps must be a whole number from 0 to 1000 bps (10%)" });
+        }
         const data = {
+            ...(body.ownReferralCommissionEnabled !== undefined && { ownReferralCommissionEnabled: body.ownReferralCommissionEnabled }),
+            ...(body.ownReferralCommissionBps !== undefined && { ownReferralCommissionBps: body.ownReferralCommissionBps }),
             ...(body.pilotModeEnabled !== undefined && { pilotModeEnabled: body.pilotModeEnabled }),
             ...(body.pilotStartDate && { pilotStartDate: new Date(body.pilotStartDate) }),
             ...(body.pilotEndDate && { pilotEndDate: new Date(body.pilotEndDate) }),

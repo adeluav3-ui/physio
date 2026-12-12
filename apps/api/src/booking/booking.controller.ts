@@ -1,5 +1,5 @@
-import { Body, Controller, Delete, Get, Param, Post, Query, UseGuards } from "@nestjs/common";
-import { bookAppointmentSchema, type BookAppointmentInput, type SessionUser } from "@physio/shared";
+import { Body, Controller, Delete, Get, Headers, Param, Post, Query, UseGuards } from "@nestjs/common";
+import { REFERRAL_HEADER, bookAppointmentSchema, type BookAppointmentInput, type SessionUser } from "@physio/shared";
 import { BookingService } from "./booking.service.js";
 import { AvailabilityService } from "./availability.service.js";
 import { SlotService } from "./slot.service.js";
@@ -33,14 +33,22 @@ export class BookingController {
 
     @Post()
     @Roles("PATIENT")
-    book(@CurrentUser() user: SessionUser, @Body(new ZodBody(bookAppointmentSchema)) body: BookAppointmentInput) {
-        return this.booking.book(user, body);
+    book(
+        @CurrentUser() user: SessionUser,
+        @Body(new ZodBody(bookAppointmentSchema)) body: BookAppointmentInput,
+        @Headers(REFERRAL_HEADER) referral?: string,
+    ) {
+        return this.booking.book(user, body, referral ?? null);
     }
 
     @Post("express")
     @Roles("PATIENT")
-    bookExpress(@CurrentUser() user: SessionUser, @Body() body: { physioId: string; mode?: "VIDEO" | "AUDIO" | "CHAT" }) {
-        return this.booking.bookExpress(user, body.physioId, body.mode ?? "VIDEO");
+    bookExpress(
+        @CurrentUser() user: SessionUser,
+        @Body() body: { physioId: string; mode?: "VIDEO" | "AUDIO" | "CHAT" },
+        @Headers(REFERRAL_HEADER) referral?: string,
+    ) {
+        return this.booking.bookExpress(user, body.physioId, body.mode ?? "VIDEO", referral ?? null);
     }
 
     @Get("my-specialists")

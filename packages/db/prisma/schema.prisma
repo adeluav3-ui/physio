@@ -218,6 +218,11 @@ model PhysioProfile {
   // Set when an admin explicitly confirms they cross-checked with MRTB before approving.
   mrtbCheckedAt      DateTime?
 
+  // Marketing (section 12): public booking link and flyer photo consent.
+  slug               String?   @unique  // rehab360.com.ng/<slug>; editable once
+  slugChangedAt      DateTime?          // set when the specialist edits the default slug
+  photoConsentAt     DateTime?          // "I own this photo..." accepted for flyer and profile
+
   // Experience & current practice. Required on new applications; nullable so
   // profiles created before this was introduced can be completed later.
   yearsOfExperience   Int?
@@ -246,6 +251,9 @@ model PhysioProfile {
   daysOff           DayOff[]
   packages          Package[]
   withdrawals       Withdrawal[]
+  referredAppointments Appointment[] @relation("referred_appointments")
+  linkVisits        LinkVisit[]
+  flyers            Flyer[]
 
   @@index([licenceStatus])
   @@index([discipline, licenceStatus])
@@ -385,10 +393,13 @@ model Appointment {
   cancelledAt    DateTime?
   cancelReason   String?
   disputeAt      DateTime?
+  /// Set when the patient arrived through this specialist's own booking link (30-day attribution).
+  referredBySpecialistId String?
   createdAt      DateTime          @default(now())
   updatedAt      DateTime          @updatedAt
 
   patient      PatientProfile @relation("patient_appointments", fields: [patientId], references: [userId])
+  referredBy   PhysioProfile?  @relation("referred_appointments", fields: [referredBySpecialistId], references: [userId])
   physio       PhysioProfile   @relation("physio_appointments", fields: [physioId], references: [userId])
   dependent    Dependent?      @relation("dependent_appointments", fields: [dependentId], references: [id])
   intake       Intake?         @relation(fields: [intakeId], references: [id])
@@ -409,9 +420,40 @@ model Appointment {
   @@index([status])
   @@index([dependentId])
   @@index([intakeId])
+
+  @@index([referredBySpecialistId])
 }
 
 // ── Pilot settings (singleton — id always = 1) ───────────────────────────────
+/// One visit to a specialist's public booking link (counted once per visitor per 30 days).
+model LinkVisit {
+  id        String   @id @default(uuid())
+  physioId  String
+  createdAt DateTime @default(now())
+
+  physio    PhysioProfile @relation(fields: [physioId], references: [userId], onDelete: Cascade)
+
+  @@index([physioId, createdAt])
+}
+
+/// A generated flyer image, kept for 30 days and then regenerated on demand.
+model Flyer {
+  id          String   @id @default(uuid())
+  physioId    String
+  size        String   // SQUARE | STORY | A5
+  template    String   // NAVY | WHITE | GREEN
+  headline    String
+  options     Json     // which blocks were shown
+  profileHash String   // content fingerprint: profile, price and link at generation time
+  pngUrl      String?
+  pdfUrl      String?
+  createdAt   DateTime @default(now())
+
+  physio      PhysioProfile @relation(fields: [physioId], references: [userId], onDelete: Cascade)
+
+  @@index([physioId, createdAt])
+}
+
 model PilotSettings {
   id                     Int      @id @default(1)
   pilotModeEnabled       Boolean  @default(false)
@@ -425,6 +467,10 @@ model PilotSettings {
   sessionTarget          Int      @default(200)
   /// Which audience the public landing page leads with: specialists | patients | balanced
   landingFocus           String   @default("specialists")
+  /// Own-referral commission: when enabled, bookings through a specialist's own link use
+  /// ownReferralCommissionBps instead of commissionBps. Off by default.
+  ownReferralCommissionEnabled Boolean @default(false)
+  ownReferralCommissionBps     Int?
   updatedAt              DateTime @updatedAt
   updatedBy              String?
 

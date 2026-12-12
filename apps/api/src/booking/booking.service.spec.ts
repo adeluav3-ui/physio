@@ -261,3 +261,35 @@ describe("BookingService quote", () => {
         await expect(make(null).quote({ id: "x", role: "PHYSIO" } as any, "ASSESSMENT")).rejects.toThrow();
     });
 });
+
+describe("BookingService own-link attribution", () => {
+    const PHYSIO = "00000000-0000-4000-8000-000000000001";
+    const OTHER = "00000000-0000-4000-8000-000000000002";
+    const base = { commissionBps: 500, serviceFeeBps: 250, serviceFeeCapKobo: 50_000, videoAddonKobo: 25_000 };
+    function make(settings: Record<string, unknown> | null) {
+        const prisma = { client: { pilotSettings: { findUnique: jest.fn().mockResolvedValue(settings) } } };
+        return new BookingService(prisma as any, {} as any, {} as any, {} as any, {} as any, {} as any, {} as any, {} as any, {} as any) as any;
+    }
+
+    it("tags a booking with the same specialist's link inside 30 days and keeps the rate when the setting is off", async () => {
+        const r = await make({ ownReferralCommissionEnabled: false, ownReferralCommissionBps: 300 })
+            .referralFor(PHYSIO, `${PHYSIO}.${Date.now() - 5 * 86_400_000}`, base);
+        expect(r.referredBySpecialistId).toBe(PHYSIO);
+        expect(r.rates.commissionBps).toBe(500);
+    });
+
+    it("uses the own-link rate only when the pilot setting is on", async () => {
+        const r = await make({ ownReferralCommissionEnabled: true, ownReferralCommissionBps: 300 })
+            .referralFor(PHYSIO, `${PHYSIO}.${Date.now()}`, base);
+        expect(r.rates.commissionBps).toBe(300);
+    });
+
+    it("ignores another specialist's link, old links and no link", async () => {
+        const svc = make({ ownReferralCommissionEnabled: true, ownReferralCommissionBps: 300 });
+        for (const ref of [`${OTHER}.${Date.now()}`, `${PHYSIO}.${Date.now() - 31 * 86_400_000}`, null]) {
+            const r = await svc.referralFor(PHYSIO, ref, base);
+            expect(r.referredBySpecialistId).toBeNull();
+            expect(r.rates.commissionBps).toBe(500);
+        }
+    });
+});
