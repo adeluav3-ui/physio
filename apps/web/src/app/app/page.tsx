@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Video, Phone, MessageSquare, House } from "lucide-react";
 import { requireSession } from "@/lib/session";
 import { apiFetch } from "@/lib/api";
 import { JOIN_WINDOW_MIN, sessionJoinState } from "@physio/shared";
@@ -10,6 +11,8 @@ type Appointment = {
     startsAt: string;
     endsAt?: string;
     status: string;
+    type?: string | null;
+    mode?: string | null;
     physio: { user: { name: string } };
 };
 
@@ -41,10 +44,42 @@ const DISCIPLINE_LABELS: Record<string, string> = {
     MASSAGE_THERAPY: "Massage therapist",
 };
 
-const NAV = "#022449";
-const GREEN = "#1b7d0e";
-const MUTED = "#4f6478";
-const BORDER = "#d9e3ec";
+const MODE_LABEL: Record<string, string> = {
+    VIDEO: "Video", AUDIO: "Audio", CHAT: "Chat", HOME: "Home visit",
+};
+
+const TYPE_LABEL: Record<string, string> = {
+    ASSESSMENT: "Assessment", FOLLOW_UP: "Follow-up", FIRST_CONSULT: "First consultation",
+};
+
+const LAGOS = "Africa/Lagos";
+
+function lagosHour() {
+    return Number(new Date().toLocaleString("en-GB", { hour: "2-digit", hourCycle: "h23", timeZone: LAGOS }));
+}
+
+function lagosDay(d: Date) {
+    return d.toLocaleDateString("en-CA", { timeZone: LAGOS });
+}
+
+/** "Today · 10:00", "Tomorrow · 09:30" or "Monday 14 Dec · 10:00", in Lagos time. */
+function whenLabel(iso: string) {
+    const d = new Date(iso);
+    const now = new Date();
+    const time = d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: LAGOS });
+    const day = lagosDay(d);
+    if (day === lagosDay(now)) return `Today · ${time}`;
+    if (day === lagosDay(new Date(now.getTime() + 86_400_000))) return `Tomorrow · ${time}`;
+    return `${d.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "short", timeZone: LAGOS })} · ${time}`;
+}
+
+function JoinIcon({ mode }: { mode?: string | null | undefined }) {
+    const props = { size: 20, strokeWidth: 2, "aria-hidden": true } as const;
+    if (mode === "AUDIO") return <Phone {...props} />;
+    if (mode === "CHAT") return <MessageSquare {...props} />;
+    if (mode === "HOME") return <House {...props} />;
+    return <Video {...props} />;
+}
 
 export default async function PatientDashboard() {
     const user = await requireSession(["PATIENT"]);
@@ -75,195 +110,149 @@ export default async function PatientDashboard() {
     } catch { }
 
     const firstName = user.name.split(" ")[0];
-    const hour = new Date().getHours();
+    const hour = lagosHour();
     const greeting = hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
     const pct = today.total > 0 ? Math.round((today.doneToday / today.total) * 100) : 0;
+    const hasSpecialist = specialists.length > 0;
+
+    let nextMeta = "";
+    if (nextAppointment) {
+        const parts: string[] = [];
+        if (nextAppointment.type) parts.push(TYPE_LABEL[nextAppointment.type] ?? nextAppointment.type);
+        if (nextAppointment.mode) parts.push(MODE_LABEL[nextAppointment.mode] ?? nextAppointment.mode);
+        if (nextAppointment.endsAt) {
+            const mins = Math.round((new Date(nextAppointment.endsAt).getTime() - new Date(nextAppointment.startsAt).getTime()) / 60000);
+            if (mins > 0) parts.push(`${mins} min`);
+        }
+        nextMeta = parts.join(" · ");
+    }
 
     return (
-        <div style={{ padding: "16px", fontFamily: "'Figtree', system-ui, sans-serif", color: NAV, display: "flex", flexDirection: "column", gap: 14 }}>
+        <div className="pd-page">
             <AutoRefresh seconds={30} />
-            {/* Header */}
-            <div>
-                <div style={{ font: "500 14px 'Figtree', sans-serif", color: MUTED }}>{greeting}</div>
-                <h1 style={{ font: "700 26px 'Figtree', sans-serif", margin: 0 }}>Your day</h1>
-            </div>
 
-            {/* Profile incomplete nudge — client-rendered so it always reflects current data */}
+            <header className="pd-greet">
+                <span className="pd-greet-hello only-phone">{greeting}</span>
+                <h1>
+                    <span className="only-phone">{firstName}</span>
+                    <span className="only-desktop">{greeting}, {firstName}</span>
+                </h1>
+            </header>
+
+            {nextAppointment ? (
+                <section className="pd-next" aria-labelledby="pd-next-title">
+                    <div id="pd-next-title" className="pd-next-label">Your next session</div>
+                    <div className="pd-next-when">
+                        {whenLabel(nextAppointment.startsAt)} with {nextAppointment.physio.user.name}
+                    </div>
+                    {nextMeta && <div className="pd-next-meta">{nextMeta}</div>}
+                    {sessionJoinState(nextAppointment).joinable ? (
+                        <Link href={`/app/session/${nextAppointment.id}`} className="pd-btn pd-btn-primary">
+                            <JoinIcon mode={nextAppointment.mode} />
+                            Join session
+                        </Link>
+                    ) : (
+                        <div className="pd-next-meta">You can join {JOIN_WINDOW_MIN} minutes before it starts.</div>
+                    )}
+                </section>
+            ) : null}
+
+            {/* Profile incomplete nudge: client-rendered so it always reflects current data */}
             <ProfileCompleteNudge />
 
-            {/* My Specialists */}
-            {specialists.length > 0 && (
-                <div>
-                    <div style={{ font: "700 17px 'Figtree', sans-serif", marginBottom: 10 }}>My specialist{specialists.length > 1 ? "s" : ""}</div>
-                    <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+            {/* Find a specialist: stacked on phones, side by side on desktop */}
+            <div className="pd-find">
+                <section className="pd-card pd-find-card">
+                    {hasSpecialist ? (
+                        <>
+                            <h2>New problem?</h2>
+                            <p>Start a new intake to tell us about it. Afterwards you can book with your current specialist or choose a new one.</p>
+                            <Link href="/app/intake/complaint" className="pd-btn pd-btn-primary">Start new intake</Link>
+                        </>
+                    ) : (
+                        <>
+                            <h2>Find your specialist</h2>
+                            <p>Answer a few short questions about what you are feeling. It only takes a few minutes and matches you to the right specialist.</p>
+                            <Link href="/app/intake/complaint" className="pd-btn pd-btn-primary">Start my intake</Link>
+                        </>
+                    )}
+                </section>
+                <section className="pd-card pd-find-card">
+                    <h2>Browse everyone</h2>
+                    <p>Filter by discipline, language and availability.</p>
+                    <Link href="/app/physios" className="pd-btn pd-btn-outline">Browse specialists</Link>
+                </section>
+            </div>
+
+            {/* Today's tasks */}
+            {today.total > 0 ? (
+                <section className="pd-card">
+                    <div className="pd-row">
+                        <h2>Today&apos;s tasks</h2>
+                        <span className="pd-chip">{today.doneToday} of {today.total} done</span>
+                    </div>
+                    <div className="pd-bar" role="progressbar" aria-label="Today's exercises" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
+                        <div style={{ width: `${pct}%` }} />
+                    </div>
+                    <Link href="/app/plan" className="pd-link">Open exercises</Link>
+                </section>
+            ) : (
+                <section className="pd-card">
+                    <h2>My plan</h2>
+                    <p>View your exercise programme assigned by your professional.</p>
+                    <Link href="/app/plan" className="pd-link">Open plan</Link>
+                </section>
+            )}
+
+            {today.streak > 0 && (
+                <section className="pd-card">
+                    <div className="pd-muted">Streak</div>
+                    <div className="pd-streak">{today.streak} day{today.streak === 1 ? "" : "s"} in a row</div>
+                </section>
+            )}
+
+            {/* My specialists */}
+            {hasSpecialist && (
+                <section aria-labelledby="pd-spec-title">
+                    <h2 id="pd-spec-title" className="pd-section-title">My specialist{specialists.length > 1 ? "s" : ""}</h2>
+                    <div className="pd-spec-list">
                         {specialists.map((s) => (
-                            <div key={s.physio.userId} style={{ background: "#fff", border: `1px solid ${BORDER}`, borderRadius: 16, padding: 16 }}>
-                                <div style={{ display: "flex", gap: 12, alignItems: "center", marginBottom: 12 }}>
-                                    <div style={{ width: 48, height: 48, borderRadius: "50%", background: "#cfe3ee", flexShrink: 0, overflow: "hidden", display: "flex", alignItems: "center", justifyContent: "center", font: "700 18px 'Figtree',sans-serif", color: "#07506b" }}>
+                            <div key={s.physio.userId} className="pd-card">
+                                <div className="pd-spec-head">
+                                    <div className="pd-avatar">
                                         {s.physio.photoUrl
-                                            ? <img src={s.physio.photoUrl} alt={s.physio.user.name} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+                                            ? <img src={s.physio.photoUrl} alt="" />
                                             : s.physio.user.name.charAt(0).toUpperCase()}
                                     </div>
                                     <div>
-                                        <div style={{ font: "700 15px 'Figtree',sans-serif" }}>{s.physio.user.name}</div>
-                                        <div style={{ font: "400 13px 'Figtree',sans-serif", color: MUTED }}>
-                                            {DISCIPLINE_LABELS[s.physio.discipline] ?? s.physio.discipline}
-                                        </div>
+                                        <div className="pd-spec-name">{s.physio.user.name}</div>
+                                        <div className="pd-muted">{DISCIPLINE_LABELS[s.physio.discipline] ?? s.physio.discipline}</div>
                                     </div>
                                 </div>
 
                                 {s.activePackage && (
-                                    <div style={{ background: "#f0f8f0", borderRadius: 10, padding: "8px 12px", marginBottom: 10, font: "500 13px 'Figtree',sans-serif", color: "#1b7d0e" }}>
+                                    <div className="pd-package">
                                         Package: {s.activePackage.remaining} of {s.activePackage.size} sessions remaining
-                                        {" · "}expires {new Date(s.activePackage.expiresAt).toLocaleDateString("en-NG", { day: "numeric", month: "short" })}
+                                        {" · "}expires {new Date(s.activePackage.expiresAt).toLocaleDateString("en-NG", { day: "numeric", month: "short", timeZone: LAGOS })}
                                     </div>
                                 )}
 
                                 {s.nextAvailableSlot && (
-                                    <div style={{ font: "400 13px 'Figtree',sans-serif", color: MUTED, marginBottom: 10 }}>
-                                        Next available: {new Date(s.nextAvailableSlot).toLocaleDateString("en-NG", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}
+                                    <div className="pd-muted">
+                                        Next available: {new Date(s.nextAvailableSlot).toLocaleString("en-NG", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: LAGOS })}
                                     </div>
                                 )}
 
-                                <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-                                    <Link
-                                        href={`/app/book/${s.physio.userId}/followup`}
-                                        style={{ flex: 1, minWidth: 120, display: "flex", alignItems: "center", justifyContent: "center", minHeight: 40, borderRadius: 10, background: NAV, color: "#fff", font: "600 14px 'Figtree',sans-serif", textDecoration: "none" }}
-                                    >
-                                        Book follow-up
-                                    </Link>
-                                    <Link
-                                        href={`/app/book/express/${s.physio.userId}`}
-                                        style={{ flex: 1, minWidth: 120, display: "flex", alignItems: "center", justifyContent: "center", minHeight: 40, borderRadius: 10, background: "#0d6e8a", color: "#fff", font: "600 14px 'Figtree',sans-serif", textDecoration: "none" }}
-                                    >
-                                        Express session
-                                    </Link>
-                                    <Link
-                                        href={`/app/packages/buy/${s.physio.userId}`}
-                                        style={{ flex: 1, minWidth: 120, display: "flex", alignItems: "center", justifyContent: "center", minHeight: 40, borderRadius: 10, background: "#fff", border: `1px solid ${BORDER}`, color: NAV, font: "600 14px 'Figtree',sans-serif", textDecoration: "none" }}
-                                    >
-                                        View packages
-                                    </Link>
+                                <div className="pd-spec-actions">
+                                    <Link href={`/app/book/${s.physio.userId}/followup`} className="pd-btn pd-btn-navy">Book follow-up</Link>
+                                    <Link href={`/app/book/express/${s.physio.userId}`} className="pd-btn pd-btn-teal">Express session</Link>
+                                    <Link href={`/app/packages/buy/${s.physio.userId}`} className="pd-btn pd-btn-outline">View packages</Link>
                                 </div>
                             </div>
                         ))}
                     </div>
-                </div>
+                </section>
             )}
-
-            {/* New problem intake nudge — only once a specialist relationship exists */}
-            {specialists.length > 0 && (
-                <div style={{ background: "#fff", border: `1px solid ${BORDER}`, borderRadius: 16, padding: 16 }}>
-                    <p style={{ font: "600 15px 'Figtree',sans-serif", margin: 0 }}>New problem?</p>
-                    <p style={{ font: "400 14px 'Figtree',sans-serif", color: MUTED, margin: "4px 0 12px" }}>
-                        Start a new intake to tell us about it. Afterwards you can book with your current specialist or choose a new one.
-                    </p>
-                    <Link href="/app/intake/complaint" style={{ display: "flex", alignItems: "center", justifyContent: "center", minHeight: 46, borderRadius: 10, background: GREEN, color: "#fff", font: "600 15px 'Figtree',sans-serif", textDecoration: "none" }}>
-                        Start new intake
-                    </Link>
-                </div>
-            )}
-
-            {/* Next session card — always shown when there is one; "no upcoming" only shown to new patients without a specialist yet */}
-            {nextAppointment ? (
-                <div style={{ background: "#f1faee", border: "1px solid #9bd48a", borderRadius: 16, padding: 16, display: "flex", flexDirection: "column", gap: 10 }}>
-                    <div style={{ font: "600 13px 'Figtree', sans-serif", color: "#0f5a08" }}>Your next session</div>
-                    <div style={{ font: "700 18px 'Figtree', sans-serif", color: NAV }}>
-                        {new Date(nextAppointment.startsAt).toLocaleString("en-NG", {
-                            weekday: "long",
-                            hour: "2-digit",
-                            minute: "2-digit",
-                            timeZone: "Africa/Lagos",
-                        })}
-                    </div>
-                    <div style={{ font: "400 14px 'Figtree', sans-serif", color: MUTED }}>
-                        with {nextAppointment.physio.user.name}
-                    </div>
-                    {sessionJoinState(nextAppointment).joinable ? (
-                        <Link
-                            href={`/app/session/${nextAppointment.id}`}
-                            style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 8, minHeight: 48, borderRadius: 10, background: GREEN, color: "#fff", font: "600 15px 'Figtree', sans-serif", textDecoration: "none" }}
-                        >
-                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
-                                <path d="m16 13 5.223 3.482a.5.5 0 0 0 .777-.416V7.87a.5.5 0 0 0-.752-.432L16 10.5"/>
-                                <rect x="2" y="6" width="14" height="12" rx="2"/>
-                            </svg>
-                            Join session
-                        </Link>
-                    ) : (
-                        <div style={{ font: "500 14px 'Figtree', sans-serif", color: MUTED }}>
-                            You can join {JOIN_WINDOW_MIN} minutes before it starts.
-                        </div>
-                    )}
-                </div>
-            ) : null}
-
-            {/* Today's tasks */}
-            {today.total > 0 && (
-                <div style={{ background: "#fff", border: `1px solid ${BORDER}`, borderRadius: 16, padding: 16 }}>
-                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                        <h2 style={{ font: "700 17px 'Figtree', sans-serif", margin: 0 }}>Today&apos;s tasks</h2>
-                        <span style={{ display: "inline-block", padding: "4px 10px", borderRadius: 99, font: "600 12px 'Figtree', sans-serif", background: "#e3f1f6", color: "#07506b" }}>
-                            {today.doneToday} of {today.total} done
-                        </span>
-                    </div>
-                    <div style={{ height: 8, borderRadius: 99, background: "#d9e3ec", marginTop: 12 }}>
-                        <div style={{ width: `${pct}%`, height: 8, borderRadius: 99, background: GREEN }} />
-                    </div>
-                    <Link href="/app/plan" style={{ display: "block", marginTop: 12, font: "600 14px 'Figtree', sans-serif", color: GREEN }}>
-                        Open exercises
-                    </Link>
-                </div>
-            )}
-
-            {today.total === 0 && (
-                <div style={{ background: "#fff", border: `1px solid ${BORDER}`, borderRadius: 16, padding: 16 }}>
-                    <p style={{ font: "600 15px 'Figtree', sans-serif", margin: 0 }}>My plan</p>
-                    <p style={{ font: "400 14px 'Figtree', sans-serif", color: MUTED, margin: "4px 0 12px" }}>
-                        View your exercise programme assigned by your professional.
-                    </p>
-                    <Link href="/app/plan" style={{ font: "600 14px 'Figtree', sans-serif", color: GREEN }}>
-                        Open plan
-                    </Link>
-                </div>
-            )}
-
-            {/* Streak */}
-            {today.streak > 0 && (
-                <div style={{ background: "#fff", border: `1px solid ${BORDER}`, borderRadius: 16, padding: 16 }}>
-                    <div style={{ font: "500 13px 'Figtree', sans-serif", color: MUTED }}>Streak</div>
-                    <div style={{ font: "700 22px 'Figtree', sans-serif", marginTop: 2 }}>
-                        {today.streak} day{today.streak === 1 ? "" : "s"} in a row
-                    </div>
-                </div>
-            )}
-
-            {/* Find a specialist — two cards, stacked on mobile, side-by-side on desktop */}
-            <div style={{ display: "flex", flexWrap: "wrap", gap: 14 }}>
-                {/* First intake: only before the patient has a specialist. Afterwards the
-                    "New problem?" card above starts a new intake instead. */}
-                {specialists.length === 0 && (
-                    <div style={{ flex: "1 1 280px", background: "#fff", border: `1px solid ${BORDER}`, borderRadius: 16, padding: 16, display: "flex", flexDirection: "column", gap: 12 }}>
-                        <div style={{ font: "700 17px 'Figtree', sans-serif", color: NAV }}>What is causing your pain or problem?</div>
-                        <div style={{ font: "400 14px 'Figtree', sans-serif", color: MUTED, lineHeight: 1.4 }}>
-                            Start your intake: answer a few short questions about what you are feeling. It only takes a few minutes,
-                            helps us understand your problem, and matches you to the right specialist.
-                        </div>
-                        <Link href="/app/intake/complaint" style={{ display: "flex", alignItems: "center", justifyContent: "center", minHeight: 48, borderRadius: 10, background: GREEN, color: "#fff", font: "600 15px 'Figtree', sans-serif", textDecoration: "none" }}>
-                            Start my intake
-                        </Link>
-                    </div>
-                )}
-                <div style={{ flex: "1 1 280px", background: "#fff", border: `1px solid ${BORDER}`, borderRadius: 16, padding: 16, display: "flex", flexDirection: "column", gap: 12 }}>
-                    <div style={{ font: "700 17px 'Figtree', sans-serif", color: NAV }}>Browse everyone</div>
-                    <div style={{ font: "400 14px 'Figtree', sans-serif", color: MUTED, lineHeight: 1.4 }}>
-                        Filter by discipline, language and availability.
-                    </div>
-                    <Link href="/app/physios" style={{ display: "flex", alignItems: "center", justifyContent: "center", minHeight: 48, borderRadius: 10, background: "#fff", border: `1px solid ${BORDER}`, color: NAV, font: "600 15px 'Figtree', sans-serif", textDecoration: "none" }}>
-                        Browse specialists
-                    </Link>
-                </div>
-            </div>
         </div>
     );
 }
