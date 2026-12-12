@@ -3,6 +3,8 @@
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { DISCIPLINE_LABELS, ID_TYPE_LABELS, type IdType } from "@physio/shared";
+import { StickyActionBar } from "@physio/ui";
+import { ChevronLeft, ExternalLink } from "lucide-react";
 
 type Profile = {
     userId: string;
@@ -27,20 +29,17 @@ type Profile = {
     user: { name: string; email: string };
 };
 
+/** Credential document: images show at most 220px tall; tap to open full size. */
 function DocLink({ url, label }: { url: string | null; label: string }) {
-    if (!url) return <span style={{ color: "#b4c4d3", font: "400 13px 'Figtree',sans-serif" }}>Not uploaded</span>;
+    if (!url) return <span style={{ color: "#4f6478", font: "400 15px 'Figtree',sans-serif" }}>Not uploaded</span>;
     const isImage = /\.(jpg|jpeg|png|webp)(\?|$)/i.test(url);
     return (
-        <div>
-            {isImage && (
-                <img src={url} alt={label} style={{ maxWidth: "100%", maxHeight: "160px", borderRadius: "10px", objectFit: "cover", display: "block", marginBottom: "8px", border: "1px solid #d9e3ec" }} />
-            )}
-            <a href={url} target="_blank" rel="noopener noreferrer"
-                style={{ display: "inline-flex", alignItems: "center", gap: "4px", color: "#1b7d0e", font: "600 13px 'Figtree',sans-serif", textDecoration: "none" }}>
-                Open {label}
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
-            </a>
-        </div>
+        <a href={url} target="_blank" rel="noopener noreferrer" className="aq-doc">
+            {isImage
+                ? <img src={url} alt={`${label}, opens full size`} />
+                : <span className="aq-doc-file">Open {label} <ExternalLink size={16} strokeWidth={2} aria-hidden /></span>}
+            {isImage && <span className="aq-doc-hint">Tap to open full size</span>}
+        </a>
     );
 }
 
@@ -57,11 +56,16 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 
 function Field({ label, value }: { label: string; value: React.ReactNode }) {
     return (
-        <div style={{ marginBottom: "12px" }}>
-            <div style={{ font: "500 12px 'Figtree',sans-serif", color: "#4f6478", marginBottom: "3px" }}>{label}</div>
-            <div style={{ font: "500 15px 'Figtree',sans-serif", color: "#022449" }}>{value || <span style={{ color: "#b4c4d3" }}>—</span>}</div>
+        <div className="aq-field">
+            <div className="aq-field-k">{label}</div>
+            <div className="aq-field-v">{value || <span style={{ color: "#4f6478" }}>—</span>}</div>
         </div>
     );
+}
+
+function waitedFor(iso: string) {
+    const h = Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 3_600_000));
+    return h < 24 ? `${h}h` : `${Math.floor(h / 24)}d`;
 }
 
 export default function AdminPhysioReviewPage() {
@@ -139,15 +143,20 @@ export default function AdminPhysioReviewPage() {
 
     return (
         <>
-            <div style={{ display: "flex", alignItems: "center", gap: "12px", marginBottom: "20px" }}>
-                <button type="button" className="btn btn2" style={{ minHeight: 44, fontSize: "15px" }} onClick={() => router.push("/admin/physios")}>← Back</button>
-                <h1 style={{ font: "700 26px 'Figtree',sans-serif", margin: 0 }}>Review professional</h1>
+            <div className="aq-head">
+                <button type="button" className="aq-back" aria-label="Back to the queue" onClick={() => router.push("/admin/physios")}>
+                    <ChevronLeft size={20} strokeWidth={2} aria-hidden />
+                </button>
+                <div style={{ minWidth: 0 }}>
+                    <h1 className="aq-title">{profile.user.name}</h1>
+                    <div className="aq-muted">Waiting {waitedFor(profile.createdAt)} · Review professional</div>
+                </div>
             </div>
 
-            <div style={{ display: "flex", flexWrap: "wrap", gap: "20px", alignItems: "flex-start" }}>
+            <div className="aq-detail">
 
                 {/* ── Left: full profile details ── */}
-                <div className="card" style={{ flex: "2 1 480px" }}>
+                <div className="card" style={{ minWidth: 0 }}>
                     {/* Profile header */}
                     <div style={{ display: "flex", gap: "16px", alignItems: "center" }}>
                         {profile.photoUrl ? (
@@ -171,11 +180,11 @@ export default function AdminPhysioReviewPage() {
                         <Field label="MRTB registration number" value={profile.licenceNo} />
                         {profile.licensingBody && <Field label="MRTB body" value={profile.licensingBody} />}
                         <div style={{ marginBottom: "14px" }}>
-                            <div style={{ font: "500 12px 'Figtree',sans-serif", color: "#4f6478", marginBottom: "6px" }}>MRTB document</div>
+                            <div style={{ font: "600 14px 'Figtree',sans-serif", color: "#4f6478", marginBottom: "6px" }}>MRTB document</div>
                             <DocLink url={profile.licenceDocUrl} label="MRTB document" />
                         </div>
                         <div style={{ marginBottom: "14px" }}>
-                            <div style={{ font: "500 12px 'Figtree',sans-serif", color: "#4f6478", marginBottom: "6px" }}>University / training certificate</div>
+                            <div style={{ font: "600 14px 'Figtree',sans-serif", color: "#4f6478", marginBottom: "6px" }}>University / training certificate</div>
                             <DocLink url={profile.certificateUrl} label="certificate" />
                         </div>
                     </Section>
@@ -190,7 +199,7 @@ export default function AdminPhysioReviewPage() {
                     <Section title={idTypeLabel}>
                         <Field label={`${idTypeLabel} number`} value={profile.ninNumber} />
                         <div style={{ marginBottom: "14px" }}>
-                            <div style={{ font: "500 12px 'Figtree',sans-serif", color: "#4f6478", marginBottom: "6px" }}>{idTypeLabel} document</div>
+                            <div style={{ font: "600 14px 'Figtree',sans-serif", color: "#4f6478", marginBottom: "6px" }}>{idTypeLabel} document</div>
                             <DocLink url={profile.ninDocUrl} label="ID document" />
                         </div>
                     </Section>
@@ -199,7 +208,7 @@ export default function AdminPhysioReviewPage() {
                         <Field label="Service area" value={profile.serviceArea} />
                         <Field label="Specialties" value={profile.specialties.join(", ")} />
                         <div style={{ marginBottom: "12px" }}>
-                            <div style={{ font: "500 12px 'Figtree',sans-serif", color: "#4f6478", marginBottom: "3px" }}>Bio</div>
+                            <div style={{ font: "600 14px 'Figtree',sans-serif", color: "#4f6478", marginBottom: "3px" }}>Bio</div>
                             <div style={{ font: "400 14px/1.6 'Figtree',sans-serif", color: "#022449" }}>{profile.bio || <span style={{ color: "#b4c4d3" }}>—</span>}</div>
                         </div>
                         <Field label="Submitted" value={new Date(profile.createdAt).toLocaleDateString("en-NG", { day: "numeric", month: "long", year: "numeric" })} />
@@ -207,30 +216,30 @@ export default function AdminPhysioReviewPage() {
                 </div>
 
                 {/* ── Right: decision panel ── */}
-                <div className="card" style={{ flex: "1 1 280px" }}>
+                <div className="card aq-decision">
                     <h2 style={{ font: "700 18px 'Figtree',sans-serif", margin: 0 }}>Decision</h2>
                     <p className="muted" style={{ font: "400 13px/1.5 'Figtree',sans-serif", marginTop: "8px" }}>
                         Confirm the MRTB number before approving. This action is recorded in the audit log.
                     </p>
 
                     {/* MRTB check — required before approval */}
-                    <label style={{ display: "flex", alignItems: "flex-start", gap: "10px", marginTop: "16px", cursor: "pointer" }}>
+                    <label className="aq-check">
                         <input
                             type="checkbox"
                             checked={mrtbChecked}
                             onChange={e => setMrtbChecked(e.target.checked)}
-                            style={{ marginTop: "2px", flexShrink: 0, width: "16px", height: "16px" }}
                         />
-                        <span style={{ font: "500 13px/1.5 'Figtree',sans-serif" }}>
+                        <span style={{ font: "500 15px/1.5 'Figtree',sans-serif" }}>
                             I have checked the MRTB register and confirmed this MRTB number is valid and active.
                         </span>
                     </label>
 
                     <div style={{ marginTop: "18px" }}>
-                        <label style={{ display: "block", font: "600 13px 'Figtree',sans-serif", marginBottom: "6px" }}>
+                        <label htmlFor="aq-note" style={{ display: "block", font: "600 14px 'Figtree',sans-serif", marginBottom: "6px" }}>
                             Note <span style={{ font: "400 13px 'Figtree',sans-serif", color: "#4f6478" }}>(sent to professional if rejected)</span>
                         </label>
                         <textarea
+                            id="aq-note"
                             className="in"
                             placeholder="Optional reason or feedback"
                             value={note}
@@ -241,8 +250,8 @@ export default function AdminPhysioReviewPage() {
                     {decisionErr && (
                         <div style={{ color: "#8f1d1d", font: "400 13px 'Figtree',sans-serif", marginTop: "10px" }}>{decisionErr}</div>
                     )}
-                    <div style={{ display: "grid", gap: "10px", marginTop: "16px" }}>
-                        <button type="button" className="btn" style={{ width: "100%" }} disabled={deciding} onClick={() => decide("VERIFIED")}>
+                    <div className="only-desktop" style={{ display: "grid", gap: "10px", marginTop: "16px" }}>
+                        <button type="button" className="btn" style={{ width: "100%", marginBottom: 10 }} disabled={deciding} onClick={() => decide("VERIFIED")}>
                             {deciding ? "Processing…" : "Approve & verify"}
                         </button>
                         <button type="button" className="btn btn3" style={{ width: "100%" }} disabled={deciding} onClick={() => decide("REJECTED")}>
@@ -251,6 +260,16 @@ export default function AdminPhysioReviewPage() {
                     </div>
                 </div>
             </div>
+
+            {/* Phones: sticky Approve / Reject */}
+            <StickyActionBar className="aq-sticky">
+                <button type="button" className="btn" style={{ minHeight: 48 }} disabled={deciding} onClick={() => decide("VERIFIED")}>
+                    {deciding ? "Processing…" : "Approve"}
+                </button>
+                <button type="button" className="btn btn3" style={{ minHeight: 48 }} disabled={deciding} onClick={() => decide("REJECTED")}>
+                    {deciding ? "Processing…" : "Reject"}
+                </button>
+            </StickyActionBar>
         </>
     );
 }
