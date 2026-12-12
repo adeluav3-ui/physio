@@ -1,28 +1,34 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
+import { Pill, PillGroup, PillRow, Select, StickyActionBar, Toggle } from "@physio/ui";
+import { MAX_SESSION_MIN } from "@physio/shared";
 
-type AvailBlock = { weekday: number; startMinute: number; endMinute: number; mode: Mode };
-type Mode = "VIDEO" | "AUDIO" | "CHAT" | "ANY";
+/** What the API stores: one block per mode (ANY = every mode). */
+type AvailBlock = { weekday: number; startMinute: number; endMinute: number; mode: "VIDEO" | "AUDIO" | "CHAT" | "HOME" | "ANY" };
+type Mode = "VIDEO" | "AUDIO" | "CHAT";
+/** What the page edits: a time range with the modes offered in it. */
+type Range = { key: number; weekday: number; startMinute: number; endMinute: number; modes: Mode[] };
 type DayOff = { id: string; date: string; reason: string | null };
-type Settings = {
-    acceptingPatients: boolean;
-    sessionTypes: string[];
-};
 
 const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+/** Monday first, as the week is shown to physios. */
+const WEEK = [1, 2, 3, 4, 5, 6, 0];
 const MODES: Mode[] = ["VIDEO", "AUDIO", "CHAT"];
-const MODE_LABELS: Record<Mode, string> = { VIDEO: "Video", AUDIO: "Audio", CHAT: "Chat", ANY: "Any" };
+const MODE_OPTIONS = [
+    { value: "VIDEO" as const, label: "Video" },
+    { value: "AUDIO" as const, label: "Audio" },
+    { value: "CHAT" as const, label: "Chat" },
+];
+const LENGTHS = [30, 45, 60];
+const BREAKS = [{ v: 0, label: "None" }, { v: 10, label: "10 min" }, { v: 15, label: "15 min" }];
 
 function minutesToTime(m: number) {
-    const h = Math.floor(m / 60);
-    const min = m % 60;
-    return `${String(h).padStart(2, "0")}:${String(min).padStart(2, "0")}`;
+    return `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
 }
-
 function timeToMinutes(t: string): number {
-    const [hStr, mStr] = t.split(":");
-    return parseInt(hStr ?? "0", 10) * 60 + parseInt(mStr ?? "0", 10);
+    const [h, m] = t.split(":");
+    return parseInt(h ?? "0", 10) * 60 + parseInt(m ?? "0", 10);
 }
 
 const TIME_OPTIONS: string[] = [];
@@ -33,65 +39,45 @@ for (let h = 6; h <= 22; h++) {
     }
 }
 
-// ── Toggle button ─────────────────────────────────────────────────────────────
-function Toggle({ on, onToggle, label }: { on: boolean; onToggle: () => void; label: string }) {
-    return (
-        <button
-            onClick={onToggle}
-            aria-label={label}
-            style={{
-                width: 48, height: 28, borderRadius: 99, flexShrink: 0,
-                background: on ? "#1b7d0e" : "#c3d1de",
-                position: "relative", cursor: "pointer", border: 0,
-                transition: "background .15s",
-            }}
-        >
-            <span style={{
-                position: "absolute", top: 3,
-                left: on ? 23 : 3, width: 22, height: 22,
-                borderRadius: 99, background: "#fff",
-                transition: "left .15s",
-            }} />
-        </button>
-    );
+let nextKey = 1;
+
+/** Group stored blocks into time ranges with their modes. HOME blocks have no editor here and are kept as they are. */
+function toRanges(blocks: AvailBlock[]): Range[] {
+    const map = new Map<string, Range>();
+    for (const b of blocks) {
+        if (b.mode === "HOME") continue;
+        const id = `${b.weekday}-${b.startMinute}-${b.endMinute}`;
+        const r = map.get(id) ?? { key: nextKey++, weekday: b.weekday, startMinute: b.startMinute, endMinute: b.endMinute, modes: [] };
+        const add: Mode[] = b.mode === "ANY" ? MODES : [b.mode];
+        for (const m of add) if (!r.modes.includes(m)) r.modes.push(m);
+        map.set(id, r);
+    }
+    return [...map.values()].sort((a, b) => a.weekday - b.weekday || a.startMinute - b.startMinute);
 }
 
-// ── Mode pill ─────────────────────────────────────────────────────────────────
-function ModePill({ mode, active, onClick }: { mode: Mode; active: boolean; onClick: () => void }) {
-    return (
-        <button onClick={onClick} style={{
-            minHeight: 44, padding: "0 16px", borderRadius: 99, border: "1px solid",
-            borderColor: active ? "#4eb91e" : "#c3d1de",
-            background: active ? "#e6f4e1" : "#fff",
-            color: active ? "#0f5a08" : "#022449",
-            font: "600 14px 'Figtree',sans-serif",
-            cursor: "pointer", fontFamily: "inherit",
-            display: "inline-flex", alignItems: "center",
-        }}>
-            {MODE_LABELS[mode]}
-        </button>
-    );
+/** Expand ranges back into blocks: all three modes become one ANY block. */
+function toBlocks(ranges: Range[], kept: AvailBlock[]): AvailBlock[] {
+    const out: AvailBlock[] = [...kept];
+    for (const r of ranges) {
+        const base = { weekday: r.weekday, startMinute: r.startMinute, endMinute: r.endMinute };
+        if (MODES.every(m => r.modes.includes(m))) out.push({ ...base, mode: "ANY" });
+        else for (const m of r.modes) out.push({ ...base, mode: m });
+    }
+    return out;
 }
 
-// ── Select ────────────────────────────────────────────────────────────────────
-const selectStyle: React.CSSProperties = {
-    flex: 1, minWidth: 120, minHeight: 48, border: "1px solid #b4c4d3",
-    borderRadius: 10, background: "#fff", padding: "0 10px",
-    font: "500 16px 'Figtree',sans-serif", color: "#022449",
-    appearance: "none" as const, cursor: "pointer",
-};
-
-// ── Main component ────────────────────────────────────────────────────────────
 export default function ProAvailabilityPage() {
-    const [blocks, setBlocks] = useState<AvailBlock[]>([]);
+    const [ranges, setRanges] = useState<Range[]>([]);
+    const [homeBlocks, setHomeBlocks] = useState<AvailBlock[]>([]);
     const [daysOff, setDaysOff] = useState<DayOff[]>([]);
-    const [settings, setSettings] = useState<Settings>({
-        acceptingPatients: true, sessionTypes: ["VIDEO"],
-    });
+    const [acceptingPatients, setAcceptingPatients] = useState(true);
+    const [sessionMinutes, setSessionMinutes] = useState(30);
+    const [bufferMinutes, setBufferMinutes] = useState(15);
     const [saving, setSaving] = useState(false);
     const [saved, setSaved] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [addDayOffDate, setAddDayOffDate] = useState("");
+    const dayOffId = useId();
 
     useEffect(() => {
         Promise.all([
@@ -101,48 +87,34 @@ export default function ProAvailabilityPage() {
             if (profile) {
                 fetch(`/api/proxy/booking/availability/${profile.userId}`)
                     .then(r => r.ok ? r.json() : [])
-                    .then((av: AvailBlock[]) => setBlocks(av));
-                setSettings({
-                    acceptingPatients: profile.acceptingPatients ?? true,
-                    sessionTypes: profile.sessionTypes?.length ? profile.sessionTypes : ["VIDEO"],
-                });
+                    .then((av: AvailBlock[]) => {
+                        setRanges(toRanges(av));
+                        setHomeBlocks(av.filter(b => b.mode === "HOME"));
+                    });
+                setAcceptingPatients(profile.acceptingPatients ?? true);
+                // Pilot sessions are capped (MAX_SESSION_MIN); show what booking actually uses.
+                setSessionMinutes(Math.min(profile.sessionMinutes ?? 30, MAX_SESSION_MIN));
+                setBufferMinutes(profile.bufferMinutes ?? 15);
             }
             setDaysOff(dOff);
         }).catch(() => {});
     }, []);
 
-    function dayBlocks(weekday: number) { return blocks.filter(b => b.weekday === weekday); }
+    const dayRanges = (weekday: number) => ranges.filter(r => r.weekday === weekday);
 
-    function toggleDay(weekday: number) {
-        const has = dayBlocks(weekday).length > 0;
-        if (has) {
-            setBlocks(prev => prev.filter(b => b.weekday !== weekday));
-        } else {
-            setBlocks(prev => [...prev, { weekday, startMinute: 9 * 60, endMinute: 17 * 60, mode: "VIDEO" }]);
-        }
+    function toggleDay(weekday: number, on: boolean) {
+        setRanges(prev => on
+            ? [...prev, { key: nextKey++, weekday, startMinute: 9 * 60, endMinute: 17 * 60, modes: ["VIDEO"] }]
+            : prev.filter(r => r.weekday !== weekday));
     }
-
-    function updateBlock(weekday: number, idx: number, patch: Partial<AvailBlock>) {
-        setBlocks(prev => {
-            const all = prev.filter(b => b.weekday === weekday);
-            const updated = { ...all[idx]!, ...patch };
-            return prev.map(b => {
-                if (b.weekday !== weekday) return b;
-                const i = prev.filter(x => x.weekday === weekday).indexOf(b);
-                return i === idx ? updated : b;
-            });
-        });
+    function updateRange(key: number, patch: Partial<Range>) {
+        setRanges(prev => prev.map(r => r.key === key ? { ...r, ...patch } : r));
     }
-
-    function addBlock(weekday: number) {
-        setBlocks(prev => [...prev, { weekday, startMinute: 18 * 60, endMinute: 21 * 60, mode: "VIDEO" }]);
+    function addRange(weekday: number) {
+        setRanges(prev => [...prev, { key: nextKey++, weekday, startMinute: 18 * 60, endMinute: 21 * 60, modes: ["VIDEO"] }]);
     }
-
-    function removeBlock(weekday: number, idx: number) {
-        setBlocks(prev => {
-            const toRemove = prev.filter(b => b.weekday === weekday)[idx];
-            return prev.filter(b => b !== toRemove);
-        });
+    function removeRange(key: number) {
+        setRanges(prev => prev.filter(r => r.key !== key));
     }
 
     async function handleAddDayOff() {
@@ -164,16 +136,21 @@ export default function ProAvailabilityPage() {
     }
 
     async function handleSave() {
-        setSaving(true); setError(null);
+        setError(null);
+        const bad = ranges.find(r => r.endMinute <= r.startMinute);
+        if (bad) { setError(`${DAYS[bad.weekday]}: the end time must be after the start time.`); return; }
+        const noMode = ranges.find(r => r.modes.length === 0);
+        if (noMode) { setError(`${DAYS[noMode.weekday]}: pick at least one of Video, Audio or Chat.`); return; }
+        setSaving(true);
         try {
             const [r1, r2] = await Promise.all([
                 fetch("/api/proxy/booking/availability", {
                     method: "POST", headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({ slots: blocks }),
+                    body: JSON.stringify({ slots: toBlocks(ranges, homeBlocks) }),
                 }),
                 fetch("/api/proxy/physios/me/settings", {
                     method: "PATCH", headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify(settings),
+                    body: JSON.stringify({ acceptingPatients, sessionMinutes, bufferMinutes }),
                 }),
             ]);
             if (!r1.ok || !r2.ok) {
@@ -188,162 +165,139 @@ export default function ProAvailabilityPage() {
         }
     }
 
-    // ── Shared: Settings card ─────────────────────────────────────────────────
+    const saveLabel = saving ? "Saving…" : saved ? "Saved" : "Save availability";
+
+    // ── Settings: session length, break, accepting patients ──────────────────
     const settingsCard = (
-        <div className="card" style={{ padding: 16 }}>
-            <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
-                <Toggle on={settings.acceptingPatients} onToggle={() => setSettings(s => ({ ...s, acceptingPatients: !s.acceptingPatients }))} label="Accepting new patients" />
-                <div>
-                    <div style={{ font: "600 14px 'Figtree',sans-serif", color: "#022449" }}>Accepting new patients</div>
-                    <div style={{ font: "400 12px 'Figtree',sans-serif", color: "#4f6478" }}>Turn off to pause bookings</div>
+        <div className="card av-card">
+            <div className="av-h">Session length</div>
+            <PillRow label="Session length">
+                {LENGTHS.map(n => (
+                    <Pill key={n} pressed={sessionMinutes === n} disabled={n > MAX_SESSION_MIN} onClick={() => setSessionMinutes(n)}>
+                        {n} min
+                    </Pill>
+                ))}
+            </PillRow>
+            {LENGTHS.some(n => n > MAX_SESSION_MIN) && (
+                <p className="av-note">Sessions are {MAX_SESSION_MIN} minutes during the pilot.</p>
+            )}
+            <div className="av-h" style={{ marginTop: 14 }}>Break between sessions</div>
+            <PillRow label="Break between sessions">
+                {BREAKS.map(b => (
+                    <Pill key={b.v} pressed={bufferMinutes === b.v} onClick={() => setBufferMinutes(b.v)}>{b.label}</Pill>
+                ))}
+            </PillRow>
+            <div className="av-accepting">
+                <div style={{ minWidth: 0 }}>
+                    <div className="av-h" style={{ margin: 0 }}>Accepting new patients</div>
+                    <div className="av-note" style={{ margin: 0 }}>Turn off to pause new bookings</div>
                 </div>
+                <Toggle checked={acceptingPatients} onChange={setAcceptingPatients} label="Accepting new patients" />
             </div>
         </div>
     );
 
-    // ── Shared: Days off card ─────────────────────────────────────────────────
+    // ── Days off ──────────────────────────────────────────────────────────────
     const daysOffCard = (
-        <div className="card" style={{ padding: 16 }}>
-            <div style={{ font: "700 16px 'Figtree',sans-serif", color: "#022449", marginBottom: 8 }}>Days off</div>
-            {daysOff.length === 0 && (
-                <div style={{ font: "400 14px 'Figtree',sans-serif", color: "#4f6478", marginBottom: 8 }}>No days off added.</div>
-            )}
+        <div className="card av-card">
+            <div className="av-h">Days off</div>
+            {daysOff.length === 0 && <p className="av-note">No days off added.</p>}
             {daysOff.map(d => (
-                <div key={d.id} className="row" style={{ paddingLeft: 0 }}>
-                    <span style={{ flex: 1, font: "500 15px 'Figtree',sans-serif", color: "#022449" }}>
-                        {new Date(d.date).toLocaleDateString("en-NG", { weekday: "short", day: "numeric", month: "short" })}
-                    </span>
-                    <button onClick={() => handleRemoveDayOff(d.id)} className="btn2"
-                        style={{ minHeight: 44, minWidth: 64, fontSize: 13, padding: "0 12px" }}>
+                <div key={d.id} className="av-dayoff">
+                    <span>{new Date(d.date).toLocaleDateString("en-NG", { weekday: "short", day: "numeric", month: "short" })}</span>
+                    <button type="button" onClick={() => handleRemoveDayOff(d.id)} className="btn2" style={{ minHeight: 44, minWidth: 80, fontSize: 15, padding: "0 14px" }}>
                         Remove
                     </button>
                 </div>
             ))}
-            <div style={{ display: "flex", gap: 10, alignItems: "center", marginTop: 10 }}>
-                <input type="date" value={addDayOffDate} onChange={e => setAddDayOffDate(e.target.value)}
-                    style={{ flex: 1, minHeight: 48, border: "1px solid #b4c4d3", borderRadius: 10, padding: "0 12px", font: "400 15px 'Figtree',sans-serif", color: "#022449", background: "#fff" }} />
-                <button onClick={handleAddDayOff} disabled={!addDayOffDate} className="btn2"
-                    style={{ minHeight: 48, padding: "0 16px", opacity: addDayOffDate ? 1 : 0.5 }}>
+            <div className="av-add-dayoff">
+                <div style={{ flex: "1 1 160px", minWidth: 0 }}>
+                    <label htmlFor={dayOffId} className="r-label">Date</label>
+                    <input id={dayOffId} type="date" className="r-input" value={addDayOffDate} min={new Date().toISOString().slice(0, 10)}
+                        onChange={e => setAddDayOffDate(e.target.value)} />
+                </div>
+                <button type="button" onClick={handleAddDayOff} disabled={!addDayOffDate} className="btn2"
+                    style={{ minHeight: 48, padding: "0 16px", opacity: addDayOffDate ? 1 : 0.5, flex: "1 1 160px" }}>
                     + Add a day off
                 </button>
             </div>
         </div>
     );
 
-    // ── Day cards ─────────────────────────────────────────────────────────────
-    const dayCards = DAYS.map((dayName, weekday) => {
-        const on = dayBlocks(weekday).length > 0;
-        const bs = dayBlocks(weekday);
+    // ── One block per day (card on phones, row on desktop) ───────────────────
+    const days = WEEK.map(weekday => {
+        const name = DAYS[weekday]!;
+        const rs = dayRanges(weekday);
+        const on = rs.length > 0;
         return (
-            <div key={weekday} className="card" style={{ padding: "14px 16px", display: "flex", flexDirection: "column", gap: 12 }}>
-                {/* Day name + toggle */}
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                    <span style={{ font: "700 17px 'Figtree',sans-serif", color: "#022449" }}>{dayName}</span>
-                    <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                        <span style={{ font: "600 13px 'Figtree',sans-serif", color: "#4f6478" }}>
-                            {on ? "Working" : "Day off"}
-                        </span>
-                        <Toggle on={on} onToggle={() => toggleDay(weekday)} label={`Toggle ${dayName}`} />
-                    </div>
+            <div key={weekday} className={on ? "av-day" : "av-day av-day-off"}>
+                <div className="av-day-head">
+                    <h2 className="av-day-name">{name}</h2>
+                    <Toggle checked={on} onChange={v => toggleDay(weekday, v)} label={`${name} working`} onText="Working" offText="Day off" />
                 </div>
-                {/* Working: show time blocks */}
-                {on && bs.map((b, idx) => (
-                    <div key={idx} style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-                        {/* Start / End selects */}
-                        <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
-                            <div style={{ display: "flex", flexDirection: "column", gap: 6, flex: 1, minWidth: 120 }}>
-                                <label style={{ font: "600 13px 'Figtree',sans-serif", color: "#4f6478" }}>Start</label>
-                                <select value={minutesToTime(b.startMinute)} onChange={e => updateBlock(weekday, idx, { startMinute: timeToMinutes(e.target.value) })} style={selectStyle}>
-                                    {TIME_OPTIONS.map(t => <option key={t}>{t}</option>)}
-                                </select>
-                            </div>
-                            <div style={{ display: "flex", flexDirection: "column", gap: 6, flex: 1, minWidth: 120 }}>
-                                <label style={{ font: "600 13px 'Figtree',sans-serif", color: "#4f6478" }}>End</label>
-                                <select value={minutesToTime(b.endMinute)} onChange={e => updateBlock(weekday, idx, { endMinute: timeToMinutes(e.target.value) })} style={selectStyle}>
-                                    {TIME_OPTIONS.map(t => <option key={t}>{t}</option>)}
-                                </select>
-                            </div>
-                        </div>
-                        {/* Mode pills */}
-                        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-                            {MODES.map(m => (
-                                <ModePill key={m} mode={m} active={b.mode === m}
-                                    onClick={() => updateBlock(weekday, idx, { mode: m })} />
-                            ))}
-                            {bs.length > 1 && (
-                                <button onClick={() => removeBlock(weekday, idx)} style={{
-                                    minHeight: 44, padding: "0 14px", borderRadius: 10,
-                                    border: "1px solid #e3b4b4", background: "#fff", color: "#9b1c1c",
-                                    font: "600 13px 'Figtree',sans-serif", cursor: "pointer", fontFamily: "inherit",
-                                }}>
-                                    Remove
-                                </button>
-                            )}
-                        </div>
-                    </div>
-                ))}
-                {/* Add another time */}
                 {on && (
-                    <button onClick={() => addBlock(weekday)} className="btn2"
-                        style={{ alignSelf: "flex-start", minHeight: 40, fontSize: 13, padding: "0 14px" }}>
-                        + Add time
-                    </button>
+                    <div className="av-ranges">
+                        {rs.map((r, i) => (
+                            <div key={r.key} className="av-range">
+                                <div className="av-times">
+                                    <Select label="Start" value={minutesToTime(r.startMinute)} aria-label={`${name} start time${rs.length > 1 ? ` ${i + 1}` : ""}`}
+                                        onChange={e => updateRange(r.key, { startMinute: timeToMinutes(e.target.value) })}>
+                                        {TIME_OPTIONS.map(t => <option key={t}>{t}</option>)}
+                                    </Select>
+                                    <Select label="End" value={minutesToTime(r.endMinute)} aria-label={`${name} end time${rs.length > 1 ? ` ${i + 1}` : ""}`}
+                                        onChange={e => updateRange(r.key, { endMinute: timeToMinutes(e.target.value) })}>
+                                        {TIME_OPTIONS.map(t => <option key={t}>{t}</option>)}
+                                    </Select>
+                                </div>
+                                <div className="av-modes">
+                                    <PillGroup label={`${name} session modes`} options={MODE_OPTIONS} value={r.modes} multiple
+                                        onChange={v => updateRange(r.key, { modes: v as Mode[] })} />
+                                    {rs.length > 1 && (
+                                        <button type="button" onClick={() => removeRange(r.key)} className="av-remove" aria-label={`Remove ${name} time ${i + 1}`}>
+                                            Remove
+                                        </button>
+                                    )}
+                                </div>
+                            </div>
+                        ))}
+                        <button type="button" onClick={() => addRange(weekday)} className="btn2 av-add-time">+ Add time</button>
+                    </div>
                 )}
             </div>
         );
     });
 
     return (
-        <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-            {/* Header */}
-            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 12 }}>
-                <h1 style={{ font: "700 24px 'Figtree',sans-serif", margin: 0, color: "#022449" }}>Availability</h1>
-                {/* Desktop: save button in header */}
-                <button className="btn hidden md:inline-flex" onClick={handleSave} disabled={saving}
-                    style={{ opacity: saving ? 0.7 : 1 }}>
-                    {saving ? "Saving…" : saved ? "Saved ✓" : "Save availability"}
-                </button>
+        <div className="av-page">
+            <div className="r-page-header" style={{ marginBottom: 0 }}>
+                <div>
+                    <h1>Availability</h1>
+                    <p>Patients can only book inside these hours</p>
+                </div>
             </div>
 
-            {error && (
-                <div style={{ padding: "10px 14px", background: "#fef2f2", border: "1px solid #fca5a5", borderRadius: 10, color: "#b91c1c", font: "14px 'Figtree',sans-serif" }}>
-                    {error}
+            {error && <div role="alert" className="av-error">{error}</div>}
+
+            <div className="av-layout">
+                <div className="av-main">
+                    <div className="only-phone">{settingsCard}</div>
+                    <div className="av-days">{days}</div>
+                    <div className="only-phone">{daysOffCard}</div>
                 </div>
-            )}
-
-            {/* Mobile: settings card first */}
-            <div className="md:hidden">{settingsCard}</div>
-
-            {/* Main layout */}
-            <div style={{ display: "flex", flexWrap: "wrap", gap: 20, alignItems: "flex-start" }}>
-                {/* Day cards column */}
-                <div style={{ flex: "1 1 320px", display: "flex", flexDirection: "column", gap: 12 }}>
-                    {dayCards}
-                    {/* Mobile: days-off card after days */}
-                    <div className="md:hidden">{daysOffCard}</div>
-                </div>
-
-                {/* Desktop: right column — settings + days off */}
-                <div className="hidden md:flex" style={{ flex: "0 0 300px", flexDirection: "column", gap: 16 }}>
+                <div className="av-side only-desktop">
                     {settingsCard}
                     {daysOffCard}
+                    <button type="button" className="btn" onClick={handleSave} disabled={saving} style={{ width: "100%", minHeight: 48 }}>
+                        {saveLabel}
+                    </button>
                 </div>
             </div>
 
-            {/* Mobile: sticky save button */}
-            <div className="md:hidden" style={{
-                position: "sticky", bottom: 0,
-                background: "#fff", borderTop: "1px solid #d9e3ec",
-                padding: "12px 16px",
-                paddingBottom: "calc(12px + env(safe-area-inset-bottom))",
-                marginLeft: -16, marginRight: -16,
-                zIndex: 10,
-            }}>
-                <button className="btn" onClick={handleSave} disabled={saving}
-                    style={{ width: "100%", minHeight: 48, opacity: saving ? 0.7 : 1 }}>
-                    {saving ? "Saving…" : saved ? "Saved ✓" : "Save availability"}
+            <StickyActionBar className="only-phone-flex av-sticky">
+                <button type="button" className="btn" onClick={handleSave} disabled={saving} style={{ minHeight: 48 }}>
+                    {saveLabel}
                 </button>
-            </div>
+            </StickyActionBar>
         </div>
     );
 }

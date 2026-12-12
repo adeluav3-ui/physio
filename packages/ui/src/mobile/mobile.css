@@ -26,7 +26,7 @@
 .r-scroll-x::-webkit-scrollbar { display: none; }
 
 /* ── Toggle switch ───────────────────────────────────────────────────────── */
-.r-toggle { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; cursor: pointer; background: none; border: 0; padding: 0; font: 600 13px 'Figtree', sans-serif; color: var(--muted); }
+.r-toggle { display: inline-flex; align-items: center; gap: 10px; white-space: nowrap; flex: none; min-height: 44px; cursor: pointer; background: none; border: 0; padding: 0; font: 600 13px 'Figtree', sans-serif; color: var(--muted); }
 .r-toggle-track { position: relative; width: 48px; height: 28px; border-radius: 99px; background: #c3d1de; transition: background .15s; flex: none; }
 .r-toggle-thumb { position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(2,36,73,.25); transition: transform .15s; }
 .r-toggle[aria-checked="true"] .r-toggle-track { background: var(--green); }
