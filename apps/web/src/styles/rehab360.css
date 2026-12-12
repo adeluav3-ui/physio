@@ -606,3 +606,35 @@ a { color: var(--green); }
 .sess-dright { min-height: 0; display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; }
 .sess-dpanel { flex: 1; min-height: 0; overflow-y: auto; padding: 16px; }
 .sess-plan-actions > * { flex: 1 1 140px; }
+
+/* ── Pro dashboard (section 3) ─────────────────────────────────────────── */
+.dash-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.dash-stat { padding: 14px 12px; min-width: 0; }
+.dash-stat-label { font: 600 13px 'Figtree', sans-serif; color: var(--muted); }
+.dash-stat-value { font: 700 24px 'Figtree', sans-serif; color: var(--navy); margin-top: 4px; overflow-wrap: anywhere; }
+.dash-lower { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; }
+.dash-row { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid #eef3f8; min-height: 44px; }
+.dash-row-name { font: 600 16px 'Figtree', sans-serif; color: var(--navy); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dash-row-meta { font: 400 15px 'Figtree', sans-serif; color: var(--muted); margin-top: 2px; }
+.dash-note-row { min-height: 44px; }
+.dash-desktop-only, .dash-desktop-inline { display: none; }
+.dash-phone-only { display: block; }
+.dash-phone-inline { display: inline; }
+@media (min-width: 1024px) {
+  .dash-stats { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+  .dash-stat { padding: 16px; }
+  .dash-lower { grid-template-columns: minmax(0, 1fr) 320px; gap: 20px; }
+  .dash-desktop-only { display: block; }
+  .dash-desktop-inline { display: inline; }
+  .dash-phone-only, .dash-phone-inline { display: none; }
+}
+
+/* Show/hide by layout: phone and stretched phone (<1024px) vs desktop */
+.only-desktop, .only-desktop-flex { display: none; }
+.only-phone { display: block; }
+.only-phone-flex { display: flex; }
+@media (min-width: 1024px) {
+  .only-desktop { display: block; }
+  .only-desktop-flex { display: flex; }
+  .only-phone, .only-phone-flex { display: none; }
+}

@@ -30,7 +30,7 @@ export default function MessagePatientButton({ patientId, label = "Message" }: {
 
     return (
         <button type="button" className="btn btn2" onClick={open} disabled={busy}
-            style={{ minHeight: 40, padding: "0 14px", flexShrink: 0 }}>
+            style={{ minHeight: 44, padding: "0 14px", flexShrink: 0 }}>
             {busy ? "Opening…" : failed ? "Try again" : label}
         </button>
     );

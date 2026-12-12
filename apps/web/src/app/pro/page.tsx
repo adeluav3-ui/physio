@@ -47,6 +47,13 @@ function fmtTime(iso: string) {
     });
 }
 
+function naira(kobo: number | null, short = false) {
+    if (kobo === null) return "—";
+    const n = kobo / 100;
+    if (short && n >= 10_000) return `₦${Math.round(n / 1000)}k`;
+    return `₦${n.toLocaleString("en-NG", { maximumFractionDigits: 0 })}`;
+}
+
 function fmtRelDate(iso: string) {
     const days = Math.floor((Date.now() - new Date(iso).getTime()) / 86_400_000);
     if (days === 0) return "Today";
@@ -110,8 +117,17 @@ export default async function ProHome() {
         offTrack = await apiFetch<OffTrackPatient[]>("/programs/off-track");
     } catch { /* shown as "—" */ }
 
+    let monthKobo: number | null = null;
+    let walletKobo: number | null = null;
+    try {
+        const w = await apiFetch<{ availableKobo: number; payouts: { amountKobo: number; createdAt: string }[] }>("/payments/me/wallet");
+        walletKobo = w.availableKobo;
+        const ym = (d: Date) => d.toLocaleDateString("en-CA", { timeZone: "Africa/Lagos" }).slice(0, 7);
+        const thisMonth = ym(new Date());
+        monthKobo = w.payouts.filter(p => ym(new Date(p.createdAt)) === thisMonth).reduce((t, p) => t + p.amountKobo, 0);
+    } catch { /* shown as "—" */ }
+
     const noteCount = unsignedNotes.length;
-    const firstName = user.name.split(" ")[0];
 
     // ── Shared: Next session card ────────────────────────────────────────────
     const nextSessionCard = nextAppt ? (
@@ -152,7 +168,7 @@ export default async function ProHome() {
                 <Link href="/pro/appointments" style={{ font: "600 13px 'Figtree',sans-serif", color: "#1b7d0e", textDecoration: "none" }}>View all</Link>
             </div>
             {unsignedNotes.slice(0, 3).map((n, i) => (
-                <Link key={n.id} href={`/pro/session/${n.id}/note`} className="row"
+                <Link key={n.id} href={`/pro/session/${n.id}/note`} className="row dash-note-row"
                     style={{ borderTop: i === 0 ? "none" : undefined, paddingTop: i === 0 ? 8 : 12, textDecoration: "none" }}>
                     <span style={{ flex: 1, font: "500 15px 'Figtree',sans-serif", color: "#022449" }}>
                         {n.patient.user.name}
@@ -175,8 +191,8 @@ export default async function ProHome() {
             {/* Greeting */}
             <div>
                 <div style={{ font: "400 14px 'Figtree',sans-serif", color: "#4f6478" }}>{greeting()}</div>
-                <h1 style={{ font: "700 22px 'Figtree',sans-serif", margin: "2px 0 0", color: "#022449" }}>
-                    {firstName}
+                <h1 style={{ font: "700 24px 'Figtree',sans-serif", margin: "2px 0 0", color: "#022449" }}>
+                    {user.name}
                 </h1>
             </div>
 
@@ -189,32 +205,72 @@ export default async function ProHome() {
                 </Link>
             )}
 
-            {/* Mobile: Next session card — hidden on desktop */}
-            <div className="md:hidden">{nextSessionCard}</div>
+            {/* Phone: next session first */}
+            <div className="dash-phone-only">{nextSessionCard}</div>
 
-            {/* Stats row: 3 on mobile, 4 on desktop */}
-            <div style={{ display: "flex", gap: 10 }}>
+            {/* Stats: Today, Notes to sign, This month (+ Wallet from 1024px) */}
+            <div className="dash-stats">
                 {[
-                    { label: "Today",         value: String(today.length) },
-                    { label: "Notes to sign", value: String(noteCount)    },
-                    { label: "Off track",     value: offTrack ? String(offTrack.length) : "—" },
+                    { label: "Today",         phone: String(today.length), desk: `${today.length} session${today.length === 1 ? "" : "s"}` },
+                    { label: "Notes to sign", phone: String(noteCount),    desk: String(noteCount) },
+                    { label: "This month",    phone: naira(monthKobo, true), desk: naira(monthKobo) },
                 ].map(s => (
-                    <div key={s.label} className="card" style={{ flex: 1, minWidth: 0, padding: "14px 12px" }}>
-                        <div style={{ font: "600 12px 'Figtree',sans-serif", color: "#4f6478", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
-                            {s.label}
-                        </div>
-                        <div style={{ font: "700 24px 'Figtree',sans-serif", marginTop: 4, color: "#022449" }}>
-                            {s.value}
-                        </div>
+                    <div key={s.label} className="card dash-stat">
+                        <div className="dash-stat-label">{s.label}</div>
+                        <div className="dash-stat-value"><span className="dash-phone-inline">{s.phone}</span><span className="dash-desktop-inline">{s.desk}</span></div>
                     </div>
                 ))}
-                {/* Wallet — desktop only (4th stat) */}
-                <div className="card hidden md:block" style={{ flex: 1, minWidth: 0, padding: "14px 12px" }}>
-                    <div style={{ font: "600 12px 'Figtree',sans-serif", color: "#4f6478" }}>Wallet</div>
-                    <div style={{ font: "700 24px 'Figtree',sans-serif", marginTop: 4, color: "#022449" }}>—</div>
+                <div className="card dash-stat dash-desktop-only">
+                    <div className="dash-stat-label">Wallet</div>
+                    <div className="dash-stat-value">{naira(walletKobo)}</div>
                 </div>
             </div>
 
+            {/* Lower: Today list; Next session + Notes to sign beside it from 1024px, stacked below on phones */}
+            <div className="dash-lower">
+                <div className="card" style={{ padding: "4px 16px 8px", minWidth: 0 }}>
+                    <h2 style={{ font: "700 17px 'Figtree',sans-serif", color: "#022449", padding: "14px 0 4px", margin: 0 }}>
+                        Today
+                    </h2>
+                    {today.length === 0 ? (
+                        <div style={{ font: "400 15px 'Figtree',sans-serif", color: "#4f6478", padding: "8px 0 12px" }}>
+                            No sessions today.{" "}
+                            <Link href="/pro/appointments" style={{ color: "#1b7d0e", textDecoration: "underline" }}>
+                                View schedule
+                            </Link>
+                        </div>
+                    ) : (
+                        today.map((a, i) => {
+                            const { label, cls, showJoin } = apptChip(a);
+                            return (
+                                <div key={a.id} className="dash-row" style={{ borderTop: i === 0 ? "none" : undefined }}>
+                                    <div style={{ flex: 1, minWidth: 0 }}>
+                                        <div className="dash-row-name">{a.patient.user.name}</div>
+                                        <div className="dash-row-meta">
+                                            {fmtTime(a.startsAt)}
+                                            {a.type ? ` · ${TYPE_LABEL[a.type] ?? a.type}` : ""}
+                                            {a.mode ? ` · ${MODE_LABEL[a.mode] ?? a.mode}` : ""}
+                                        </div>
+                                    </div>
+                                    {showJoin ? (
+                                        <Link href={`/pro/session/${a.id}`} className="btn"
+                                            style={{ flexShrink: 0, minHeight: 44, minWidth: 80, fontSize: 15, padding: "0 16px" }}>
+                                            Join
+                                        </Link>
+                                    ) : (
+                                        <span className={cls} style={{ flexShrink: 0 }}>{label}</span>
+                                    )}
+                                </div>
+                            );
+                        })
+                    )}
+                </div>
+
+                <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 16, alignContent: "start" }}>
+                    <div className="dash-desktop-only">{nextSessionCard}</div>
+                    {notesToSignCard}
+                </div>
+            </div>
             {/* Patients who have stopped logging their home exercises */}
             {offTrack && offTrack.length > 0 && (
                 <div className="card" style={{ padding: "4px 16px 12px" }}>
@@ -228,7 +284,7 @@ export default async function ProHome() {
                         <div key={p.patientId} className="row" style={{ padding: "12px 0", borderTop: "1px solid #eef3f8", gap: 10, flexWrap: "wrap" }}>
                             <div style={{ flex: "1 1 180px", minWidth: 0 }}>
                                 <Link href={`/pro/patients/${p.patientId}`}
-                                    style={{ font: "600 15px 'Figtree',sans-serif", color: "#022449", textDecoration: "none" }}>
+                                    style={{ font: "600 15px 'Figtree',sans-serif", color: "#022449", textDecoration: "none", overflowWrap: "anywhere" }}>
                                     {p.name}
                                 </Link>
                                 <div style={{ font: "400 13px 'Figtree',sans-serif", color: "#4f6478", marginTop: 2 }}>
@@ -242,58 +298,6 @@ export default async function ProHome() {
                 </div>
             )}
 
-            {/* Lower section: Today list + desktop right column */}
-            <div style={{ display: "flex", flexWrap: "wrap", gap: 20, alignItems: "flex-start" }}>
-
-                {/* Today list */}
-                <div className="card" style={{ flex: "999 1 300px", padding: "4px 16px 16px" }}>
-                    <div style={{ font: "700 17px 'Figtree',sans-serif", color: "#022449", padding: "14px 0 4px" }}>
-                        Today
-                    </div>
-                    {today.length === 0 ? (
-                        <div style={{ font: "400 14px 'Figtree',sans-serif", color: "#4f6478", padding: "8px 0 12px" }}>
-                            No sessions today.{" "}
-                            <Link href="/pro/appointments" style={{ color: "#1b7d0e", textDecoration: "underline" }}>
-                                View schedule
-                            </Link>
-                        </div>
-                    ) : (
-                        today.map(a => {
-                            const { label, cls, showJoin } = apptChip(a);
-                            return (
-                                <div key={a.id} className="row" style={{ flexWrap: "nowrap", padding: "12px 0" }}>
-                                    <div style={{ width: 52, font: "700 15px 'Figtree',sans-serif", flexShrink: 0, color: "#022449" }}>
-                                        {fmtTime(a.startsAt)}
-                                    </div>
-                                    <div style={{ flex: 1, minWidth: 0 }}>
-                                        <div style={{ font: "600 15px 'Figtree',sans-serif", color: "#022449", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                                            {a.patient.user.name}
-                                        </div>
-                                        <div style={{ font: "400 13px 'Figtree',sans-serif", color: "#4f6478" }}>
-                                            {a.type ? (TYPE_LABEL[a.type] ?? a.type) : "Session"}
-                                            {a.mode ? ` · ${MODE_LABEL[a.mode] ?? a.mode}` : ""}
-                                        </div>
-                                    </div>
-                                    {showJoin ? (
-                                        <Link href={`/pro/session/${a.id}`} className="btn"
-                                            style={{ flexShrink: 0, minHeight: 44, fontSize: 13, padding: "0 14px" }}>
-                                            Join
-                                        </Link>
-                                    ) : (
-                                        <span className={cls} style={{ flexShrink: 0 }}>{label}</span>
-                                    )}
-                                </div>
-                            );
-                        })
-                    )}
-                </div>
-
-                {/* Desktop right column: Next session + Notes to sign */}
-                <div className="hidden md:flex" style={{ flex: "0 0 320px", flexDirection: "column", gap: 16 }}>
-                    {nextSessionCard}
-                    {notesToSignCard}
-                </div>
-            </div>
         </div>
     );
 }
