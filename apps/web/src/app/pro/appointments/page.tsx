@@ -67,11 +67,16 @@ function getStatus(a: Appointment, _isToday: boolean): ApptStatusInfo {
     if (a.status === "COMPLETED")
         return { chipLabel: "Note signed", chipCls: "chip ok", btnLabel: "", btnHref: "", isJoin: false, showBtn: false };
 
-    return { chipLabel: a.status, chipCls: "chip", btnLabel: "", btnHref: "", isJoin: false, showBtn: false };
+    return { chipLabel: a.status.charAt(0) + a.status.slice(1).toLowerCase().replace(/_/g, " "), chipCls: "chip", btnLabel: "", btnHref: "", isJoin: false, showBtn: false };
+}
+
+/** Every row has an action: Join or Write note when due, otherwise Open the appointment. */
+function withOpen(a: Appointment, s: ApptStatusInfo): ApptStatusInfo {
+    return s.showBtn ? s : { ...s, btnLabel: "Open", btnHref: `/pro/appointments/${a.id}`, showBtn: true };
 }
 
 function MobileCard({ a, isToday }: { a: Appointment; isToday: boolean }) {
-    const { chipLabel, chipCls, btnLabel, btnHref, isJoin, showBtn } = getStatus(a, isToday);
+    const { chipLabel, chipCls, btnLabel, btnHref, isJoin, showBtn } = withOpen(a, getStatus(a, isToday));
     const timeStr = isToday
         ? `${fmtTime(a.startsAt)}–${fmtTime(a.endsAt)}`
         : `${fmtDate(a.startsAt)} · ${fmtTime(a.startsAt)}`;
@@ -82,10 +87,10 @@ function MobileCard({ a, isToday }: { a: Appointment; isToday: boolean }) {
                 <div style={{ font: "700 16px/1.25 'Figtree',sans-serif", overflowWrap: "anywhere", color: "#022449" }}>
                     {a.patient.user.name}
                 </div>
-                <div style={{ font: "400 14px 'Figtree',sans-serif", color: "#4f6478", marginTop: 2 }}>
+                <div style={{ font: "400 15px 'Figtree',sans-serif", color: "#4f6478", marginTop: 2 }}>
                     {TYPE_LABEL[a.type] ?? a.type} · {MODE_LABEL[a.mode] ?? a.mode}
                 </div>
-                <div style={{ font: "600 14px 'Figtree',sans-serif", color: "#022449", marginTop: 2 }}>
+                <div style={{ font: "600 15px 'Figtree',sans-serif", color: "#022449", marginTop: 2 }}>
                     {timeStr}
                 </div>
             </div>
@@ -93,7 +98,7 @@ function MobileCard({ a, isToday }: { a: Appointment; isToday: boolean }) {
                 <span className={chipCls}>{chipLabel}</span>
                 {showBtn && (
                     <Link href={btnHref} className={isJoin ? "btn" : "btn2"}
-                        style={{ minHeight: 44, minWidth: 80, fontSize: 13, padding: "0 14px", textAlign: "center", display: "inline-flex", alignItems: "center", justifyContent: "center" }}>
+                        style={{ minHeight: 44, minWidth: 80, fontSize: 15, padding: "0 14px", textAlign: "center", display: "inline-flex", alignItems: "center", justifyContent: "center" }}>
                         {btnLabel}
                     </Link>
                 )}
@@ -103,7 +108,7 @@ function MobileCard({ a, isToday }: { a: Appointment; isToday: boolean }) {
 }
 
 function DesktopRow({ a, isToday }: { a: Appointment; isToday: boolean }) {
-    const { chipLabel, chipCls, btnLabel, btnHref, isJoin, showBtn } = getStatus(a, isToday);
+    const { chipLabel, chipCls, btnLabel, btnHref, isJoin, showBtn } = withOpen(a, getStatus(a, isToday));
     const timeStr = isToday
         ? `${fmtTime(a.startsAt)}–${fmtTime(a.endsAt)}`
         : `${fmtDate(a.startsAt)} · ${fmtTime(a.startsAt)}`;
@@ -119,7 +124,7 @@ function DesktopRow({ a, isToday }: { a: Appointment; isToday: boolean }) {
                 <div style={{ font: "600 15px 'Figtree',sans-serif", color: "#022449", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                     {a.patient.user.name}
                 </div>
-                <div style={{ font: "400 13px 'Figtree',sans-serif", color: "#4f6478" }}>
+                <div style={{ font: "400 14px 'Figtree',sans-serif", color: "#4f6478" }}>
                     {TYPE_LABEL[a.type] ?? a.type} · {MODE_LABEL[a.mode] ?? a.mode}
                 </div>
             </div>
@@ -132,7 +137,7 @@ function DesktopRow({ a, isToday }: { a: Appointment; isToday: boolean }) {
             {/* Button */}
             {showBtn && (
                 <Link href={btnHref} className={isJoin ? "btn" : "btn2"}
-                    style={{ minHeight: 44, minWidth: 80, fontSize: 13, padding: "0 14px", flexShrink: 0, display: "inline-flex", alignItems: "center", justifyContent: "center" }}>
+                    style={{ minHeight: 44, minWidth: 80, fontSize: 15, padding: "0 14px", flexShrink: 0, display: "inline-flex", alignItems: "center", justifyContent: "center" }}>
                     {btnLabel}
                 </Link>
             )}
@@ -147,9 +152,9 @@ function Section({ title, items, empty, isToday }: {
     return (
         <div style={{ marginBottom: 16 }}>
             {/* Mobile path */}
-            <div className="md:hidden">
+            <div className="only-phone">
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
-                    <span style={{ font: "700 15px 'Figtree',sans-serif", color: "#022449" }}>{title}</span>
+                    <h2 style={{ font: "700 16px 'Figtree',sans-serif", color: "#022449", margin: 0 }}>{title}</h2>
                     <span style={{ font: "600 13px 'Figtree',sans-serif", color: "#4f6478" }}>{items.length}</span>
                 </div>
                 {items.length === 0 ? (
@@ -164,8 +169,8 @@ function Section({ title, items, empty, isToday }: {
             </div>
 
             {/* Desktop path */}
-            <div className="card hidden md:block" style={{ padding: "0 20px 8px" }}>
-                <div style={{ font: "700 17px 'Figtree',sans-serif", color: "#022449", padding: "14px 0 4px" }}>{title}</div>
+            <div className="card only-desktop" style={{ padding: "0 20px 8px" }}>
+                <h2 style={{ font: "700 17px 'Figtree',sans-serif", color: "#022449", padding: "14px 0 4px", margin: 0 }}>{title}</h2>
                 {items.length === 0 ? (
                     <div style={{ padding: "12px 0 10px", font: "400 14px 'Figtree',sans-serif", color: "#4f6478" }}>
                         {empty ?? "None"}
@@ -225,12 +230,12 @@ export default function PhysioAppointmentsPage() {
     ).sort((a, b) => b.startsAt.localeCompare(a.startsAt)));
 
     const filterPills = FILTERS.map(f => (
-        <button key={f.key} onClick={() => setModeFilter(f.key)} style={{
+        <button key={f.key} type="button" aria-pressed={modeFilter === f.key} onClick={() => setModeFilter(f.key)} style={{
             minHeight: 44, padding: "0 16px", borderRadius: 99, border: "1px solid",
             borderColor: modeFilter === f.key ? "#4eb91e" : "#c3d1de",
             background: modeFilter === f.key ? "#e6f4e1" : "#fff",
             color: modeFilter === f.key ? "#0f5a08" : "#022449",
-            font: "600 14px 'Figtree',sans-serif", display: "inline-flex", alignItems: "center",
+            font: "600 15px 'Figtree',sans-serif", display: "inline-flex", alignItems: "center", flexShrink: 0,
             whiteSpace: "nowrap" as const, cursor: "pointer", fontFamily: "inherit",
         }}>
             {f.label}
@@ -242,19 +247,19 @@ export default function PhysioAppointmentsPage() {
             {/* Page header */}
             <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", flexWrap: "wrap", gap: 12, marginBottom: 16 }}>
                 <div>
-                    <h1 style={{ font: "700 24px 'Figtree',sans-serif", margin: 0, color: "#022449" }}>Schedule</h1>
-                    <div style={{ font: "400 14px 'Figtree',sans-serif", color: "#4f6478", marginTop: 4 }}>
-                        {today.length + upcoming.length} upcoming appointment{today.length + upcoming.length !== 1 ? "s" : ""}
+                    <h1 style={{ font: "700 24px 'Figtree',sans-serif", margin: 0, color: "#022449" }}>Appointments</h1>
+                    <div style={{ font: "400 15px 'Figtree',sans-serif", color: "#4f6478", marginTop: 4 }}>
+                        Your schedule · {today.length + upcoming.length} upcoming
                     </div>
                 </div>
                 {/* Desktop: pills in header row */}
-                <div className="hidden md:flex" style={{ gap: 10 }}>
+                <div className="only-desktop-flex" role="group" aria-label="Filter by session mode" style={{ gap: 10 }}>
                     {filterPills}
                 </div>
             </div>
 
             {/* Mobile: pills row (horizontal scroll) */}
-            <div className="md:hidden" style={{ display: "flex", gap: 8, overflowX: "auto", paddingBottom: 4, marginBottom: 16, scrollbarWidth: "none" }}>
+            <div className="only-phone-flex" role="group" aria-label="Filter by session mode" style={{ gap: 8, overflowX: "auto", paddingBottom: 4, marginBottom: 16, scrollbarWidth: "none" }}>
                 {filterPills}
             </div>
 
