@@ -1,6 +1,7 @@
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import { REFERRAL_ATTRIBUTION_DAYS, REFERRAL_COOKIE, SLUG_PATTERN, parseReferral } from "@physio/shared";
+import { MARKETING_LIVE } from "@/lib/marketing";
 
 const API_URL = process.env.API_URL ?? "http://localhost:4000";
 
@@ -10,6 +11,7 @@ const API_URL = process.env.API_URL ?? "http://localhost:4000";
  * live cookie for the same specialist (so a refresh is not a new visit).
  */
 export async function POST(req: Request): Promise<NextResponse> {
+    if (!MARKETING_LIVE) return NextResponse.json({ code: "NOT_AVAILABLE", message: "Not available yet." }, { status: 404 });
     const { slug } = (await req.json().catch(() => ({}))) as { slug?: string };
     if (typeof slug !== "string" || !SLUG_PATTERN.test(slug)) {
         return NextResponse.json({ ok: false }, { status: 400 });

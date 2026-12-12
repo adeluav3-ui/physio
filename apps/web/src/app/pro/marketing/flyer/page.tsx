@@ -4,12 +4,13 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { upload } from "@vercel/blob/client";
 import { Camera, ChevronLeft, Download, ImageUp, Share2 } from "lucide-react";
+import { MarketingComingSoon } from "@/components/marketing-coming-soon";
 import { Pill, PillRow, Select, StickyActionBar } from "@physio/ui";
 import {
     FLYER_HEADLINES, FLYER_SIZES, FLYER_TEMPLATES,
     type FlyerOptions, type FlyerRequest, type FlyerSize, type FlyerTemplate,
 } from "@physio/shared";
-import { bookingLink } from "@/lib/marketing";
+import { MARKETING_LIVE, bookingLink } from "@/lib/marketing";
 
 type Me = {
     slug: string;
@@ -48,6 +49,10 @@ function query(r: FlyerRequest, extra: Record<string, string> = {}) {
 }
 
 export default function FlyerBuilderPage() {
+    return MARKETING_LIVE ? <FlyerBuilder /> : <MarketingComingSoon />;
+}
+
+function FlyerBuilder() {
     const [me, setMe] = useState<Me | null>(null);
     const [loadErr, setLoadErr] = useState<{ code?: string; message: string } | null>(null);
     const [step, setStep] = useState(1);

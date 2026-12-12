@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { MARKETING_LIVE } from "@/lib/marketing";
 
 type PilotSettings = {
     pilotModeEnabled: boolean;
@@ -96,13 +97,15 @@ export default function PilotSettingsForm({ settings }: { settings: PilotSetting
                 {field("Free video sessions", "freeIntroVideoSessions")}
                 {field("Video add-on (kobo)", "videoAddonKobo")}
                 {field("Session target", "sessionTarget")}
-                {field("Own-link commission on", "ownReferralCommissionEnabled", "checkbox")}
-                {field("Own-link commission (bps)", "ownReferralCommissionBps")}
+                {MARKETING_LIVE && field("Own-link commission on", "ownReferralCommissionEnabled", "checkbox")}
+                {MARKETING_LIVE && field("Own-link commission (bps)", "ownReferralCommissionBps")}
             </div>
-            <p style={{ font: "400 14px/1.45 'Figtree',sans-serif", color: "var(--muted)", margin: "10px 0 0" }}>
-                Own-link commission applies to bookings made through a specialist&apos;s own booking link. Off by default:
-                those bookings use the normal commission above. Leave the rate empty to keep the normal commission.
-            </p>
+            {MARKETING_LIVE && (
+                <p style={{ font: "400 14px/1.45 'Figtree',sans-serif", color: "var(--muted)", margin: "10px 0 0" }}>
+                    Own-link commission applies to bookings made through a specialist&apos;s own booking link. Off by default:
+                    those bookings use the normal commission above. Leave the rate empty to keep the normal commission.
+                </p>
+            )}
 
             {error && (
                 <div style={{ marginTop: "12px", padding: "10px 14px", background: "#fef2f2", borderRadius: "8px", color: "#b91c1c", font: "500 14px 'Figtree',sans-serif" }}>

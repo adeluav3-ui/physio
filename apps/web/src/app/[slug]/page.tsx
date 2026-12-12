@@ -7,7 +7,7 @@ import LandingNav from "@/components/landing-nav";
 import SiteFooter from "@/components/site-footer";
 import type { PublicProfessional } from "@/app/professionals/page";
 import { experienceLabel } from "@/lib/experience";
-import { FIRST_CONSULT_PRICE, ROLE_LABELS, onlineModes } from "@/lib/marketing";
+import { FIRST_CONSULT_PRICE, MARKETING_LIVE, ROLE_LABELS, onlineModes } from "@/lib/marketing";
 import { shareMetadata } from "@/lib/site";
 import { RefTracker } from "./ref-tracker";
 
@@ -31,6 +31,7 @@ async function fetchBySlug(raw: string): Promise<{ slug: string; profile: Public
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
+    if (!MARKETING_LIVE) return {};
     const data = await fetchBySlug((await params).slug);
     if (!data) return { title: "Specialist not found", robots: { index: false } };
     const p = data.profile;
@@ -46,6 +47,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 export default async function SpecialistLinkPage({ params }: Props) {
+    if (!MARKETING_LIVE) notFound();
     const data = await fetchBySlug((await params).slug);
     if (!data) notFound();
     const p = data.profile;

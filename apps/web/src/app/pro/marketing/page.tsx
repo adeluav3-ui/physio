@@ -5,7 +5,8 @@ import Link from "next/link";
 import QRCode from "qrcode";
 import { Check, Copy, Download, Pencil } from "lucide-react";
 import { StatusChip, type StatusTone } from "@physio/ui";
-import { bookingLink, bookingLinkLabel } from "@/lib/marketing";
+import { MARKETING_LIVE, bookingLink, bookingLinkLabel } from "@/lib/marketing";
+import { MarketingComingSoon } from "@/components/marketing-coming-soon";
 
 type Marketing = {
     slug: string;
@@ -31,6 +32,10 @@ function when(iso: string) {
 }
 
 export default function MarketingPage() {
+    return MARKETING_LIVE ? <MarketingTools /> : <MarketingComingSoon />;
+}
+
+function MarketingTools() {
     const [data, setData] = useState<Marketing | null>(null);
     const [error, setError] = useState<{ code?: string; message: string } | null>(null);
     const [qr, setQr] = useState<string | null>(null);

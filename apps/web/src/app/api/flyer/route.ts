@@ -3,6 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { del, put } from "@vercel/blob";
 import { FLYER_HEADLINES, flyerRequestSchema, type FlyerRequest } from "@physio/shared";
 import { FlyerError, fetchFlyerData, flyerPdf, renderFlyerPng } from "@/lib/flyer/render";
+import { MARKETING_LIVE } from "@/lib/marketing";
 
 export const runtime = "nodejs";
 
@@ -31,6 +32,7 @@ function errorResponse(e: unknown) {
  * are not approved and anyone without photo consent, so nothing renders for them.
  */
 export async function GET(req: NextRequest) {
+    if (!MARKETING_LIVE) return NextResponse.json({ code: "NOT_AVAILABLE", message: "Not available yet." }, { status: 404 });
     const r = fromQuery(req.nextUrl.searchParams);
     if (!r) return NextResponse.json({ code: "INVALID", message: "Invalid flyer settings" }, { status: 400 });
     const format = req.nextUrl.searchParams.get("format") === "pdf" ? "pdf" : "png";
@@ -58,6 +60,7 @@ export async function GET(req: NextRequest) {
  * this specialist's files older than 30 days.
  */
 export async function POST(req: NextRequest) {
+    if (!MARKETING_LIVE) return NextResponse.json({ code: "NOT_AVAILABLE", message: "Not available yet." }, { status: 404 });
     const parsed = flyerRequestSchema.safeParse(await req.json().catch(() => null));
     if (!parsed.success) return NextResponse.json({ code: "INVALID", message: "Invalid flyer settings" }, { status: 400 });
     const r = parsed.data;

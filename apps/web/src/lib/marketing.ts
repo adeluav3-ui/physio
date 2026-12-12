@@ -1,6 +1,13 @@
 import { FIRST_CONSULT_PRICE_KOBO } from "@physio/shared";
 import { SITE_URL } from "@/lib/site";
 
+/**
+ * Booking links, QR codes and flyers stay hidden until this is "true".
+ * While off: the Marketing tab shows "Coming soon", public /<slug> pages 404,
+ * and the flyer and link-visit endpoints refuse requests.
+ */
+export const MARKETING_LIVE = process.env.NEXT_PUBLIC_MARKETING_LIVE === "true";
+
 export const ROLE_LABELS: Record<string, string> = {
     PHYSIOTHERAPY: "Physiotherapist",
     OCCUPATIONAL_THERAPY: "Occupational therapist",

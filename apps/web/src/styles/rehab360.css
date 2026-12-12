@@ -1007,3 +1007,7 @@ a { color: var(--green); }
 /* Later display rules on these blocks beat the .only-* helpers; pin them explicitly. */
 @media (max-width:1023.98px){.fl-page .only-desktop,.fl-page .only-desktop-flex{display:none !important}}
 @media (min-width:1024px){.fl-page .only-phone,.fl-page .only-phone-flex{display:none !important}.fl-card h2 span.only-desktop{display:inline !important}}
+.mk-soon{display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px;padding:40px 20px}
+.mk-soon h2{margin:0;font:700 22px/1.2 'Figtree',sans-serif;color:var(--navy)}
+.mk-soon p{margin:0;max-width:360px;font-size:15px}
+.mk-soon-icon{display:flex;align-items:center;justify-content:center;width:64px;height:64px;border-radius:50%;background:var(--green-tint);color:var(--green)}
