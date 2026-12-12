@@ -130,7 +130,7 @@ export default function ProLibraryPage() {
             <div role="tablist" style={{ display: "flex", gap: 4, marginTop: 18, borderBottom: "1px solid #d9e3ec" }}>
                 {([["library", "Library"], ["feedback", `My feedback${mine.length ? ` (${mine.length})` : ""}`]] as const).map(([k, label]) => (
                     <button key={k} type="button" role="tab" aria-selected={view === k} onClick={() => setView(k)} style={{
-                        padding: "10px 14px", border: "none", background: "none", cursor: "pointer",
+                        minHeight: 44, padding: "10px 14px", border: "none", background: "none", cursor: "pointer",
                         font: `600 14px ${F}`, color: view === k ? NAVY : "#7a93a8",
                         borderBottom: `2px solid ${view === k ? NAVY : "transparent"}`, marginBottom: -1,
                     }}>
@@ -152,7 +152,7 @@ export default function ProLibraryPage() {
                         <div style={{ display: "flex", gap: 6, flexWrap: "wrap", flex: "1 1 340px" }}>
                             {REGION_TABS.map(t => (
                                 <button key={t.label} type="button" onClick={() => setRegionTab(t.label)} style={{
-                                    padding: "6px 14px", borderRadius: 20, border: "1.5px solid",
+                                    minHeight: 44, padding: "6px 14px", borderRadius: 22, border: "1.5px solid",
                                     borderColor: regionTab === t.label ? NAVY : "#d9e3ec",
                                     background: regionTab === t.label ? NAVY : "#fff",
                                     color: regionTab === t.label ? "#fff" : MUTED,
@@ -285,7 +285,7 @@ function FeedbackForm({ exercise, onClose, onSent }: { exercise: Exercise | null
                             {exercise ? <>About <strong>{exercise.name}</strong>{exercise.csvId ? ` (${exercise.csvId})` : ""}</> : "General library feedback or a new exercise"}
                         </p>
                     </div>
-                    <button type="button" onClick={onClose} aria-label="Close" style={{ border: "none", background: "#f0f4f8", borderRadius: 8, width: 34, height: 34, cursor: "pointer", font: `600 18px ${F}`, color: NAVY }}>×</button>
+                    <button type="button" onClick={onClose} aria-label="Close" style={{ border: "none", background: "#f0f4f8", borderRadius: 8, width: 44, height: 44, cursor: "pointer", font: `600 18px ${F}`, color: NAVY }}>×</button>
                 </div>
 
                 <fieldset style={{ border: "none", padding: 0, margin: "16px 0 0" }}>

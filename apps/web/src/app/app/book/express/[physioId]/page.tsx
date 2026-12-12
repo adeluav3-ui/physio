@@ -1,18 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-
-const FIRST_CONSULT_NAIRA = 10_000;
-const SERVICE_FEE_BPS = 500;
-const SERVICE_FEE_CAP_NAIRA = 500;
-
-function calcServiceFee(priceNaira: number) {
-    return Math.min(Math.round((priceNaira * SERVICE_FEE_BPS) / 10_000), SERVICE_FEE_CAP_NAIRA);
-}
-
-const serviceFee = calcServiceFee(FIRST_CONSULT_NAIRA);
-const total = FIRST_CONSULT_NAIRA + serviceFee;
+import { koboLabel, useBookingQuote } from "@/lib/booking-quote";
 
 const DISCIPLINE_LABELS: Record<string, string> = {
     PHYSIOTHERAPY: "Physiotherapist",
@@ -50,6 +41,8 @@ export default function ExpressBookPage() {
     const [mode, setMode] = useState<SessionMode>("VIDEO");
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
+    // Express books a first consultation; the quote carries the live (pilot or standard) rates.
+    const { quote, failed: quoteFailed } = useBookingQuote("ASSESSMENT");
 
     useEffect(() => {
         fetch(`/api/proxy/physios/${params.physioId}`)
@@ -91,9 +84,9 @@ export default function ExpressBookPage() {
 
     return (
         <div style={{ maxWidth: 480, margin: "0 auto", padding: "32px 20px", fontFamily: "'Figtree',system-ui,sans-serif", color: "#022449" }}>
-            <a href="/app/physios" style={{ font: "500 14px 'Figtree',sans-serif", color: "#4f6478", textDecoration: "none", display: "inline-flex", alignItems: "center", gap: 6, marginBottom: 24 }}>
+            <Link href="/app/physios" style={{ font: "500 14px 'Figtree',sans-serif", color: "#4f6478", textDecoration: "none", display: "inline-flex", alignItems: "center", gap: 6, marginBottom: 24 }}>
                 ← Back
-            </a>
+            </Link>
 
             <h1 style={{ font: "700 24px 'Figtree',sans-serif", margin: "0 0 6px" }}>Express session</h1>
             <p style={{ font: "400 14px 'Figtree',sans-serif", color: "#4f6478", margin: "0 0 24px" }}>
@@ -151,16 +144,21 @@ export default function ExpressBookPage() {
                     <span>Duration</span><span style={{ font: "500 14px 'Figtree',sans-serif" }}>Up to 30 minutes</span>
                 </div>
                 <div style={{ display: "flex", justifyContent: "space-between", font: "400 14px 'Figtree',sans-serif", marginBottom: 8 }}>
-                    <span>Consultation fee</span><span style={{ font: "500 14px 'Figtree',sans-serif" }}>₦{FIRST_CONSULT_NAIRA.toLocaleString()}</span>
+                    <span>Consultation fee</span><span style={{ font: "500 14px 'Figtree',sans-serif" }}>{koboLabel(quote?.baseKobo)}</span>
                 </div>
                 <div style={{ display: "flex", justifyContent: "space-between", font: "400 14px 'Figtree',sans-serif", paddingBottom: 12, marginBottom: 12, borderBottom: "1px solid #edf2f7" }}>
-                    <span>Service fee</span><span style={{ font: "500 14px 'Figtree',sans-serif" }}>₦{serviceFee.toLocaleString()}</span>
+                    <span>Service fee</span><span style={{ font: "500 14px 'Figtree',sans-serif" }}>{koboLabel(quote?.serviceFeeKobo)}</span>
                 </div>
                 <div style={{ display: "flex", justifyContent: "space-between", font: "700 16px 'Figtree',sans-serif" }}>
-                    <span>Total</span><span>₦{total.toLocaleString()}</span>
+                    <span>Total</span><span>{koboLabel(quote?.totalKobo)}</span>
                 </div>
             </div>
 
+            {quoteFailed && !error && (
+                <div role="alert" style={{ padding: "10px 14px", background: "#fee2e2", borderRadius: 10, font: "400 13px 'Figtree',sans-serif", color: "#7f1d1d", marginBottom: 16 }}>
+                    We could not load the price. Refresh the page to try again.
+                </div>
+            )}
             {error && (
                 <div style={{ padding: "10px 14px", background: "#fee2e2", borderRadius: 10, font: "400 13px 'Figtree',sans-serif", color: "#7f1d1d", marginBottom: 16 }}>
                     {error}
@@ -169,15 +167,15 @@ export default function ExpressBookPage() {
 
             <button
                 onClick={pay}
-                disabled={loading || !pro}
+                disabled={loading || !pro || !quote}
                 style={{
                     width: "100%", padding: "14px 0", borderRadius: 12, border: "none",
-                    background: loading || !pro ? "#9db8a0" : "#1b7d0e",
+                    background: loading || !pro || !quote ? "#9db8a0" : "#1b7d0e",
                     color: "#fff", font: "600 16px 'Figtree',sans-serif",
-                    cursor: loading || !pro ? "not-allowed" : "pointer",
+                    cursor: loading || !pro || !quote ? "not-allowed" : "pointer",
                 }}
             >
-                {loading ? "Processing…" : `Pay ₦${total.toLocaleString()} & Join`}
+                {loading ? "Processing…" : quote ? `Pay ${koboLabel(quote.totalKobo)} & Join` : "Pay & Join"}
             </button>
 
             <p style={{ font: "400 12px 'Figtree',sans-serif", color: "#7a8fa6", textAlign: "center", marginTop: 14 }}>

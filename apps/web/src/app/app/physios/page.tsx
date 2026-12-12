@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { Suspense } from "react";
 import { experienceLabel } from "@/lib/experience";
+import { FIRST_CONSULT_PRICE } from "@/lib/marketing";
 
 // ── Types ────────────────────────────────────────────────────────────────────
 
@@ -37,7 +38,7 @@ const S = {
     header: { padding: "18px 0 12px", display: "flex", flexDirection: "column" as const, gap: "12px" },
     btn: (sm?: boolean): React.CSSProperties => ({
         display: "inline-flex", alignItems: "center", justifyContent: "center",
-        minHeight: sm ? "40px" : "44px", padding: sm ? "0 16px" : "0 20px",
+        minHeight: "44px", padding: sm ? "0 16px" : "0 20px",
         borderRadius: sm ? "10px" : "12px",
         background: "#1b7d0e", color: "#fff",
         font: `600 ${sm ? "14px" : "15px"} 'Figtree',sans-serif`, border: 0, cursor: "pointer",
@@ -45,7 +46,7 @@ const S = {
     }),
     btn2: (sm?: boolean): React.CSSProperties => ({
         display: "inline-flex", alignItems: "center", justifyContent: "center",
-        minHeight: sm ? "40px" : "44px", padding: sm ? "0 16px" : "0 20px",
+        minHeight: "44px", padding: sm ? "0 16px" : "0 20px",
         borderRadius: sm ? "10px" : "12px",
         background: "#fff", color: "#022449",
         font: `600 ${sm ? "14px" : "15px"} 'Figtree',sans-serif`,
@@ -74,8 +75,8 @@ const S = {
     avatar: { width: "52px", height: "52px", borderRadius: "50%", background: "#cfe3ee", flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", overflow: "hidden" as const },
     sortRow: { display: "flex", gap: "8px", overflowX: "auto" as const, paddingBottom: "2px" },
     sortChip: (on: boolean): React.CSSProperties => ({
-        flexShrink: 0, padding: "5px 12px", borderRadius: "99px",
-        font: "600 12px 'Figtree',sans-serif", cursor: "pointer",
+        flexShrink: 0, minHeight: "44px", padding: "5px 14px", borderRadius: "99px",
+        font: "600 14px 'Figtree',sans-serif", cursor: "pointer",
         background: on ? "#e6f4e1" : "#fff",
         color: on ? "#0f5a08" : "#022449",
         border: on ? "1px solid #1b7d0e" : "1px solid #c3d1de",
@@ -303,7 +304,7 @@ function FindPhysioInner() {
                                                 <div style={{ font: "600 14px 'Figtree',sans-serif" }}>{fmtSlot(p.nextSlot)}</div>
                                             </div>
                                             <div style={{ marginRight: "12px", textAlign: "right" }}>
-                                                <div style={{ font: "700 15px 'Figtree',sans-serif" }}>₦10,000</div>
+                                                <div style={{ font: "700 15px 'Figtree',sans-serif" }}>{FIRST_CONSULT_PRICE}</div>
                                                 <div style={{ font: "400 11px 'Figtree',sans-serif", color: "#4f6478" }}>first consult</div>
                                             </div>
                                             <div style={{ display: "flex", flexDirection: "column", gap: "6px", flexShrink: 0 }}>

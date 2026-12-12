@@ -1,15 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { koboLabel, useBookingQuote } from "@/lib/booking-quote";
 import { useRouter, useParams } from "next/navigation";
-
-const FOLLOW_UP_NAIRA = 5_000;
-const SERVICE_FEE_BPS = 500;
-const SERVICE_FEE_CAP_NAIRA = 500;
-
-function calcServiceFee(priceNaira: number) {
-    return Math.min(Math.round((priceNaira * SERVICE_FEE_BPS) / 10_000), SERVICE_FEE_CAP_NAIRA);
-}
 
 type Slot = { startsAt: string; durationMinutes: number; mode: "VIDEO" | "HOME" | "CHAT" | "ANY" };
 type Pro = {
@@ -114,9 +107,8 @@ export default function FollowUpBookPage() {
         slots.flatMap(s => s.mode === "ANY" ? ["VIDEO", "CHAT"] : s.mode !== "HOME" ? [s.mode] : [])
     )) as ("VIDEO" | "CHAT")[];
 
-    const fee = FOLLOW_UP_NAIRA;
-    const serviceFee = calcServiceFee(fee);
-    const total = fee + serviceFee;
+    // Live (pilot or standard) rates: the same figures book() charges.
+    const { quote, failed: quoteFailed } = useBookingQuote("FOLLOW_UP");
 
     async function onPay() {
         if (!selectedTime) return;
@@ -354,15 +346,15 @@ export default function FollowUpBookPage() {
                             <div style={{ font: "600 15px 'Figtree',sans-serif", marginBottom: 12 }}>Price breakdown</div>
                             <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 8 }}>
                                 <span style={{ font: "400 14px 'Figtree',sans-serif", color: MUTED }}>Follow-up session</span>
-                                <span style={{ font: "500 14px 'Figtree',sans-serif" }}>₦{fee.toLocaleString("en-NG")}</span>
+                                <span style={{ font: "500 14px 'Figtree',sans-serif" }}>{koboLabel(quote?.baseKobo)}</span>
                             </div>
                             <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 12 }}>
                                 <span style={{ font: "400 14px 'Figtree',sans-serif", color: MUTED }}>Service fee</span>
-                                <span style={{ font: "500 14px 'Figtree',sans-serif" }}>₦{serviceFee.toLocaleString("en-NG")}</span>
+                                <span style={{ font: "500 14px 'Figtree',sans-serif" }}>{koboLabel(quote?.serviceFeeKobo)}</span>
                             </div>
                             <div style={{ display: "flex", justifyContent: "space-between", borderTop: `1px solid ${BORDER}`, paddingTop: 12 }}>
                                 <span style={{ font: "700 15px 'Figtree',sans-serif" }}>Total</span>
-                                <span style={{ font: "700 15px 'Figtree',sans-serif" }}>₦{total.toLocaleString("en-NG")}</span>
+                                <span style={{ font: "700 15px 'Figtree',sans-serif" }}>{koboLabel(quote?.totalKobo)}</span>
                             </div>
                         </div>
 
@@ -370,7 +362,7 @@ export default function FollowUpBookPage() {
                         <div style={{ background: "#f0f4ff", border: "1px solid #c3d0f0", borderRadius: 14, padding: 14 }}>
                             <div style={{ font: "600 14px 'Figtree',sans-serif", color: NAV }}>Save with a package</div>
                             <div style={{ font: "400 13px 'Figtree',sans-serif", color: MUTED, margin: "4px 0 10px" }}>
-                                Buy 3, 5 or 10 consecutive sessions at ₦5,000 each — no extra service fee per session.
+                                Buy 3, 5 or 10 consecutive sessions at {koboLabel(quote?.baseKobo)} each — no extra service fee per session.
                             </div>
                             <a href={`/app/packages/buy/${params.physioId}`}
                                 style={{ font: "600 13px 'Figtree',sans-serif", color: "#1340a8", textDecoration: "none" }}>
@@ -382,6 +374,11 @@ export default function FollowUpBookPage() {
                             Free cancellation up to 24 hours before your session. Cancellations within 24 hours are non-refundable.
                         </p>
 
+                        {quoteFailed && !error && (
+                            <div role="alert" className="card" style={{ background: "#fde8e8", borderColor: "#f3b4b4", color: "#8f1d1d", font: "400 14px 'Figtree',sans-serif" }}>
+                                We could not load the price. Refresh the page to try again.
+                            </div>
+                        )}
                         {error && (
                             <div className="card" style={{ background: "#fde8e8", borderColor: "#f3b4b4", color: "#8f1d1d", font: "400 14px 'Figtree',sans-serif" }}>
                                 {error}
@@ -403,9 +400,9 @@ export default function FollowUpBookPage() {
                 ) : (
                     <button type="button" className="btn"
                         style={{ width: "100%", minHeight: 48 }}
-                        disabled={!selectedTime || loading}
+                        disabled={!selectedTime || loading || !quote}
                         onClick={onPay}>
-                        {loading ? "Processing…" : `Pay ₦${total.toLocaleString("en-NG")}`}
+                        {loading ? "Processing…" : quote ? `Pay ${koboLabel(quote.totalKobo)}` : "Pay"}
                     </button>
                 )}
             </div>
