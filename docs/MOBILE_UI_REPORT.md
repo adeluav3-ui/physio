@@ -61,7 +61,8 @@ Section 12's own checks:
   - BottomSheet: focus trap, Escape, outside tap, drag or swipe to close; a centred dialog from 1024px.
   - Styles are in `mobile.css` and use tokens only.
 - **Shell:** pro and patient share one AppShell.
-  - Phones: a five-tab bar, with the remaining pages in a "Me" sheet.
+  - Phones, patients: a five-tab bar, with the remaining pages in a "Me" sheet.
+  - Phones, specialists: no bottom bar. A menu button in the top bar opens the sidebar as a slide-in panel from the left (every page, name and Sign out). It closes on Escape, a tap outside, or choosing a page, and focus returns to the menu button.
   - Desktop: the 220px sidebar starts at 1024px.
   - Lucide icons at 2px stroke.
 

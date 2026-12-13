@@ -210,7 +210,7 @@ export default function ProLibraryPage() {
 
             {toast && (
                 <div role="status" style={{
-                    position: "fixed", left: "50%", bottom: 90, transform: "translateX(-50%)", zIndex: 60,
+                    position: "fixed", left: "50%", bottom: 24, transform: "translateX(-50%)", zIndex: 60,
                     background: NAVY, color: "#fff", padding: "10px 16px", borderRadius: 10, font: `500 14px ${F}`,
                     boxShadow: "0 6px 20px rgba(2,36,73,.25)", maxWidth: "calc(100vw - 32px)",
                 }}>{toast}</div>

@@ -4,7 +4,7 @@ import { usePathname } from "next/navigation";
 import { ArrowLeftRight, BookOpen, CalendarClock, CalendarDays, House, Megaphone, MessageSquare, Send, UserRound, Users, Wallet } from "lucide-react";
 import AppShell, { NAV_ICON as I, type NavItem } from "./app-shell";
 
-// Phone tabs: Home, Visits, Patients, Chat, Me. Everything else lives under Me.
+// The sidebar lists these first. Phones open it from the menu button in the top bar.
 const PRIMARY: NavItem[] = [
     { href: "/pro",              label: "Home",     icon: <House {...I} />, exact: true },
     { href: "/pro/appointments", label: "Visits",   icon: <CalendarDays {...I} /> },
@@ -39,7 +39,7 @@ export default function ProShell({ children, userName, discipline, marketing = f
     ];
 
     return (
-        <AppShell primary={PRIMARY} more={more} logoSub={discipline} userName={userName} contentClassName="pro-content" focus={focus}>
+        <AppShell phoneNav="sidebar" primary={PRIMARY} more={more} logoSub={discipline} userName={userName} contentClassName="pro-content" focus={focus}>
             {children}
         </AppShell>
     );

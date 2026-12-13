@@ -1103,3 +1103,28 @@ h1.sx-name{margin:4px 0 0;font:700 24px/1.2 'Figtree',sans-serif}
   .ex-pain{grid-template-columns:repeat(11,minmax(0,1fr))}
   .ex-feel{grid-template-columns:repeat(3,minmax(0,1fr))}
 }
+
+/* ── Pro shell on phones: slide-in sidebar instead of the bottom bar ───── */
+.tabs-logo-row{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+.app-menu-btn,.app-nav-close{display:none}
+@media (max-width:1023.98px){
+  .app-shell-side .app-topbar{justify-content:flex-start;gap:8px;padding:8px 16px 8px 8px;min-height:60px}
+  .app-menu-btn,.app-nav-close{display:inline-flex;align-items:center;justify-content:center;width:48px;height:48px;flex:none;border:0;border-radius:var(--radius-control);background:none;color:var(--navy);cursor:pointer}
+  .app-menu-btn:hover,.app-nav-close:hover{background:var(--ground)}
+  .app-nav-overlay{position:fixed;inset:0;z-index:59;background:rgba(2,36,73,.45)}
+  .app-shell-side .tabs{
+    position:fixed;top:0;left:0;bottom:0;z-index:60;width:min(300px,86vw);
+    flex-direction:column;align-items:stretch;gap:2px;
+    border-top:0;border-right:1px solid var(--line);background:var(--surface);
+    padding:12px 12px max(16px,env(safe-area-inset-bottom,16px));overflow-y:auto;overscroll-behavior:contain;
+    transform:translateX(-100%);visibility:hidden;transition:transform .22s ease,visibility 0s linear .22s;
+  }
+  .app-shell-side.app-nav-open .tabs{transform:translateX(0);visibility:visible;transition:transform .22s ease;box-shadow:4px 0 24px rgba(2,36,73,.22)}
+  .app-shell-side .tabs-logo{display:block;padding:0 0 4px 10px}
+  .app-shell-side .tabs-footer{display:block;margin-top:auto;padding-top:12px;border-top:1px solid var(--line)}
+  .app-shell-side .tab{flex:0 0 auto;flex-direction:row;justify-content:flex-start;gap:12px;min-height:48px;padding:0 12px;border-radius:var(--radius-control);font:500 16px 'Figtree',sans-serif;color:var(--navy);text-align:left}
+  .app-shell-side .tabon{background:var(--green-tint);color:var(--green-dark);font-weight:700}
+  .app-shell-side .tab-desktop-only{display:flex}
+  .app-shell-side .tabs-footer .btn{min-height:48px !important;font-size:15px !important;justify-content:center}
+}
+@media (prefers-reduced-motion:reduce){.app-shell-side .tabs{transition:none !important}}
