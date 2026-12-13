@@ -16,3 +16,4 @@ export * from "./landing.js";
 export * from "./video.js";
 export * from "./marketing.js";
 export * from "./exercise-links.js";
+export * from "./animated-exercises.js";

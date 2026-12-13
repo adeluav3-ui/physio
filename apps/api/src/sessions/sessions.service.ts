@@ -5,7 +5,8 @@ import {
     NotFoundException,
 } from "@nestjs/common";
 import { EventEmitter2 } from "@nestjs/event-emitter";
-import { type SessionUser, JOIN_WINDOW_MIN, SESSION_HARD_END_MIN } from "@physio/shared";
+import { type SessionUser, JOIN_WINDOW_MIN, SESSION_HARD_END_MIN, hasAnimation } from "@physio/shared";
+import { EXERCISE_NOT_LIVE } from "../common/live-exercises.js";
 import { PrismaService } from "../prisma/prisma.service.js";
 import { VideoService } from "../video/video.service.js";
 import { AuditService } from "../audit/audit.service.js";
@@ -230,6 +231,7 @@ export class SessionsService {
 
         const exercise = await this.prisma.client.exercise.findUnique({ where: { id: exerciseId } });
         if (!exercise) throw new NotFoundException({ code: "NOT_FOUND", message: "Exercise not found" });
+        if (!hasAnimation(exercise)) throw new BadRequestException(EXERCISE_NOT_LIVE);
 
         const se = await this.prisma.client.exerciseTrial.create({
             data: { appointmentId, exerciseId },

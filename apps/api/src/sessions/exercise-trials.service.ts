@@ -1,5 +1,6 @@
 import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from "@nestjs/common";
-import type { ExerciseTrialCreateInput, ExerciseTrialFeedbackInput, SessionUser } from "@physio/shared";
+import { hasAnimation, type ExerciseTrialCreateInput, type ExerciseTrialFeedbackInput, type SessionUser } from "@physio/shared";
+import { EXERCISE_NOT_LIVE } from "../common/live-exercises.js";
 import { PrismaService } from "../prisma/prisma.service.js";
 import { AuditService } from "../audit/audit.service.js";
 
@@ -43,6 +44,7 @@ export class ExerciseTrialsService {
         }
         const exercise = await this.prisma.client.exercise.findUnique({ where: { id: input.exerciseId } });
         if (!exercise) throw new NotFoundException({ code: "NOT_FOUND", message: "Exercise not found" });
+        if (!hasAnimation(exercise)) throw new BadRequestException(EXERCISE_NOT_LIVE);
 
         const trial = await this.prisma.client.exerciseTrial.create({
             data: {

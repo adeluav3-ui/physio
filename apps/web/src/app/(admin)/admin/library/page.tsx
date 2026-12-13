@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 
 import ExerciseMedia, { YouTubePlayer } from "@/components/exercise-media";
 import ExerciseDetail from "@/components/exercise-detail";
-import { youTubeId } from "@physio/shared";
+import { hasAnimation, youTubeId } from "@physio/shared";
 
 type Exercise = {
     id: string;
@@ -287,7 +287,7 @@ export default function AdminLibraryPage() {
                 <div>
                     <h1 style={{ font: "700 28px 'Figtree',sans-serif", margin: 0 }}>Exercise library</h1>
                     <p style={{ font: "400 14px 'Figtree',sans-serif", color: "#4f6478", margin: "4px 0 0" }}>
-                        {exercises.length} exercises · {exercises.filter(e => e.poseKey).length} animated
+                        {exercises.length} exercises · {exercises.filter(e => hasAnimation(e)).length} live · {exercises.filter(e => !hasAnimation(e)).length} hidden (no animation)
                     </p>
                 </div>
                 <div style={{ display: "flex", gap: "10px", flexWrap: "wrap" }}>
@@ -510,7 +510,8 @@ function ExerciseCard({
     onEdit: (ex: Exercise) => void;
     onDelete: (id: string) => void;
 }) {
-    const isAnimated = !!ex.poseKey;
+    // Only exercises with an animation are live for specialists and patients.
+    const isAnimated = hasAnimation(ex);
     const isDiag = ex.purpose === "Diagnosis";
 
     return (
@@ -542,6 +543,11 @@ function ExerciseCard({
                     {ex.clinicalReview && (
                         <span style={{ padding: "2px 8px", borderRadius: 6, font: "600 11px 'Figtree',sans-serif", background: "#f0fdf4", color: "#166534", border: "1px solid #bbf7d0" }}>
                             Reviewed
+                        </span>
+                    )}
+                    {!isAnimated && (
+                        <span title="Specialists and patients don't see exercises without an animation" style={{ padding: "2px 8px", borderRadius: 6, font: "600 11px 'Figtree',sans-serif", background: "var(--warn-bg)", color: "var(--warn-text)" }}>
+                            Hidden: no animation
                         </span>
                     )}
                 </div>

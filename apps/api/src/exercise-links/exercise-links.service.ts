@@ -7,6 +7,7 @@ import {
 import { PrismaService } from "../prisma/prisma.service.js";
 import { AuditService } from "../audit/audit.service.js";
 import { MailService, escapeHtml } from "../mail/mail.service.js";
+import { assertLiveExercises } from "../common/live-exercises.js";
 
 const DAY_MS = 24 * 3600 * 1000;
 
@@ -54,9 +55,7 @@ export class ExerciseLinksService {
 
     async create(user: SessionUser, input: ExerciseLinkCreateInput, now: Date = new Date()) {
         await this.approved(user);
-        const ids = Array.from(new Set(input.items.map(i => i.exerciseId)));
-        const found = await this.prisma.client.exercise.count({ where: { id: { in: ids } } });
-        if (found !== ids.length) throw new BadRequestException({ code: "EXERCISE_NOT_FOUND", message: "One of the exercises is no longer in the library." });
+        await assertLiveExercises(this.prisma, input.items.map(i => i.exerciseId));
 
         const link = await this.prisma.client.exerciseLink.create({
             data: {

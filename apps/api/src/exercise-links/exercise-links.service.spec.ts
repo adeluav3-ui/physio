@@ -13,7 +13,7 @@ function link(over: Record<string, unknown> = {}) {
     };
 }
 
-function make(opts: { verified?: boolean; link?: any; links?: any[]; item?: any; exerciseCount?: number } = {}) {
+function make(opts: { verified?: boolean; link?: any; links?: any[]; item?: any; exercises?: any[] } = {}) {
     const prisma = {
         client: {
             physioProfile: {
@@ -22,7 +22,7 @@ function make(opts: { verified?: boolean; link?: any; links?: any[]; item?: any;
                     discipline: "PHYSIOTHERAPY", user: { name: "Tola Bello" },
                 }),
             },
-            exercise: { count: jest.fn().mockResolvedValue(opts.exerciseCount ?? 1) },
+            exercise: { findMany: jest.fn().mockResolvedValue(opts.exercises ?? [{ id: "ex-1", poseKey: "HP-001", poseData: null }]) },
             exerciseLink: {
                 create: jest.fn().mockImplementation(({ data }: any) => Promise.resolve({ id: "link-1", token: data.token, expiresAt: data.expiresAt })),
                 findUnique: jest.fn().mockResolvedValue(opts.link ?? null),
@@ -56,7 +56,12 @@ describe("ExerciseLinksService", () => {
     });
 
     it("refuses exercises that are not in the library", async () => {
-        await expect(make({ exerciseCount: 0 }).svc.create(physio, input, NOW)).rejects.toMatchObject({ response: { code: "EXERCISE_NOT_FOUND" } });
+        await expect(make({ exercises: [] }).svc.create(physio, input, NOW)).rejects.toMatchObject({ response: { code: "EXERCISE_NOT_FOUND" } });
+    });
+
+    it("refuses exercises without an animation", async () => {
+        await expect(make({ exercises: [{ id: "ex-1", poseKey: "XX-999", poseData: null }] }).svc.create(physio, input, NOW))
+            .rejects.toMatchObject({ response: { code: "EXERCISE_NOT_LIVE" } });
     });
 
     it("creates a link with an unguessable token that ends after the chosen days", async () => {

@@ -6,7 +6,8 @@ import {
 } from "@nestjs/common";
 import { EventEmitter2 } from "@nestjs/event-emitter";
 import type { ProgramCreateInput, ProgramItemUpdateInput, SessionUser } from "@physio/shared";
-import { PAIN_ALERT_THRESHOLD } from "@physio/shared";
+import { PAIN_ALERT_THRESHOLD, hasAnimation } from "@physio/shared";
+import { EXERCISE_NOT_LIVE, assertLiveExercises } from "../common/live-exercises.js";
 import { PrismaService } from "../prisma/prisma.service.js";
 import { AuditService } from "../audit/audit.service.js";
 import { findOffTrack, type OffTrackPatient, type PlanActivity } from "./off-track.js";
@@ -44,9 +45,11 @@ export class ProgramsService {
             },
             orderBy: [{ region: "asc" }, { difficulty: "asc" }],
         });
+        // Exercises without an animation are not live in any library.
+        const live = exercises.filter(hasAnimation);
         const q = query?.q?.toLowerCase();
-        if (!q) return exercises;
-        return exercises.filter((ex) =>
+        if (!q) return live;
+        return live.filter((ex) =>
             ex.name.toLowerCase().includes(q) ||
             ex.region.toLowerCase().includes(q) ||
             (ex.joint?.toLowerCase().includes(q) ?? false) ||
@@ -66,6 +69,7 @@ export class ProgramsService {
         if (!appointment) {
             throw new ForbiddenException({ code: "FORBIDDEN", message: "You have no appointment with this patient" });
         }
+        await assertLiveExercises(this.prisma, input.items.map(i => i.exerciseId));
 
         const program = await this.prisma.client.program.create({
             data: {
@@ -113,6 +117,7 @@ export class ProgramsService {
         if (!exercise.clinicalReview) {
             throw new BadRequestException({ code: "EXERCISE_NOT_REVIEWED", message: "This exercise has not been reviewed. Only reviewed exercises can be added to patient plans." });
         }
+        if (!hasAnimation(exercise)) throw new BadRequestException(EXERCISE_NOT_LIVE);
 
         const [newItem] = await this.prisma.client.$transaction([
             this.prisma.client.programItem.create({

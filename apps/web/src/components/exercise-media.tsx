@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import dynamic from "next/dynamic";
-import { youTubeEmbedUrl, youTubeId, youTubeThumbUrl, youTubeWatchUrl } from "@physio/shared";
+import { hasAnimation, youTubeEmbedUrl, youTubeId, youTubeThumbUrl, youTubeWatchUrl } from "@physio/shared";
 
 const ExerciseViewer = dynamic(() => import("@/components/exercise-viewer"), { ssr: false });
 
@@ -169,7 +169,8 @@ const ICON_PLAY = (
  */
 export default function ExerciseMedia({ name, poseKey, poseData, videoUrl, initial = "animation", fallback = null, lazyVideo = false }: ExerciseMediaProps) {
     const videoId = youTubeId(videoUrl);
-    const hasAnim = Boolean(poseKey);
+    // A key with no animation behind it shows the fallback, not an endless "Loading animation".
+    const hasAnim = hasAnimation({ poseKey, poseData });
     const both = hasAnim && !!videoId;
     const [tab, setTab] = useState<Tab>(both ? initial : hasAnim ? "animation" : "video");
     // Play as soon as the user picks the video (or opened straight onto it).

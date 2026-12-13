@@ -12,7 +12,7 @@ function setup(over: { appt?: unknown; trial?: unknown; exercise?: unknown } = {
         appointment: {
             findUnique: jest.fn().mockResolvedValue("appt" in over ? over.appt : { id: "appt-1", physioId: "physio-1", patientId: "pat-1", status: "IN_PROGRESS" }),
         },
-        exercise: { findUnique: jest.fn().mockResolvedValue("exercise" in over ? over.exercise : { id: EX }) },
+        exercise: { findUnique: jest.fn().mockResolvedValue("exercise" in over ? over.exercise : { id: EX, poseKey: "HP-001", poseData: null }) },
         exerciseTrial: {
             create: jest.fn(async (a: { data: object }) => ({ id: "t-1", status: "SENT", ...a.data })),
             findUnique: jest.fn().mockResolvedValue("trial" in over ? over.trial : { id: "t-1", appointmentId: "appt-1", status: "SENT", openedAt: null }),
@@ -43,6 +43,8 @@ describe("ExerciseTrialsService", () => {
         await expect(setup({ appt: { id: "appt-1", physioId: "physio-1", patientId: "pat-1", status: "COMPLETED" } })
             .service.send(physio, "appt-1", { exerciseId: EX })).rejects.toBeInstanceOf(BadRequestException);
         await expect(setup({ exercise: null }).service.send(physio, "appt-1", { exerciseId: EX })).rejects.toBeInstanceOf(NotFoundException);
+        await expect(setup({ exercise: { id: EX, poseKey: null, poseData: null } }).service.send(physio, "appt-1", { exerciseId: EX }))
+            .rejects.toMatchObject({ response: { code: "EXERCISE_NOT_LIVE" } });
     });
 
     it("marks a trial opened when the patient sees it, once", async () => {
