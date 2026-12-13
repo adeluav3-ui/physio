@@ -35,7 +35,7 @@ export default async function ProLayout({ children }: { children: React.ReactNod
         approved = pro.licenceStatus === "VERIFIED";
     } catch { /* not yet profiled */ }
     return (
-        <ProShell userName={user.name} discipline={discipline} marketing={approved}>
+        <ProShell userName={user.name} discipline={discipline} marketing={approved} share={approved}>
             {children}
         </ProShell>
     );

@@ -1,7 +1,7 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import { ArrowLeftRight, BookOpen, CalendarClock, CalendarDays, House, Megaphone, MessageSquare, UserRound, Users, Wallet } from "lucide-react";
+import { ArrowLeftRight, BookOpen, CalendarClock, CalendarDays, House, Megaphone, MessageSquare, Send, UserRound, Users, Wallet } from "lucide-react";
 import AppShell, { NAV_ICON as I, type NavItem } from "./app-shell";
 
 // Phone tabs: Home, Visits, Patients, Chat, Me. Everything else lives under Me.
@@ -14,12 +14,14 @@ const PRIMARY: NavItem[] = [
 
 const BARE = ["/pro/onboarding", "/pro/session"];
 
-export default function ProShell({ children, userName, discipline, marketing = false }: {
+export default function ProShell({ children, userName, discipline, marketing = false, share = false }: {
     children: React.ReactNode;
     userName?: string;
     discipline?: string;
     /** Approved specialists also get Marketing (between Wallet and Profile). */
     marketing?: boolean;
+    /** Approved specialists can send exercises by link (after Exercise library). */
+    share?: boolean;
 }) {
     const pathname = usePathname() ?? "";
     // The SOAP note keeps the sidebar on desktop; the live session page does not.
@@ -29,6 +31,7 @@ export default function ProShell({ children, userName, discipline, marketing = f
     const more: NavItem[] = [
         { href: "/pro/referrals",    label: "Referrals",        icon: <ArrowLeftRight {...I} /> },
         { href: "/pro/library",      label: "Exercise library", icon: <BookOpen {...I} /> },
+        ...(share ? [{ href: "/pro/share", label: "Share exercises", icon: <Send {...I} /> }] : []),
         { href: "/pro/availability", label: "Availability",     icon: <CalendarClock {...I} /> },
         { href: "/pro/wallet",       label: "Wallet",           icon: <Wallet {...I} /> },
         ...(marketing ? [{ href: "/pro/marketing", label: "Marketing", icon: <Megaphone {...I} /> }] : []),

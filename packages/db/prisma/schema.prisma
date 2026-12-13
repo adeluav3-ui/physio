@@ -254,6 +254,7 @@ model PhysioProfile {
   referredAppointments Appointment[] @relation("referred_appointments")
   linkVisits        LinkVisit[]
   flyers            Flyer[]
+  exerciseLinks     ExerciseLink[]
 
   @@index([licenceStatus])
   @@index([discipline, licenceStatus])
@@ -624,6 +625,7 @@ model Exercise {
   programItems       ProgramItem[]
   sessionExercises   ExerciseTrial[]
   feedback           ExerciseFeedback[]
+  linkItems          ExerciseLinkItem[]
   @@index([csvId])
   @@index([region, difficulty])
   @@index([clinicalReview])
@@ -1100,4 +1102,63 @@ model SessionFeedback {
   @@index([formType, createdAt])
   @@index([appointmentId])
   @@index([submittedById])
+}
+
+/// A set of exercises a specialist sends to one person by link and QR code.
+/// Anyone with the link sees the exercises and marks them done; no account is needed.
+model ExerciseLink {
+  id                  String    @id @default(uuid())
+  /// Unguessable code in the public URL (/ex/<token>).
+  token               String    @unique
+  physioId            String
+  /// The specialist's own label for the person (e.g. "Mrs Ade's mum"). Never shown on the public page.
+  label               String
+  /// Message shown at the top of the public page.
+  note                String?
+  durationDays        Int
+  expiresAt           DateTime
+  revokedAt           DateTime?
+  openedAt            DateTime?
+  lastActivityAt      DateTime?
+  /// Set when the inactivity email goes out; one email per quiet spell.
+  inactivityEmailedAt DateTime?
+  createdAt           DateTime  @default(now())
+
+  physio PhysioProfile      @relation(fields: [physioId], references: [userId], onDelete: Cascade)
+  items  ExerciseLinkItem[]
+
+  @@index([physioId, createdAt])
+  @@index([expiresAt])
+}
+
+model ExerciseLinkItem {
+  id          String  @id @default(uuid())
+  linkId      String
+  exerciseId  String
+  position    Int
+  sets        Int
+  reps        Int
+  holdSeconds Int     @default(0)
+  frequency   String
+  notes       String?
+
+  link     ExerciseLink      @relation(fields: [linkId], references: [id], onDelete: Cascade)
+  exercise Exercise          @relation(fields: [exerciseId], references: [id])
+  logs     ExerciseLinkLog[]
+
+  @@index([linkId])
+}
+
+/// One "done" for one exercise on one Lagos calendar day.
+model ExerciseLinkLog {
+  id        String   @id @default(uuid())
+  itemId    String
+  day       DateTime @db.Date
+  feel      String?
+  painScore Int?
+  createdAt DateTime @default(now())
+
+  item ExerciseLinkItem @relation(fields: [itemId], references: [id], onDelete: Cascade)
+
+  @@unique([itemId, day])
 }

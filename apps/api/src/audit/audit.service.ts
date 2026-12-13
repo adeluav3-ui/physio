@@ -28,7 +28,9 @@ export type AuditAction =
     | "library.feedback.update"
     | "marketing.slug"
     | "marketing.photo"
-    | "marketing.flyer";
+    | "marketing.flyer"
+    | "exercise_link.create"
+    | "exercise_link.revoke";
 
 @Injectable()
 export class AuditService {

@@ -45,7 +45,7 @@ export function DoseFields({ dose, onChange, idPrefix = "dose" }: { dose: Dose; 
  * Preview sheet: animation, how-to, the dose and the screen's actions
  * (session: Send to patient to try first, Patient view, Add to plan).
  */
-export function ExercisePreviewSheet({ ex, open, onClose, dose, onDoseChange, actions, subtitle }: {
+export function ExercisePreviewSheet({ ex, open, onClose, dose, onDoseChange, actions, subtitle, hideReviewNote }: {
     ex: LibExercise | null;
     open: boolean;
     onClose: () => void;
@@ -53,6 +53,8 @@ export function ExercisePreviewSheet({ ex, open, onClose, dose, onDoseChange, ac
     onDoseChange: (d: Dose) => void;
     actions: ReactNode;
     subtitle?: string | undefined;
+    /** Hide the "Draft exercise" line (screens where every library exercise may be sent). */
+    hideReviewNote?: boolean | undefined;
 }) {
     if (!ex) return null;
     const how = howToText(ex);
@@ -72,7 +74,7 @@ export function ExercisePreviewSheet({ ex, open, onClose, dose, onDoseChange, ac
                         <b>Stop if:</b> {ex.precautions}
                     </p>
                 )}
-                {!ex.clinicalReview && (
+                {!ex.clinicalReview && !hideReviewNote && (
                     <p className="r-label" style={{ margin: 0, fontWeight: 500 }}>Draft exercise: not yet clinically reviewed.</p>
                 )}
                 <DoseFields dose={dose} onChange={onDoseChange} idPrefix={`pv-${ex.id}`} />

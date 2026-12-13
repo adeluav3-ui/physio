@@ -30,6 +30,7 @@ import { FeedbackModule } from "./feedback/feedback.module.js";
 import { LibraryFeedbackModule } from "./library-feedback/library-feedback.module.js";
 import { SiteModule } from "./site/site.module.js";
 import { MarketingModule } from "./marketing/marketing.module.js";
+import { ExerciseLinksModule } from "./exercise-links/exercise-links.module.js";
 
 @Module({
     imports: [
@@ -68,6 +69,7 @@ import { MarketingModule } from "./marketing/marketing.module.js";
         LibraryFeedbackModule,
         SiteModule,
         MarketingModule,
+        ExerciseLinksModule,
     ],
     providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
 })

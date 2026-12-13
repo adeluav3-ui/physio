@@ -1,7 +1,7 @@
 import { Injectable, Logger } from "@nestjs/common";
 import { InjectQueue } from "@nestjs/bullmq";
 import { Queue } from "bullmq";
-import { JOB_INACTIVITY_NUDGE, JOB_NO_SHOW_SWEEP, JOB_PAYMENT_RELEASE, JOB_REFERRAL_STALL, JOB_SESSION_REMINDER, REMINDERS_QUEUE } from "./reminders.constants.js";
+import { JOB_EXERCISE_LINK_CHECK, JOB_INACTIVITY_NUDGE, JOB_NO_SHOW_SWEEP, JOB_PAYMENT_RELEASE, JOB_REFERRAL_STALL, JOB_SESSION_REMINDER, REMINDERS_QUEUE } from "./reminders.constants.js";
 
 @Injectable()
 export class RemindersService {
@@ -58,6 +58,24 @@ export class RemindersService {
             );
         } catch (err) {
             this.logger.warn(`Could not schedule payment release for ${appointmentId}: ${(err as Error).message}`);
+        }
+    }
+
+    /** Every 3 hours: email specialists about exercise links with nothing done for 2 days. */
+    async scheduleExerciseLinkCheck() {
+        try {
+            await this.queue.add(
+                JOB_EXERCISE_LINK_CHECK,
+                {},
+                {
+                    jobId: "exercise-link-check",
+                    repeat: { every: 3 * 60 * 60 * 1000 },
+                    removeOnComplete: true,
+                    removeOnFail: 50,
+                },
+            );
+        } catch (err) {
+            this.logger.warn(`Could not register exercise link check job: ${(err as Error).message}`);
         }
     }
 

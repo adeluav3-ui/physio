@@ -6,7 +6,8 @@ import { PrismaService } from "../prisma/prisma.service.js";
 import { MailService } from "../mail/mail.service.js";
 import { PaymentsService } from "../payments/payments.service.js";
 import { ReferralsService } from "../referrals/referrals.service.js";
-import { JOB_INACTIVITY_NUDGE, JOB_NO_SHOW_SWEEP, JOB_PAYMENT_RELEASE, JOB_REFERRAL_STALL, JOB_SESSION_REMINDER, REMINDERS_QUEUE } from "./reminders.constants.js";
+import { ExerciseLinksService } from "../exercise-links/exercise-links.service.js";
+import { JOB_EXERCISE_LINK_CHECK, JOB_INACTIVITY_NUDGE, JOB_NO_SHOW_SWEEP, JOB_PAYMENT_RELEASE, JOB_REFERRAL_STALL, JOB_SESSION_REMINDER, REMINDERS_QUEUE } from "./reminders.constants.js";
 
 @Processor(REMINDERS_QUEUE)
 export class RemindersProcessor extends WorkerHost {
@@ -17,6 +18,7 @@ export class RemindersProcessor extends WorkerHost {
         private readonly mail: MailService,
         private readonly payments: PaymentsService,
         private readonly referrals: ReferralsService,
+        private readonly exerciseLinks: ExerciseLinksService,
     ) {
         super();
     }
@@ -32,6 +34,8 @@ export class RemindersProcessor extends WorkerHost {
             await this.handleReferralStall();
         } else if (job.name === JOB_NO_SHOW_SWEEP) {
             await this.handleNoShowSweep();
+        } else if (job.name === JOB_EXERCISE_LINK_CHECK) {
+            await this.exerciseLinks.notifyInactive();
         }
     }
 

@@ -8,6 +8,7 @@ import { RemindersScheduler } from "./reminders.scheduler.js";
 import { REMINDERS_QUEUE } from "./reminders.constants.js";
 import { PaymentsModule } from "../payments/payments.module.js";
 import { ReferralsModule } from "../referrals/referrals.module.js";
+import { ExerciseLinksModule } from "../exercise-links/exercise-links.module.js";
 
 @Module({
     imports: [
@@ -21,6 +22,7 @@ import { ReferralsModule } from "../referrals/referrals.module.js";
         BullModule.registerQueue({ name: REMINDERS_QUEUE }),
         PaymentsModule,
         ReferralsModule,
+        ExerciseLinksModule,
     ],
     providers: [RemindersService, RemindersProcessor, RemindersScheduler],
     exports: [RemindersService],
