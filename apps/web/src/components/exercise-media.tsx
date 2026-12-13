@@ -106,6 +106,8 @@ export function YouTubePlayer({ videoId, title, active, autoplay = false, aspect
                     title={`${title}: video`}
                     allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                     allowFullScreen
+                    // YouTube refuses to play embeds without a referrer: send our origin only.
+                    referrerPolicy="strict-origin-when-cross-origin"
                     onLoad={startListening}
                     style={{ position: "absolute", inset: 0, width: "100%", height: "100%", border: 0, display: "block" }}
                 />
