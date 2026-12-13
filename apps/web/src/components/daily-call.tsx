@@ -248,9 +248,11 @@ interface DailyCallFrameProps {
     onScreenShareStop?: () => void;
     chatOpen?: boolean;
     onUnreadMessage?: () => void;
+    /** "contain" shows the whole remote picture (used when the video is expanded); "cover" fills the frame. */
+    fit?: "cover" | "contain";
 }
 
-export function DailyCallFrame({ url, token, micOn = true, cameraOn = true, screenShareOn = false, onScreenShareStop, chatOpen, onUnreadMessage }: DailyCallFrameProps) {
+export function DailyCallFrame({ url, token, micOn = true, cameraOn = true, screenShareOn = false, onScreenShareStop, chatOpen, onUnreadMessage, fit = "cover" }: DailyCallFrameProps) {
     return (
         <DailyProvider
             url={url}
@@ -259,18 +261,19 @@ export function DailyCallFrame({ url, token, micOn = true, cameraOn = true, scre
                 useDevicePreferenceCookies: true,
             }}
         >
-            <CallContent micOn={micOn} cameraOn={cameraOn} screenShareOn={screenShareOn} onScreenShareStop={onScreenShareStop} chatOpen={chatOpen ?? false} onUnreadMessage={onUnreadMessage} />
+            <CallContent micOn={micOn} cameraOn={cameraOn} screenShareOn={screenShareOn} onScreenShareStop={onScreenShareStop} chatOpen={chatOpen ?? false} onUnreadMessage={onUnreadMessage} fit={fit} />
         </DailyProvider>
     );
 }
 
-function CallContent({ micOn, cameraOn, screenShareOn, onScreenShareStop, chatOpen, onUnreadMessage }: {
+function CallContent({ micOn, cameraOn, screenShareOn, onScreenShareStop, chatOpen, onUnreadMessage, fit }: {
     micOn: boolean;
     cameraOn: boolean;
     screenShareOn: boolean;
     onScreenShareStop: (() => void) | undefined;
     chatOpen: boolean;
     onUnreadMessage: (() => void) | undefined;
+    fit: "cover" | "contain";
 }) {
     const daily = useDaily();
     const localId = useLocalSessionId();
@@ -369,7 +372,7 @@ function CallContent({ micOn, cameraOn, screenShareOn, onScreenShareStop, chatOp
                         sessionId={id}
                         type="video"
                         automirror={false}
-                        className="h-full w-full object-cover"
+                        className={`h-full w-full ${fit === "contain" ? "object-contain" : "object-cover"}`}
                     />
                 ))
             ) : (

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { AlertTriangle, ArrowLeft, Clock, Mic, MicOff, MonitorUp, Plus, Video, VideoOff } from "lucide-react";
+import { AlertTriangle, ArrowLeft, Clock, Maximize2, Mic, MicOff, Minimize2, MonitorUp, Plus, Video, VideoOff } from "lucide-react";
 import { TRIAL_RATING_LABELS } from "@physio/shared";
 import { BottomSheet, ContentTabs, ModeChip, StatusChip, StickyActionBar, type SessionMode } from "@physio/ui";
 import { AudioCallFrame, DailyCallFrame } from "@/components/daily-call";
@@ -100,6 +100,8 @@ export default function ProSessionPage() {
 
     // ── Tabs ────────────────────────────────────────────────────────────────
     const [phoneTab, setPhoneTab] = useState<PhoneTab>("patient");
+    // Phone video calls: expanded fills the screen below the header so the patient is easier to see.
+    const [videoExpanded, setVideoExpanded] = useState(false);
     const [deskTab, setDeskTab] = useState<DeskTab>("note");
 
     // ── Note (S, O, A autosave) ────────────────────────────────────────────
@@ -218,7 +220,7 @@ export default function ProSessionPage() {
     }
 
     function showPlanPanel() {
-        if (isDesktop) setDeskTab("exercises"); else setPhoneTab("plan");
+        if (isDesktop) setDeskTab("exercises"); else { setPhoneTab("plan"); setVideoExpanded(false); }
     }
 
     async function sendTrial(ex: LibExercise, dose: Dose) {
@@ -523,7 +525,8 @@ export default function ProSessionPage() {
         <AudioCallFrame url={join.roomUrl} token={join.token} micOn={micOn} chatOpen={callChatOpen} onUnreadMessage={() => setUnread(c => c + 1)} remoteName={patientName} />
     ) : (
         <DailyCallFrame url={join.roomUrl} token={join.token} micOn={micOn} cameraOn={cameraOn} screenShareOn={shareOn}
-            onScreenShareStop={() => setShareOn(false)} chatOpen={callChatOpen} onUnreadMessage={() => setUnread(c => c + 1)} />
+            onScreenShareStop={() => setShareOn(false)} chatOpen={callChatOpen} onUnreadMessage={() => setUnread(c => c + 1)}
+            fit={videoExpanded && !isDesktop ? "contain" : "cover"} />
     );
 
     // ══════════════════════════════════════════════════════════════════════
@@ -614,7 +617,14 @@ export default function ProSessionPage() {
             </header>
 
             {join.mode === "VIDEO" || join.mode === "HOME" ? (
-                <div className="sess-mvideo">{media}<div className="sess-mvideo-ctl">{callControls(true)}</div></div>
+                <div className={`sess-mvideo${videoExpanded ? " sess-mvideo-big" : ""}`} onDoubleClick={() => setVideoExpanded(v => !v)}>
+                    {media}
+                    <button type="button" className="sess-mvideo-size" aria-pressed={videoExpanded}
+                        aria-label={videoExpanded ? "Collapse video" : "Expand video"} onClick={() => setVideoExpanded(v => !v)}>
+                        {videoExpanded ? <Minimize2 size={20} strokeWidth={2} aria-hidden /> : <Maximize2 size={20} strokeWidth={2} aria-hidden />}
+                    </button>
+                    <div className="sess-mvideo-ctl">{callControls(true)}</div>
+                </div>
             ) : join.mode === "AUDIO" ? (
                 <div className="sess-maudio">
                     <div style={{ flex: 1, minHeight: 0 }}>{media}</div>
@@ -632,6 +642,8 @@ export default function ProSessionPage() {
                 </div>
             ) : null}
 
+            {/* Kept mounted while the video is expanded so nothing typed is lost. */}
+            <div className={videoExpanded ? "sess-mhidden" : "sess-mcontents"}>
             <ContentTabs label="Session panels" tabs={phoneTabs} active={phoneTab} fill idPrefix="mtab"
                 onChange={t => { setPhoneTab(t); if (t === "chat") setUnread(0); }} />
 
@@ -663,6 +675,7 @@ export default function ProSessionPage() {
                     )}
                 </div>
             )}
+            </div>
             {overlays}
         </div>
     );
