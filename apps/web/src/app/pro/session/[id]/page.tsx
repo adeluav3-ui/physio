@@ -53,6 +53,33 @@ function fmtClock(ms: number) {
     return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 }
 
+/**
+ * Time left, ticking every second on its own. Kept out of the page's state so the
+ * page (video call, plan, exercise library) does not re-render every second.
+ */
+function Countdown({ endsAt }: { endsAt: string }) {
+    const [now, setNow] = useState(() => Date.now());
+    useEffect(() => {
+        const t = setInterval(() => setNow(Date.now()), 1000);
+        return () => clearInterval(t);
+    }, []);
+    return <>{fmtClock(new Date(endsAt).getTime() - now)}</>;
+}
+
+/** "Saved just now" / "Saved 3 min ago", refreshed every 15 s on its own. */
+function SavedText({ saving, savedAt }: { saving: boolean; savedAt: number | null }) {
+    const [now, setNow] = useState(() => Date.now());
+    useEffect(() => {
+        if (!savedAt) return;
+        setNow(Date.now());
+        const t = setInterval(() => setNow(Date.now()), 15_000);
+        return () => clearInterval(t);
+    }, [savedAt]);
+    if (saving) return <>Saving…</>;
+    if (!savedAt) return <>Changes save automatically</>;
+    return <>{now - savedAt < 60_000 ? "Saved just now" : `Saved ${Math.floor((now - savedAt) / 60_000)} min ago`}</>;
+}
+
 /** Height of the visible viewport, so the chat composer sits above the on-screen keyboard. */
 function useViewportHeight() {
     const [h, setH] = useState<number | null>(null);
@@ -96,7 +123,6 @@ export default function ProSessionPage() {
     const [shareOn, setShareOn] = useState(false);
     const [callChatOpen, setCallChatOpen] = useState(false);
     const [unread, setUnread] = useState(0);
-    const [now, setNow] = useState(() => Date.now());
 
     // ── Tabs ────────────────────────────────────────────────────────────────
     const [phoneTab, setPhoneTab] = useState<PhoneTab>("patient");
@@ -165,11 +191,6 @@ export default function ProSessionPage() {
         }).catch(() => {});
     }, [join, id]);
 
-    useEffect(() => {
-        const t = setInterval(() => setNow(Date.now()), 1000);
-        return () => clearInterval(t);
-    }, []);
-
     // Trials: polled every 5 s in every kind of session (video, audio, chat).
     useEffect(() => {
         if (!join) return;
@@ -183,7 +204,8 @@ export default function ProSessionPage() {
                     fresh.forEach(t => seenDone.current!.add(t.id));
                     if (fresh.length) setFeedbackAlert(fresh[fresh.length - 1]!);
                 }
-                setTrials(list);
+                // Only re-render when something changed (this runs every 5 s during the call).
+                setTrials(prev => (JSON.stringify(prev) === JSON.stringify(list) ? prev : list));
             }).catch(() => {});
         };
         poll();
@@ -211,6 +233,10 @@ export default function ProSessionPage() {
         const existing = draft.find(d => d.exerciseId === ex.id);
         setPreview({ ex, dose: dose ?? (existing ? { ...existing } : { ...DEFAULT_DOSE }) });
     }
+    // Stable handler for the exercise library, so the list does not re-render when the page does.
+    const openPreviewRef = useRef(openPreview);
+    openPreviewRef.current = openPreview;
+    const previewFromLibrary = useCallback((ex: LibExercise) => openPreviewRef.current(ex), []);
 
     function upsertDraft(ex: { id: string; name: string }, dose: Dose) {
         setPlanSent(false);
@@ -310,13 +336,11 @@ export default function ProSessionPage() {
     const mode = (session?.mode ?? join.mode) as string;
     const typeLabel = session ? (TYPE_LABEL[session.type] ?? session.type.charAt(0) + session.type.slice(1).toLowerCase()) : "Session";
     const length = session ? minutesBetween(session.startsAt, session.endsAt) : null;
-    const left = fmtClock(new Date(join.appointment.endsAt).getTime() - now);
+    const left = <Countdown endsAt={join.appointment.endsAt} />;
     const total = fmtClock(new Date(join.appointment.endsAt).getTime() - new Date(join.appointment.startsAt).getTime());
     const intake = session?.intake ?? null;
     const flagged = intake?.triage?.level === "FLAG" || intake?.triage?.level === "IN_PERSON_REQUIRED";
-    const savedText = noteSaving ? "Saving…" : noteSavedAt
-        ? (now - noteSavedAt < 60_000 ? "Saved just now" : `Saved ${Math.floor((now - noteSavedAt) / 60_000)} min ago`)
-        : "Changes save automatically";
+    const savedText = <SavedText saving={noteSaving} savedAt={noteSavedAt} />;
     const modeChip = ["VIDEO", "AUDIO", "CHAT"].includes(mode) ? <ModeChip mode={mode as SessionMode} /> : <StatusChip>{mode === "HOME" ? "Home visit" : mode}</StatusChip>;
     const doneTrials = trials.filter(t => t.status === "DONE");
 
@@ -453,7 +477,7 @@ export default function ProSessionPage() {
                 title={libraryFilter.maxDifficulty !== undefined ? "Try an easier version" : "Add exercise"}>
                 <ExerciseLibrary key={`${libraryFilter.region ?? ""}-${libraryFilter.maxDifficulty ?? ""}`} exercises={lib.exercises} loaded={lib.loaded} error={lib.error}
                     initialRegion={libraryFilter.region} maxDifficulty={libraryFilter.maxDifficulty} inPlanIds={inPlanIds}
-                    onPreview={ex => openPreview(ex)} />
+                    onPreview={previewFromLibrary} />
             </BottomSheet>
 
             <ExercisePreviewSheet ex={preview?.ex ?? null} open={!!preview} onClose={() => setPreview(null)}
@@ -580,7 +604,7 @@ export default function ProSessionPage() {
                                     <div>
                                         <h3 style={{ font: "700 15px 'Figtree',sans-serif", margin: "6px 0 10px" }}>Add from the library</h3>
                                         <ExerciseLibrary exercises={lib.exercises} loaded={lib.loaded} error={lib.error} inPlanIds={inPlanIds}
-                                            searchLabel="Search library to add" onPreview={ex => openPreview(ex)} />
+                                            searchLabel="Search library to add" onPreview={previewFromLibrary} />
                                     </div>
                                 </div>
                             )}
