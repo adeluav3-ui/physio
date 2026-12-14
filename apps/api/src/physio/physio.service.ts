@@ -31,6 +31,7 @@ export class PhysioService {
         sessionTypes: string[];
         pilotParticipant: boolean;
         yearsOfExperience: number | null;
+        updatedAt: Date;
         user: { id: string; name: string };
     }) {
         return {
@@ -46,6 +47,8 @@ export class PhysioService {
             sessionTypes: p.sessionTypes,
             pilotParticipant: p.pilotParticipant,
             yearsOfExperience: p.yearsOfExperience,
+            // When the public profile last changed: the sitemap's lastModified.
+            updatedAt: p.updatedAt,
             user: { id: p.user.id, name: p.user.name },
         };
     }
@@ -97,6 +100,7 @@ export class PhysioService {
                 sessionMinutes: true,
                 pilotParticipant: true,
                 yearsOfExperience: true,
+                updatedAt: true,
                 user: { select: { id: true, name: true } },
             },
             orderBy: { createdAt: "desc" },
@@ -134,6 +138,7 @@ export class PhysioService {
                 sessionTypes: true,
                 pilotParticipant: true,
                 yearsOfExperience: true,
+                updatedAt: true,
                 user: { select: { id: true, name: true } },
             },
         });

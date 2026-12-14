@@ -38,10 +38,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     const role = ROLE_LABELS[p.discipline] ?? "Specialist";
     const title = `${p.user.name}, ${role}`;
     const description = `Book ${p.user.name}, a verified ${role.toLowerCase()}, for an online session on Rehab360.`;
+    // The booking link is a short address for sharing; search engines are pointed at
+    // the specialist's profile so each specialist has one address in search results.
+    const profilePath = `/professionals/${p.userId}`;
     return {
         title,
         description,
-        alternates: { canonical: `/${data.slug}` },
+        alternates: { canonical: profilePath },
         ...shareMetadata(`${title} | Rehab360`, description, `/${data.slug}`, "profile"),
     };
 }

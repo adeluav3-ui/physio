@@ -11,6 +11,8 @@ export type PublicPro = {
     verified: boolean;
     languages: string[];
     yearsOfExperience: number | null;
+    /** ISO date the public profile last changed (older API versions omit it). */
+    updatedAt?: string;
     user: { id: string; name: string };
 };
 

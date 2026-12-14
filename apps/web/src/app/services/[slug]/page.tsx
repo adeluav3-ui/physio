@@ -25,7 +25,12 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
         title: s.title,
         description: s.description,
         alternates: { canonical: path },
-        ...shareMetadata(`${s.title} | Rehab360`, s.description, path),
+        ...shareMetadata(`${s.title} | Rehab360`, s.description, path, "website", {
+            url: `${path}/opengraph-image`,
+            width: 1200,
+            height: 630,
+            alt: `${s.name} online with Rehab360`,
+        }),
     };
 }
 

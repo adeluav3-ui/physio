@@ -101,9 +101,15 @@ export const OG_IMAGE = {
     alt: "Rehab360: online physiotherapy and rehabilitation in Nigeria",
 };
 
-export function shareMetadata(title: string, description: string, path: string, type: "website" | "profile" = "website") {
+export function shareMetadata(
+    title: string,
+    description: string,
+    path: string,
+    type: "website" | "profile" = "website",
+    image: { url: string; width: number; height: number; alt: string } = OG_IMAGE,
+) {
     return {
-        openGraph: { title, description, url: path, type, siteName: SITE_NAME, locale: "en_NG", images: [OG_IMAGE] },
-        twitter: { card: "summary_large_image" as const, title, description, images: [OG_IMAGE.url] },
+        openGraph: { title, description, url: path, type, siteName: SITE_NAME, locale: "en_NG", images: [image] },
+        twitter: { card: "summary_large_image" as const, title, description, images: [image.url] },
     };
 }
