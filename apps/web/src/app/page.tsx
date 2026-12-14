@@ -5,11 +5,7 @@ import LandingNav from "@/components/landing-nav";
 import { ORGANIZATION_LD, SITE_DESCRIPTION, SITE_TITLE, WEBSITE_LD, faqLd, jsonLd, shareMetadata } from "@/lib/site";
 import SiteFooter from "@/components/site-footer";
 import { getLandingFocus, type LandingFocus } from "@/lib/landing-config";
-import { COMMISSION_BPS, PILOT_COMMISSION_BPS } from "@physio/shared";
-import { ChevronDown } from "lucide-react";
-
-/** Specialist waitlist: the pilot WhatsApp group. There is no patient waitlist. */
-const PILOT_WHATSAPP_URL = process.env.NEXT_PUBLIC_PILOT_WHATSAPP_URL ?? "";
+import { COMMISSION_BPS, FOLLOW_UP_PRICE_KOBO, PILOT_COMMISSION_BPS } from "@physio/shared";
 
 export const metadata: Metadata = {
     // The root layout supplies the default title, description and share image.
@@ -17,18 +13,12 @@ export const metadata: Metadata = {
     ...shareMetadata(SITE_TITLE, SITE_DESCRIPTION, "/"),
 };
 
-/**
- * Every answer only restates what the Terms of Use and Privacy Policy already say.
- * Keep it that way: change the legal pages first, then these.
- */
 const FAQS = [
-    { q: "Is this for emergencies?",       a: "No. Rehab360 is not an emergency service. In an emergency, for example stroke symptoms, chest pain, difficulty breathing or serious injury, go to the nearest hospital emergency department." },
-    { q: "Is this safe for my condition?", a: "Online care has limits. A specialist cannot examine you hands-on, and may tell you that you need to be seen in person. If our intake questions show an urgent red flag, we will tell you to go to hospital." },
-    { q: "Are the specialists licensed?",  a: "Specialists must hold a valid licence and be verified by us before they can take patients. We check licence numbers against the regulator's register, but you should still use your own judgement." },
-    { q: "How do I pay?",                  a: "You pay in full before the session, through Paystack. The session price and a separate service fee are shown before you pay. We do not store your card details." },
-    { q: "Can I cancel?",                  a: "More than 24 hours before the session: full refund, including the service fee. Between 6 and 24 hours before: 50% of the session price back; the service fee is not refunded. Less than 6 hours before, or if you do not attend: no refund. If the specialist cancels or does not attend: full refund." },
-    { q: "Who can see my records?",        a: "Your specialist, to provide your care. Rehab360 staff see only what they need, and every access to a patient record is logged. Video and audio sessions are not recorded by us." },
-    { q: "What is the pilot?",             a: "The pilot runs from 1 December 2026 for up to 3 months. During the pilot, features, prices and rules may change, and we will tell you before they do." },
+    { q: "Is this for emergencies?",        a: "No. If you have severe pain, chest pain, trouble breathing, sudden weakness or loss of feeling, go to your nearest hospital or call 112." },
+    { q: "Are the specialists licensed?",   a: "Every professional is verified against their registration body before they appear on the platform. We also check the MRTB register for physiotherapists." },
+    { q: "Who can see my health records?",  a: "Only you and the specialist you book. Every access to a clinical record is logged under our audit system." },
+    { q: "What is the pilot?",              a: "The December 2026 – March 2027 pilot runs with up to 200 sessions at reduced fees. It is Rehab360's first live deployment in Nigeria." },
+    { q: "How do I pay?",                   a: "Sessions are paid by card or wallet through Paystack — a PCI-compliant Nigerian payment processor. We never store your card details." },
 ];
 
 const DISCIPLINES = [
@@ -89,31 +79,56 @@ export default async function LandingPage() {
                 {/* ── Hero ─────────────────────────────────────────────── */}
                 <section className="lp-hero">
                     <div className="lp-hero-text">
-                        <span className="chip ok lp-pilot-chip">● Pilot currently live</span>
+                        <span className="chip ok lp-pilot-chip">
+                            ● Pilot currently live
+                        </span>
                         <h1 className="lp-h1">
                             Rehabilitation care,{" "}
                             <span className="lp-h1-accent">online, from people you can trust.</span>
                         </h1>
                         <p className="muted lp-lead">
-                            See a licensed physiotherapist, occupational therapist or speech therapist by video,
-                            audio or chat, then follow your exercises on your phone.
+                            Talk to a licensed physiotherapist, occupational therapist or speech therapist by video,
+                            audio or chat, then follow your personalised plan at home. Prosthetics and orthotics are
+                            available by enquiry.
                         </p>
-                        <div className="lp-cta-row">
-                            <Link className="btn" href="/professionals">Find a specialist</Link>
-                            <a className="btn btn2" href="#specialists">I am a specialist</a>
-                        </div>
+                        <AudienceCards focus={focus} />
                         <p className="muted lp-login">
                             Already a member? <Link href="/auth/login">Log in</Link>
                         </p>
                     </div>
                     <div className="lp-hero-aside">
-                        <div className="card lp-sample" role="group" aria-label="Example of a specialist card">
-                            <div className="lp-sample-avatar" aria-hidden="true">PT</div>
-                            <div className="lp-sample-text">
-                                <div className="lp-sample-name">Your physiotherapist</div>
-                                <div className="muted lp-sample-meta">Licence verified · Video, audio or chat</div>
+                        <div className="card lp-hero-card" role="group" aria-label="Example of a patient plan">
+                            <span className="chip lp-example">Example patient plan</span>
+                            <div className="lp-pro">
+                                <div className="lp-avatar" aria-hidden="true">
+                                    {/* Stethoscope (Lucide-style) in place of a photo */}
+                                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                        <path d="M11 2v2" /><path d="M5 2v2" /><path d="M5 3H4a2 2 0 0 0-2 2v4a6 6 0 0 0 12 0V5a2 2 0 0 0-2-2h-1" />
+                                        <path d="M8 15a6 6 0 0 0 12 0v-3" /><circle cx="20" cy="10" r="2" />
+                                    </svg>
+                                </div>
+                                <div>
+                                    <div className="lp-pro-name">Your physiotherapist</div>
+                                    <div className="muted lp-pro-meta">
+                                        MRTB verified · Founding Specialist
+                                    </div>
+                                </div>
                             </div>
-                            <span className="chip lp-sample-chip">Example</span>
+                            <div className="lp-plan">
+                                <div className="lp-plan-title">Your plan for today</div>
+                                <div className="lp-plan-row lp-first">
+                                    <span>Shoulder mobility</span><span className="muted">3 sets</span>
+                                </div>
+                                <div className="lp-plan-row">
+                                    <span>Wall slides</span><span className="muted">10 reps</span>
+                                </div>
+                                <div className="lp-progress" aria-hidden="true"><div className="lp-progress-bar" /></div>
+                                <div className="muted lp-progress-text">3 of 5 sessions done this week</div>
+                            </div>
+                            <div className="lp-hero-chips">
+                                <span className="lp-pill">Video, audio or chat</span>
+                                <span className="lp-pill">Messages with your specialist</span>
+                            </div>
                         </div>
                     </div>
                 </section>
@@ -167,8 +182,8 @@ function AnnouncementBar({ focus }: { focus: LandingFocus }) {
         <div className="lp-announce">
             <p className="lp-announce-text">
                 {focus === "specialists" ? (
-                    <>The specialist waitlist is open for the pilot.{" "}
-                        <a href="#specialists">Join →</a></>
+                    <>Founding Specialist applications are open for the pilot.{" "}
+                        <Link href="/auth/signup?as=pro">Apply →</Link></>
                 ) : (
                     <>Licensed rehab specialists are taking sessions now.{" "}
                         <Link href="/auth/signup?as=patient">Book your first session →</Link></>
@@ -178,25 +193,63 @@ function AnnouncementBar({ focus }: { focus: LandingFocus }) {
     );
 }
 
+/** "₦5,000" from the platform constant (kobo → naira). */
+const FOLLOW_UP_PRICE = `₦${(FOLLOW_UP_PRICE_KOBO / 100).toLocaleString("en-NG")}`;
+
+/** The two audiences, side by side. The focused one gets the filled button. */
+function AudienceCards({ focus }: { focus: LandingFocus }) {
+    const primary = (audience: "patients" | "specialists") => focus === "balanced" || focus === audience;
+    return (
+        <div className="lp-audiences">
+            <div className={`lp-audience${focus === "patients" ? " lp-audience-focus" : ""}`}>
+                <div className="lp-audience-head">
+                    <svg className="lp-audience-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                        <path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1.1L12 21l7.8-7.5 1-1.1a5.5 5.5 0 0 0 0-7.8z" />
+                    </svg>
+                    <p className="lp-audience-title">I need rehab care</p>
+                </div>
+                <p className="muted lp-audience-text">See a licensed specialist by video, audio or chat, then follow your plan at home.</p>
+                <p className="lp-audience-hl">Follow-up sessions from {FOLLOW_UP_PRICE}</p>
+                <Link className={primary("patients") ? "btn" : "btn btn2"} href="/auth/signup?as=patient">Book a session</Link>
+            </div>
+            <div className={`lp-audience${focus === "specialists" ? " lp-audience-focus" : ""}`}>
+                <div className="lp-audience-head">
+                    <svg className="lp-audience-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                        <path d="M12 2l3 6 6.5 1-4.7 4.6 1.1 6.4L12 17l-5.9 3 1.1-6.4L2.5 9l6.5-1z" />
+                    </svg>
+                    <p className="lp-audience-title">I&apos;m a rehab specialist</p>
+                </div>
+                <p className="muted lp-audience-text">Join as a Founding Specialist and build your online practice from day one.</p>
+                <p className="lp-audience-hl">Reduced commission, for life</p>
+                <a className={primary("specialists") ? "btn" : "btn btn2"} href="#specialists">Apply as a Founding Specialist</a>
+            </div>
+        </div>
+    );
+}
+
 function HowItWorksSection() {
     return (
-        <section id="how" className="lp-section">
-            <h2 className="lp-h2">How it works</h2>
-            <ol className="lp-steps">
-                {[
-                    { n: "1", title: "Tell us what is wrong", desc: "Answer a few short questions. We check for red flags and match you with a verified specialist." },
-                    { n: "2", title: "Book a time",           desc: "Pick a slot that suits you and pay securely online. See the specialist's profile before you pay." },
-                    { n: "3", title: "Meet online and get a plan", desc: "Video, audio or chat, then exercises, goals and reminders on your phone." },
-                ].map(s => (
-                    <li key={s.n} className="card lp-step">
-                        <span className="lp-step-n" aria-hidden="true">{s.n}</span>
-                        <div>
+        <section id="how" className="lp-band">
+            <div className="lp-section">
+                <h2 className="lp-h2">How it works for patients</h2>
+                <div className="lp-steps">
+                    {[
+                        { n: "1", title: "Tell us what is wrong", desc: "A short questionnaire checks for red flags and routes you to the right kind of specialist." },
+                        { n: "2", title: "Book your specialist",   desc: "Choose from verified, licensed professionals. See their profile before you pay." },
+                        { n: "3", title: "Your session",           desc: "By video, audio or chat, whichever suits your data and your day. Your specialist assesses you and designs a plan." },
+                        { n: "4", title: "Follow your plan",       desc: "Exercises, goals and reminders on your phone, with direct messaging when you are unsure." },
+                    ].map(s => (
+                        <div key={s.n} className="card lp-step">
+                            <div className="lp-step-n">{s.n}</div>
                             <h3 className="lp-step-title">{s.title}</h3>
                             <p className="muted lp-step-desc">{s.desc}</p>
                         </div>
-                    </li>
-                ))}
-            </ol>
+                    ))}
+                </div>
+                <div className="lp-center">
+                    <Link className="lp-text-link" href="/auth/signup">Create a free account →</Link>
+                </div>
+            </div>
         </section>
     );
 }
@@ -204,7 +257,7 @@ function HowItWorksSection() {
 function DisciplinesSection() {
     return (
         <section id="services" className="lp-section">
-            <h2 className="lp-h2">What we treat</h2>
+            <h2 className="lp-h2">Five rehabilitation disciplines, one platform</h2>
             <div className="lp-disciplines">
                 {DISCIPLINES.map(d => (
                     <Link key={d.key} href={`/services/${d.slug}`} className="card lp-discipline">
@@ -213,7 +266,7 @@ function DisciplinesSection() {
                             {BY_ENQUIRY.has(d.slug) && <span className="chip lp-enquiry">By enquiry</span>}
                         </div>
                         <p className="muted lp-discipline-desc">{d.desc}</p>
-                        
+                        <span className="lp-discipline-more">Learn more →</span>
                     </Link>
                 ))}
             </div>
@@ -246,29 +299,50 @@ function HomeProgrammeTeaser() {
 
 function FoundingSpecialistSection() {
     return (
-        <section id="specialists" className="lp-section lp-wl-wrap">
-            <div className="lp-wl">
-                <h2 className="lp-wl-h2">Are you a rehab specialist?</h2>
-                <p className="lp-wl-lead">Join the specialist waitlist and help shape Rehab360 in its pilot.</p>
-                <ul className="lp-wl-benefits">
-                    {FOUNDING_BENEFITS.map(b => (
-                        <li key={b.title}>
-                            <span className="lp-tick" aria-hidden="true">✓</span>
-                            <span><b>{b.title}.</b> {b.desc}</span>
-                        </li>
-                    ))}
-                </ul>
-                {PILOT_WHATSAPP_URL ? (
-                    <a className="lp-wl-btn" href={PILOT_WHATSAPP_URL} target="_blank" rel="noopener noreferrer">
-                        Join the waitlist
-                    </a>
-                ) : (
-                    <Link className="lp-wl-btn" href="/auth/signup?as=pro">Join the waitlist</Link>
-                )}
-                <p className="lp-wl-small">
-                    You must hold a valid licence, which we verify before you take patients.
-                    Ready to set up your profile? <Link href="/auth/signup?as=pro">Apply now</Link> · <Link href="/auth/login">Log in</Link>
-                </p>
+        <section id="specialists" className="lp-navy">
+            <div className="lp-section lp-section-tall">
+                <div className="lp-fs">
+                    <div className="lp-fs-text">
+                        <span className="lp-fs-badge">
+                            Founding Specialist Programme
+                        </span>
+                        <h2 className="lp-h2 lp-fs-h2">
+                            Build your online practice from day one.
+                        </h2>
+                        <p className="lp-fs-lead">
+                            We are accepting licensed rehabilitation specialists for our pilot. Founding Specialists
+                            keep their badge and a reduced commission permanently. Pilot pricing for patients ends at
+                            full launch.
+                        </p>
+                        <div className="lp-benefits">
+                            {FOUNDING_BENEFITS.map(b => (
+                                <div key={b.title} className="lp-benefit">
+                                    <span className="lp-tick">✓</span>
+                                    <div>
+                                        <div className="lp-benefit-title">{b.title}</div>
+                                        <div className="lp-benefit-desc">{b.desc}</div>
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+                    {/* Direct signup CTA */}
+                    <div className="lp-fs-aside">
+                        <div className="lp-fs-card">
+                            <div className="lp-fs-card-title">Ready to join the pilot?</div>
+                            <p className="lp-fs-card-text">
+                                Apply now. It takes about 10 minutes. We verify your MRTB registration before you go live.
+                            </p>
+                            <Link href="/auth/signup?as=pro" className="lp-fs-apply">
+                                Apply as a Founding Specialist
+                            </Link>
+                            <p className="lp-fs-login">
+                                You must hold a valid MRTB registration. Already applied?{" "}
+                                <Link href="/auth/login">Log in</Link>
+                            </p>
+                        </div>
+                    </div>
+                </div>
             </div>
         </section>
     );
@@ -276,22 +350,16 @@ function FoundingSpecialistSection() {
 
 function FaqSection() {
     return (
-        <section id="faq" className="lp-section lp-faq-wrap">
-            <h2 className="lp-h2">Questions</h2>
+        <section id="faq" className="lp-section">
+            <h2 className="lp-h2">Questions people ask</h2>
             <div className="lp-faqs">
-                {FAQS.map((f, i) => (
-                    <details key={f.q} className="lp-faq" open={i === 0}>
-                        <summary>
-                            <h3 className="lp-faq-q">{f.q}</h3>
-                            <ChevronDown className="lp-faq-icon" size={20} strokeWidth={2} aria-hidden />
-                        </summary>
+                {FAQS.map(f => (
+                    <div key={f.q} className="card lp-faq">
+                        <h3 className="lp-faq-q">{f.q}</h3>
                         <p className="muted lp-faq-a">{f.a}</p>
-                    </details>
+                    </div>
                 ))}
             </div>
-            <p className="muted lp-faq-more">
-                Full details are in our <Link href="/legal/terms">Terms of Use</Link> and <Link href="/legal/privacy">Privacy Policy</Link>.
-            </p>
         </section>
     );
 }

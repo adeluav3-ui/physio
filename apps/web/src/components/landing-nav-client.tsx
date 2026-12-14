@@ -7,17 +7,17 @@ import { Menu, X } from "lucide-react";
 import type { LandingFocus } from "@physio/shared";
 
 const LINKS = [
+    { label: "Services", href: "/services" },
     { label: "How it works", href: "/#how" },
-    { label: "What we treat", href: "/#services" },
-    { label: "For specialists", href: "/#specialists" },
+    { label: "For professionals", href: "/#specialists" },
     { label: "FAQ", href: "/#faq" },
 ];
 
 /** The one primary action in the menu follows the landing focus. */
 const MENU_CTAS: Record<LandingFocus, { label: string; href: string }> = {
-    specialists: { label: "Join the specialist waitlist", href: "/#specialists" },
-    patients:    { label: "Find a specialist",            href: "/professionals" },
-    balanced:    { label: "Find a specialist",            href: "/professionals" },
+    specialists: { label: "Apply as a Founding Specialist", href: "/auth/signup?as=pro" },
+    patients:    { label: "Book a session",                 href: "/auth/signup?as=patient" },
+    balanced:    { label: "Get started",                    href: "/auth/signup" },
 };
 
 export default function LandingNavClient({ focus }: { focus: LandingFocus }) {
@@ -38,8 +38,8 @@ export default function LandingNavClient({ focus }: { focus: LandingFocus }) {
                 </nav>
 
                 <div className="ln-actions">
-                    <Link href="/auth/login" className="btn btn2">Log in</Link>
-                    <Link href="/professionals" className="btn">Find a specialist</Link>
+                    <Link href="/auth/login" className="ln-text-link">Log in</Link>
+                    <Link href="/auth/signup" className="btn btn2">Sign up</Link>
                 </div>
 
                 <Dialog.Root open={open} onOpenChange={setOpen}>
@@ -59,10 +59,9 @@ export default function LandingNavClient({ focus }: { focus: LandingFocus }) {
                                 {LINKS.map(l => (
                                     <a key={l.href} href={l.href} onClick={close}>
                                         {l.label}
-                                        {l.href === "/#specialists" && <span className="ln-badge">Waitlist open</span>}
+                                        {l.href === "/#specialists" && <span className="ln-badge">Applications open</span>}
                                     </a>
                                 ))}
-                                <Link href="/services" onClick={close}>All services</Link>
                             </nav>
                             <div className="ln-drawer-foot">
                                 <Link href={cta.href} className="btn" onClick={close}>{cta.label}</Link>
