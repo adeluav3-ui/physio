@@ -2,11 +2,15 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { SIGNED_OUT_PATH, isInstalledApp } from "@/lib/app-mode";
 
 export default function PhysioPendingPage() {
     const router = useRouter();
     const [checking, setChecking] = useState(true);
     const [signingOut, setSigningOut] = useState(false);
+    // The installed app never shows the website, so its home-page button is hidden there.
+    const [inApp, setInApp] = useState(false);
+    useEffect(() => { setInApp(isInstalledApp()); }, []);
 
     useEffect(() => {
         fetch("/api/proxy/auth/me")
@@ -21,7 +25,7 @@ export default function PhysioPendingPage() {
     async function signOut() {
         setSigningOut(true);
         await fetch("/api/session", { method: "DELETE" }).catch(() => {});
-        router.push("/");
+        router.replace(SIGNED_OUT_PATH);
         router.refresh();
     }
 
@@ -48,14 +52,16 @@ export default function PhysioPendingPage() {
                         </p>
                         <div className="chip warn" style={{ marginTop: "20px" }}>Verification in progress</div>
                         <div style={{ display: "grid", gap: "12px", marginTop: "28px" }}>
-                            <button
-                                type="button"
-                                className="btn"
-                                style={{ width: "100%" }}
-                                onClick={() => router.push("/")}
-                            >
-                                Go to home page
-                            </button>
+                            {!inApp && (
+                                <button
+                                    type="button"
+                                    className="btn"
+                                    style={{ width: "100%" }}
+                                    onClick={() => router.push("/")}
+                                >
+                                    Go to home page
+                                </button>
+                            )}
                             <button
                                 type="button"
                                 className="btn btn2"

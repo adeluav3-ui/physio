@@ -2,6 +2,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import type { Role, SessionUser } from "@physio/shared";
 import { apiFetch } from "./api";
+import { homeFor } from "./app-mode";
 
 export async function getSession(): Promise<SessionUser | null> {
     const token = (await cookies()).get("physio_token")?.value;
@@ -16,7 +17,8 @@ export async function getSession(): Promise<SessionUser | null> {
 export async function requireSession(roles?: Role[]): Promise<SessionUser> {
     const user = await getSession();
     if (!user) redirect("/auth/login");
-    if (roles && !roles.includes(user.role)) redirect("/");
+    // Wrong area for this account: send it to its own dashboard, not the landing page.
+    if (roles && !roles.includes(user.role)) redirect(homeFor(user.role));
     return user;
 }
 

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Fragment } from "react";
 import Link from "next/link";
 import LandingNav from "@/components/landing-nav";
+import { AppModeGuard } from "@/components/app-mode-guard";
 import { ORGANIZATION_LD, SITE_DESCRIPTION, SITE_TITLE, WEBSITE_LD, faqLd, jsonLd, shareMetadata } from "@/lib/site";
 import SiteFooter from "@/components/site-footer";
 import { getLandingFocus, type LandingFocus } from "@/lib/landing-config";
@@ -63,6 +64,8 @@ export default async function LandingPage() {
     return (
         <div className="lp">
 
+            {/* Invisible: inside the installed app, go to the app instead of the website. */}
+            <AppModeGuard />
             <script type="application/ld+json" dangerouslySetInnerHTML={jsonLd(ORGANIZATION_LD)} />
             <script type="application/ld+json" dangerouslySetInnerHTML={jsonLd(WEBSITE_LD)} />
             <script type="application/ld+json" dangerouslySetInnerHTML={jsonLd(faqLd(FAQS))} />

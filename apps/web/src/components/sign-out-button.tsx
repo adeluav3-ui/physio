@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { SIGNED_OUT_PATH } from "@/lib/app-mode";
 
 export function SignOutButton({
     style,
@@ -18,7 +19,8 @@ export function SignOutButton({
     async function signOut() {
         setLoading(true);
         await fetch("/api/session", { method: "DELETE" }).catch(() => {});
-        router.push("/");
+        // Back to the log-in page, never the landing page (the installed app must not show it).
+        router.replace(SIGNED_OUT_PATH);
         router.refresh();
     }
 
